@@ -17,9 +17,12 @@ const presetCss = fs.readFileSync(path.join(root, 'app/src/main/assets/preset-ui
 const polishCss = fs.readFileSync(path.join(root, 'app/src/main/assets/ui-polish.css'), 'utf8');
 const manifest = fs.readFileSync(path.join(root, 'app/src/main/AndroidManifest.xml'), 'utf8');
 const mainActivity = fs.readFileSync(path.join(root, 'app/src/main/java/com/example/novelaiaccount/MainActivity.java'), 'utf8');
-const novelAIClient = fs.readFileSync(path.join(root, 'app/src/main/java/com/example/novelaiaccount/NovelAIClient.java'), 'utf8');
+// Application logic moved from Java to the Rust core (rust/src).
+const novelAIClient = fs.readFileSync(path.join(root, 'rust/src/client.rs'), 'utf8');
+const rustApp = fs.readFileSync(path.join(root, 'rust/src/app.rs'), 'utf8');
+const rustStore = fs.readFileSync(path.join(root, 'rust/src/store.rs'), 'utf8');
 const autoService = fs.readFileSync(path.join(root, 'app/src/main/java/com/example/novelaiaccount/AutoGenerationService.java'), 'utf8');
-const generatedImageCache = fs.readFileSync(path.join(root, 'app/src/main/java/com/example/novelaiaccount/GeneratedImageCache.java'), 'utf8');
+const generatedImageCache = fs.readFileSync(path.join(root, 'rust/src/cache.rs'), 'utf8');
 const notificationWorkIcon = fs.readFileSync(path.join(root, 'app/src/main/res/drawable/ic_notification_work.xml'), 'utf8');
 const inlineMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 assert(inlineMatch, 'v01139.html inline script not found');
@@ -337,7 +340,7 @@ assert(!mainActivity.toLowerCase().includes('inpaint'),
   'removed native image-editing bridge remains');
 assert(!novelAIClient.toLowerCase().includes('inpaint'),
   'removed image-editing API path remains');
-assert(novelAIClient.includes('request.put("action", "generate")'),
+assert(novelAIClient.includes('"action": "generate"'),
   'standard NovelAI generation action is missing');
 assert(html.includes('class="import-scroll"'), 'import modal does not have an internal scroll region');
 assert(/\.import-scroll\{[^}]*overflow-x:hidden;overflow-y:auto/.test(html), 'import modal scroll containment is missing');
@@ -423,29 +426,29 @@ assert(mainActivity.includes('scheduleAutoGenerationNext'),
 assert(mainActivity.includes('completeAutoGenerationForeground'),
   'completion notification bridge is missing');
 assert(mainActivity.includes('shouldInterceptRequest'), 'internal cached image URL handler is missing');
-assert(mainActivity.includes('listArchivedImages(int page, int pageSize)'), 'persistent archive paging bridge is missing');
+assert(mainActivity.includes('listArchivedImages(int page, int pageSize)') && rustApp.includes('fn list_archived_images(&self, page: i32, page_size: i32)'), 'persistent archive paging bridge is missing');
 assert(mainActivity.includes('updateArchivedImageMetadata'), 'archive prompt metadata bridge is missing');
-assert(mainActivity.includes('"cache-thumb"'), 'cached thumbnail request handler is missing');
+assert(rustApp.includes('"cache-thumb" => self.cache.resolve_thumbnail(id)') && mainActivity.includes('NativeCore.resolveCachedFile('), 'cached thumbnail request handler is missing');
 assert(mainActivity.includes('saveCachedImage'), 'cached original manual-save bridge is missing');
-assert(mainActivity.includes('onCachedImageSaved'), 'cache-aware save completion callback is missing');
+assert(rustApp.includes('onCachedImageSaved'), 'cache-aware save completion callback is missing');
 assert(mainActivity.includes('finishAndRemoveTask();'),
   'double-back exit does not remove the app task from recent apps');
 assert(/handleExitBackPress\(\)[\s\S]*?flushDraftAndExit\(\)/.test(mainActivity),
   'double-back exit does not checkpoint persistent settings');
 assert(/completeAppExit\(\)[\s\S]*?stopAutoGenerationForeground\(\);[\s\S]*?finishAndRemoveTask\(\);/.test(mainActivity),
   'double-back exit does not stop background generation before removing the task');
-assert(mainActivity.includes('.commit();'),
+assert(rustStore.includes('file.sync_all()?;') && rustStore.includes('fs::rename(&temporary, path)'),
   'draft settings are not synchronously committed to storage');
 assert(!mainActivity.includes('shouldResetSessionImagesOnResume') && !html.includes('resetSessionImages'),
   'temporary home/recent-app navigation still clears the current session images');
-assert(generatedImageCache.includes('THUMBNAIL_LONG_EDGE = 256'), 'thumbnail long edge is not 256px');
-assert(generatedImageCache.includes('MAX_ENTRIES = 1000'), 'persistent archive is not limited to 1000 originals');
+assert(generatedImageCache.includes('THUMBNAIL_LONG_EDGE: u32 = 256'), 'thumbnail long edge is not 256px');
+assert(generatedImageCache.includes('MAX_ENTRIES: usize = 1000'), 'persistent archive is not limited to 1000 originals');
 assert(generatedImageCache.includes('generated_image_archive'), 'generated originals are still stored in temporary cache');
-assert(generatedImageCache.includes('migrateLegacyCache'), 'legacy cached originals are not migrated into the archive');
-assert(mainActivity.includes('new GeneratedImageCache(getFilesDir(), getCacheDir())'),
+assert(generatedImageCache.includes('migrate_directory(&legacy.join("generated_images")'), 'legacy cached originals are not migrated into the archive');
+assert(mainActivity.includes('NativeCore.init(new Platform(), getFilesDir().getAbsolutePath(), getCacheDir().getAbsolutePath())') && rustApp.includes('GeneratedImageCache::new(files_dir, Some(cache_dir))'),
   'persistent archive is not rooted in app files storage');
-assert(generatedImageCache.includes('listEntries(int offset, int limit)'), 'persistent archive cannot be paged');
-assert(generatedImageCache.includes('resolveThumbnail(String id)'), 'recovered images do not use thumbnail caching');
+assert(generatedImageCache.includes('fn list_entries(&self, offset: usize, limit: usize)'), 'persistent archive cannot be paged');
+assert(generatedImageCache.includes('fn resolve_thumbnail(&self, id: &str)'), 'recovered images do not use thumbnail caching');
 assert(html.includes('id="openArchiveFromSettings"') && html.includes('이전 그림 보기'),
   'settings does not expose the previous-image archive');
 assert(html.includes('id="archiveModal"') && html.includes('id="archiveGrid"'),
@@ -472,7 +475,7 @@ assert(/\.archive-preview-backdrop\{[^}]*z-index:170/.test(archiveCss),
   'archive original preview is not layered above the archive');
 assert(/\.archive-grid\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)[^}]*grid-template-rows:repeat\(3,minmax\(0,1fr\)\)/.test(archiveCss),
   'archive does not use a fixed six-image page');
-assert(!/callbackGenerationSuccess[\s\S]*?response\.put\("dataUrl"/.test(mainActivity),
+assert(/fn callback_generation_success[\s\S]*?"thumbnailDataUrl"/.test(rustApp) && !/fn callback_generation_success[\s\S]*?"dataUrl"/.test(rustApp),
   'generation callback still sends the full original as a Base64 data URL');
 assert(html.indexOf('id="historyCharacterPrompts"') < html.indexOf('id="historyMainDetails"'),
   'character prompt is not first in the image prompt popup');

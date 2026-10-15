@@ -1,2 +1,4 @@
+rust/target/
 build-release/
 dist/
+app/src/main/jniLibs/

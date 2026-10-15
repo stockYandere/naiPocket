@@ -15,10 +15,13 @@ const base = createContext();
 for (const [tag] of [...data('characters.tsv'), ...data('characters2.tsv')]) {
   assert.strictEqual(evaluate(base, 'NAICharacterExclusions.isExcluded(' + JSON.stringify(tag) + ')'), false, tag);
 }
-assert(native.includes('private static final String RANDOM_PREFS = "nai_random_preferences";'));
-assert(/saveRandomPreferences[\s\S]*?getSharedPreferences\(RANDOM_PREFS, MODE_PRIVATE\)[\s\S]*?\.commit\(\)/.test(native));
-assert(!/getSharedPreferences\(RANDOM_PREFS[^;]*?\.clear\(/.test(native));
-assert(native.includes('characters(?:2)?\\\\.tsv'));
+// Random preferences are stored by the Rust core; old SharedPreferences values are migrated once.
+const rustApp = fs.readFileSync(path.resolve(assets, '../../../../rust/src/app.rs'), 'utf8');
+const legacyMigration = fs.readFileSync(path.resolve(assets, '../java/com/example/novelaiaccount/LegacyPreferences.java'), 'utf8');
+assert(legacyMigration.includes('moveJson(context, "nai_random_preferences", "random_preferences");'));
+assert(/fn save_random_preferences[\s\S]*?self\.store\.put\(store::RANDOM_PREFERENCES, preferences\)/.test(rustApp));
+assert(!/remove\(store::RANDOM_PREFERENCES/.test(rustApp));
+assert(rustApp.includes('"characters.tsv"') && rustApp.includes('"characters2.tsv"'));
 
 const legacy = JSON.stringify({ version:8, characters:[
   {positive:'old one', randomEnabled:true, randomCategories:['characters','outfits','weather'], randomSequentialCategories:['characters','weather']},

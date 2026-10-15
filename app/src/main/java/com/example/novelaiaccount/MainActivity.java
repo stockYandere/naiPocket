@@ -16,11 +16,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.util.Base64;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -33,63 +33,46 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.InflaterInputStream;
 
+/**
+ * Android shell around the WebView UI. Application logic lives in the Rust
+ * core (see {@link NativeCore}); this class only wires Android framework
+ * pieces — WebView, intents, permissions, MediaStore, notifications.
+ */
 public class MainActivity extends Activity {
     private static final int IMAGE_PICKER_REQUEST = 7001;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 7002;
     private static final long BACK_EXIT_WINDOW_MS = 2_000L;
-    private static final String IMAGE_SEQUENCE_PREFS = "nai_image_sequence";
-    private static final String IMAGE_SEQUENCE_MONTH = "month";
-    private static final String IMAGE_SEQUENCE_COUNT = "count";
-    private static final String DRAFT_PREFS = "nai_last_draft";
-    private static final String DRAFT_JSON = "json";
-    private static final String RANDOM_PREFS = "nai_random_preferences";
-    private static final int MAX_RANDOM_PREFS_LENGTH = 4 * 1024 * 1024;
-    private static final int MAX_DRAFT_LENGTH = 8_000_000;
-    private static final int MAX_METADATA_TEXT_BYTES = 8 * 1024 * 1024;
     private static final String BACKGROUND_PREFS = "nai_background_setup";
     private static final String BACKGROUND_PROMPT_SHOWN = "prompt_shown";
+    private static final int MAX_ASSET_BYTES = 8 * 1024 * 1024;
     private WebView webView;
-    private ExecutorService executor;
     private ValueCallback<Uri[]> imageFileCallback;
     private long lastBackPressedAt;
     private Object api33BackCallback;
     private BroadcastReceiver autoGenerationReceiver;
-    private GeneratedImageCache generatedImageCache;
     private boolean exitRequested;
-    private ExecutorService incomingExecutor;
-    private SharedImageFiles incomingFiles;
-    private volatile int incomingSerial;
     private boolean importPageReady;
-    private JSONObject pendingSharedImage;
+    private String pendingSharedImage;
+    private boolean pendingSharedSet;
+    private SecureTokenStore tokenStore;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        executor = Executors.newSingleThreadExecutor();
-        incomingExecutor = Executors.newSingleThreadExecutor();
-        try { incomingFiles = new SharedImageFiles(getCacheDir()); }
-        catch (java.io.IOException ignored) {}
-        generatedImageCache = new GeneratedImageCache(getFilesDir(), getCacheDir());
+        tokenStore = new SecureTokenStore(this);
+        NativeCore.init(new Platform(), getFilesDir().getAbsolutePath(), getCacheDir().getAbsolutePath());
+        LegacyPreferences.migrate(this);
         registerAutoGenerationReceiver();
 
         getWindow().setStatusBarColor(Color.BLACK);
@@ -292,7 +275,6 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         handleBackPressed();
     }
-
     @Override
     protected void onDestroy() {
         stopAutoGenerationForeground();
@@ -301,9 +283,7 @@ public class MainActivity extends Activity {
             Api33Back.unregister(this, api33BackCallback);
             api33BackCallback = null;
         }
-        incomingSerial++;
-        if (incomingExecutor != null) incomingExecutor.shutdownNow();
-        if (executor != null) executor.shutdownNow();
+        NativeCore.detach();
         if (autoGenerationReceiver != null) {
             try {
                 unregisterReceiver(autoGenerationReceiver);
@@ -313,6 +293,7 @@ public class MainActivity extends Activity {
         if (webView != null) {
             webView.removeJavascriptInterface("AndroidNovelAI");
             webView.destroy();
+            webView = null;
         }
         super.onDestroy();
     }
@@ -343,67 +324,25 @@ public class MainActivity extends Activity {
             Toast.makeText(this, error.getMessage() == null ? "공유된 이미지를 읽을 수 없습니다." : error.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
-        final boolean set = sources.size() > 1;
         final String title = intent.getStringExtra(Intent.EXTRA_TITLE);
-        final int serial = ++incomingSerial;
         pendingSharedImage = null;
         intent.removeExtra(Intent.EXTRA_STREAM);
         intent.setClipData(null);
         intent.setAction(null);
         if (importPageReady && webView != null)
             webView.evaluateJavascript("window.NAISharedImage&&window.NAISharedImage.cancel()", null);
-        if (set) Toast.makeText(this, sources.size() + "장 프롬프트 세트 불러오는 중…", Toast.LENGTH_SHORT).show();
-        incomingExecutor.execute(() -> {
-            final java.util.ArrayList<File> received = new java.util.ArrayList<>();
-            try {
-                if (incomingFiles == null) throw new java.io.IOException("이미지 전달 위치를 만들지 못했습니다.");
-                JSONArray images = new JSONArray();
-                for (int index = 0; index < sources.size(); index++) {
-                    if (serial != incomingSerial || Thread.currentThread().isInterrupted())
-                        throw new java.io.IOException("새 이미지 요청으로 교체되었습니다.");
-                    File file = incomingFiles.copy(getContentResolver().openInputStream(sources.get(index)), "png");
-                    received.add(file);
-                    android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
-                    bounds.inJustDecodeBounds = true;
-                    android.graphics.BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
-                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0)
-                        throw new java.io.IOException((index + 1) + "번 이미지를 읽을 수 없습니다.");
-                    String mime = bounds.outMimeType == null ? "image/png" : bounds.outMimeType;
-                    String extension = "image/jpeg".equals(mime) ? "jpg" : "image/webp".equals(mime) ? "webp"
-                            : "image/gif".equals(mime) ? "gif" : "image/bmp".equals(mime) ? "bmp" : "png";
-                    JSONObject image = new JSONObject();
-                    image.put("token", file.getName());
-                    image.put("name", "Arca-" + (index + 1) + "-" + file.getName().substring(0, 8) + "." + extension);
-                    image.put("mime", mime);
-                    image.put("size", file.length());
-                    images.put(image);
-                }
-                final JSONObject data;
-                if (set) {
-                    data = new JSONObject();data.put("images", images);
-                    data.put("title", title == null ? "Arca 프롬프트 세트" : title.substring(0, Math.min(100, title.length())));
-                } else data = images.getJSONObject(0);
-                runOnUiThread(() -> {
-                    if (serial != incomingSerial || isFinishing() || isDestroyed()) {
-                        for (File file : received) file.delete();return;
-                    }
-                    pendingSharedImage = data;deliverSharedImage();
-                });
-            } catch (Exception error) {
-                for (File file : received) file.delete();
-                runOnUiThread(() -> {
-                    if (serial == incomingSerial && !isFinishing() && !isDestroyed())
-                        Toast.makeText(this, "이미지 불러오기 실패 · " + error.getMessage(), Toast.LENGTH_LONG).show();
-                });
-            }
-        });
+        if (sources.size() > 1) Toast.makeText(this, sources.size() + "장 프롬프트 세트 불러오는 중…", Toast.LENGTH_SHORT).show();
+        String[] uris = new String[sources.size()];
+        for (int i = 0; i < uris.length; i++) uris[i] = sources.get(i).toString();
+        // Copying, decoding and cancellation by newer shares happen in Rust.
+        NativeCore.importSharedImages(uris, title);
     }
 
     private void deliverSharedImage() {
         if (!importPageReady || pendingSharedImage == null || webView == null) return;
-        JSONObject data = pendingSharedImage;pendingSharedImage = null;
-        String method = data.has("images") ? "openSet" : "open";
-        webView.evaluateJavascript("window.NAISharedImage&&window.NAISharedImage." + method + "(" + data.toString() + ")", null);
+        String data = pendingSharedImage;pendingSharedImage = null;
+        String method = pendingSharedSet ? "openSet" : "open";
+        webView.evaluateJavascript("window.NAISharedImage&&window.NAISharedImage." + method + "(" + data + ")", null);
     }
 
     private void registerAutoGenerationReceiver() {
@@ -597,24 +536,15 @@ public class MainActivity extends Activity {
             startService(AutoGenerationService.cancelNext(this));
         } catch (RuntimeException ignored) {}
     }
-
     private WebResourceResponse cachedImageResponse(Uri uri) {
         if (uri == null || !"https".equals(uri.getScheme())
                 || !"nai-pocket.invalid".equals(uri.getHost())) return null;
         java.util.List<String> segments = uri.getPathSegments();
         if (segments.size() != 2) return null;
-        GeneratedImageCache.CachedFile cached;
-        if ("cache".equals(segments.get(0))) {
-            cached = generatedImageCache.resolve(segments.get(1));
-        } else if ("cache-thumb".equals(segments.get(0))) {
-            cached = generatedImageCache.resolveThumbnail(segments.get(1));
-        } else {
-            return null;
-        }
+        String[] cached = NativeCore.resolveCachedFile(segments.get(0), segments.get(1));
         if (cached == null) return null;
         try {
-            return new WebResourceResponse(
-                    cached.mimeType, null, new FileInputStream(cached.file));
+            return new WebResourceResponse(cached[1], null, new FileInputStream(cached[0]));
         } catch (Exception ignored) {
             return null;
         }
@@ -646,312 +576,257 @@ public class MainActivity extends Activity {
                     (android.window.OnBackInvokedCallback) callback);
         }
     }
-
-    private final class AccountBridge {
-        @JavascriptInterface
-        public String sharedImageChunk(String token, long offset) {
-            try { return Base64.encodeToString(incomingFiles.chunk(token, offset), Base64.NO_WRAP); }
-            catch (Exception error) { return ""; }
+    /** Android services exposed to the Rust core. May be called from any thread. */
+    private final class Platform implements NativePlatform {
+        @Override
+        public void evaluateJavascript(String script) {
+            runOnUiThread(() -> {
+                if (webView != null) webView.evaluateJavascript(script, null);
+            });
         }
 
-        @JavascriptInterface
-        public void releaseSharedImage(String token) {
-            if (incomingFiles != null) incomingFiles.remove(token);
+        @Override
+        public String readToken() {
+            try {
+                return tokenStore.read();
+            } catch (Exception e) {
+                return null;
+            }
         }
 
-        private final SecureTokenStore tokenStore = new SecureTokenStore(MainActivity.this);
-        private final NovelAIClient client = new NovelAIClient();
+        @Override
+        public void saveToken(String token) throws Exception {
+            tokenStore.save(token);
+        }
 
-        @JavascriptInterface
+        @Override
         public boolean hasToken() {
             return tokenStore.hasToken();
         }
 
-        @JavascriptInterface
-        public String maskedToken() {
-            try {
-                String token = tokenStore.read();
-                if (token == null || token.length() < 10) return token == null ? "" : "••••••••";
-                return token.substring(0, 4) + "••••••••" + token.substring(token.length() - 4);
-            } catch (Exception e) {
-                return "";
-            }
-        }
-
-        @JavascriptInterface
-        public void saveAndRefresh(String token) {
-            executor.execute(() -> {
-                try {
-                    String candidate = token == null ? "" : token.trim();
-                    JSONObject data = client.fetchAccountSnapshot(candidate);
-                    tokenStore.save(candidate);
-                    callbackSuccess(data);
-                } catch (Exception e) {
-                    callbackError(e);
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void generateImage(String requestJson) {
-            executor.execute(() -> {
-                try {
-                    String token = tokenStore.read();
-                    if (token == null || token.isEmpty()) {
-                        throw new IllegalStateException("저장된 API 키가 없습니다.");
-                    }
-                    JSONObject request = new JSONObject(requestJson == null ? "{}" : requestJson);
-                    NovelAIClient.GenerationResult result = client.generateImage(token, request);
-                    callbackGenerationSuccess(result);
-                    try {
-                        callbackSuccess(client.fetchAccountSnapshot(token));
-                    } catch (Exception ignored) {
-                        // The generated image is still valid if the follow-up balance refresh fails.
-                    }
-                } catch (Exception e) {
-                    callbackGenerationError(e);
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void refreshAccount() {
-            executor.execute(() -> {
-                try {
-                    String token = tokenStore.read();
-                    if (token == null || token.isEmpty()) {
-                        throw new IllegalStateException("저장된 API 토큰이 없습니다.");
-                    }
-                    JSONObject data = client.fetchAccountSnapshot(token);
-                    callbackSuccess(data);
-                } catch (Exception e) {
-                    callbackError(e);
-                }
-            });
-        }
-
-        @JavascriptInterface
+        @Override
         public void clearToken() {
             tokenStore.clear();
-            runOnUiThread(() -> webView.evaluateJavascript(
-                    "window.NAIApp&&window.NAIApp.onTokenCleared()", null));
         }
 
-        @JavascriptInterface
-        public String loadDraft() {
-            return getSharedPreferences(DRAFT_PREFS, MODE_PRIVATE)
-                    .getString(DRAFT_JSON, "");
-        }
+        @Override
+        public void writeGalleryImage(String displayName, String mimeType, byte[] data) throws Exception {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
+                values.put(MediaStore.Images.Media.MIME_TYPE, mimeType);
+                values.put(MediaStore.Images.Media.RELATIVE_PATH,
+                        Environment.DIRECTORY_PICTURES + "/NAI Pocket");
+                values.put(MediaStore.Images.Media.IS_PENDING, 1);
 
-        @JavascriptInterface
-        public String loadFrequentWords() {
-            return getSharedPreferences("nai_frequent_words", MODE_PRIVATE).getString(DRAFT_JSON, "");
-        }
-
-        @JavascriptInterface
-        public boolean saveFrequentWords(String wordsJson) {
-            if (wordsJson == null || wordsJson.length() > 2 * 1024 * 1024) return false;
-            try {
-                JSONObject value = new JSONObject(wordsJson);
-                if (value.optInt("version") != 1 || value.getJSONArray("main").length() > 300
-                        || value.getJSONArray("characters").length() > 300) return false;
-                return getSharedPreferences("nai_frequent_words", MODE_PRIVATE).edit()
-                        .putString(DRAFT_JSON, wordsJson).commit();
-            } catch (Exception ignored) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public String loadRandomPreferences() {
-            return getSharedPreferences(RANDOM_PREFS, MODE_PRIVATE)
-                    .getString(DRAFT_JSON, "");
-        }
-
-        @JavascriptInterface
-        public String loadSeedPreferences() {
-            return getSharedPreferences("nai_seed_preferences", MODE_PRIVATE)
-                    .getString(DRAFT_JSON, "");
-        }
-
-        @JavascriptInterface
-        public boolean saveSeedPreferences(String preferencesJson) {
-            if (preferencesJson == null || preferencesJson.length() > 512) return false;
-            try {
-                JSONObject value = new JSONObject(preferencesJson);
-                if (value.optInt("version", 0) != 1) return false;
-                if (!value.isNull("value")) NovelAIClient.parseSeed(value.get("value"));
-                if (value.optBoolean("fixed", false) && value.isNull("value")) return false;
-                return getSharedPreferences("nai_seed_preferences", MODE_PRIVATE).edit()
-                        .putString(DRAFT_JSON, preferencesJson).commit();
-            } catch (Exception ignored) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public boolean saveRandomPreferences(String preferencesJson) {
-            if (preferencesJson == null || preferencesJson.isEmpty()
-                    || preferencesJson.length() > MAX_RANDOM_PREFS_LENGTH) return false;
-            try {
-                JSONObject preferences = new JSONObject(preferencesJson);
-                if (preferences.optInt("version") != 1
-                        || preferences.optJSONArray("characters") == null
-                        || preferences.getJSONArray("characters").length() > 32) return false;
-                // Separate from the image-session/draft state. Commit each user change
-                // before returning to JavaScript; task removal needs no exit callback.
-                return getSharedPreferences(RANDOM_PREFS, MODE_PRIVATE)
-                        .edit().putString(DRAFT_JSON, preferencesJson).commit();
-            } catch (Exception ignored) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public boolean saveDraft(String draftJson) {
-            if (draftJson == null || draftJson.isEmpty()
-                    || draftJson.length() > MAX_DRAFT_LENGTH) return false;
-            try {
-                new JSONObject(draftJson);
-                return getSharedPreferences(DRAFT_PREFS, MODE_PRIVATE)
-                        .edit()
-                        .putString(DRAFT_JSON, draftJson)
-                        .commit();
-            } catch (Exception ignored) {
-                return false;
-            }
-        }
-
-        @JavascriptInterface
-        public String listArchivedImages(int page, int pageSize) {
-            int safePageSize = Math.max(1, Math.min(pageSize, 24));
-            int total = generatedImageCache.countEntries();
-            int maxPage = Math.max(0, (total - 1) / safePageSize);
-            int safePage = Math.max(0, Math.min(page, maxPage));
-            JSONArray items = new JSONArray();
-            for (GeneratedImageCache.CachedEntry entry : generatedImageCache.listEntries(
-                    safePage * safePageSize, safePageSize)) {
-                JSONObject item = new JSONObject();
-                try {
-                    item.put("cacheId", entry.id);
-                    item.put("mimeType", entry.mimeType);
-                    item.put("modifiedAt", entry.modifiedAt);
-                    if (entry.metadataJson != null && !entry.metadataJson.isEmpty()) {
-                        JSONObject saved = new JSONObject(entry.metadataJson);
-                        item.put("fileName", saved.optString("fileName", ""));
-                        JSONObject metadata = saved.optJSONObject("meta");
-                        if (metadata != null) item.put("meta", metadata);
-                    }
-                    items.put(item);
-                } catch (Exception ignored) {}
-            }
-            JSONObject result = new JSONObject();
-            try {
-                result.put("total", total);
-                result.put("max", GeneratedImageCache.MAX_ENTRIES);
-                result.put("page", safePage);
-                result.put("pageSize", safePageSize);
-                result.put("items", items);
-            } catch (Exception ignored) {}
-            return result.toString();
-        }
-
-        @JavascriptInterface
-        public void updateArchivedImageMetadata(String cacheId, String metadataJson) {
-            if (metadataJson == null || metadataJson.isEmpty()) return;
-            try {
-                new JSONObject(metadataJson);
-                generatedImageCache.saveMetadata(cacheId, metadataJson);
-            } catch (Exception ignored) {}
-        }
-
-        @JavascriptInterface
-        public String inflateMetadataText(String encoded, boolean utf8) {
-            if (encoded == null || encoded.isEmpty()) return "";
-            try {
-                byte[] compressed = Base64.decode(encoded, Base64.DEFAULT);
-                try (InflaterInputStream input = new InflaterInputStream(
-                        new ByteArrayInputStream(compressed));
-                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                    byte[] block = new byte[8192];
-                    int total = 0;
-                    int read;
-                    while ((read = input.read(block)) != -1) {
-                        total += read;
-                        if (total > MAX_METADATA_TEXT_BYTES) return "";
-                        output.write(block, 0, read);
-                    }
-                    return new String(
-                            output.toByteArray(),
-                            utf8 ? StandardCharsets.UTF_8 : StandardCharsets.ISO_8859_1);
+                Uri uri = getContentResolver().insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) throw new IllegalStateException("갤러리 저장 위치를 만들 수 없습니다.");
+                boolean ok = false;
+                try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                    if (output == null) throw new IllegalStateException("이미지 파일을 열 수 없습니다.");
+                    output.write(data);
+                    output.flush();
+                    ok = true;
+                } finally {
+                    if (!ok) getContentResolver().delete(uri, null, null);
                 }
-            } catch (Exception ignored) {
-                return "";
+                values.clear();
+                values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                getContentResolver().update(uri, values, null, null);
+                return;
+            }
+            File base = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+            if (base == null) throw new IllegalStateException("저장 폴더를 사용할 수 없습니다.");
+            File dir = new File(base, "NAI Pocket");
+            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("저장 폴더를 만들 수 없습니다.");
+            try (FileOutputStream output = new FileOutputStream(new File(dir, displayName))) {
+                output.write(data);
             }
         }
 
-        @JavascriptInterface
-        public String gunzipMetadataText(String encoded) {
-            if (encoded == null || encoded.isEmpty()) return "";
-            try {
-                byte[] compressed = Base64.decode(encoded, Base64.DEFAULT);
-                try (GZIPInputStream input = new GZIPInputStream(
-                        new ByteArrayInputStream(compressed));
-                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                    byte[] block = new byte[8192];
-                    int total = 0;
-                    int read;
-                    while ((read = input.read(block)) != -1) {
-                        total += read;
-                        if (total > MAX_METADATA_TEXT_BYTES) return "";
-                        output.write(block, 0, read);
-                    }
-                    return new String(output.toByteArray(), StandardCharsets.UTF_8);
-                }
-            } catch (Exception ignored) {
-                return "";
-            }
+        @Override
+        public int openContentFd(String uri) throws Exception {
+            ParcelFileDescriptor descriptor =
+                    getContentResolver().openFileDescriptor(Uri.parse(uri), "r");
+            if (descriptor == null) throw new java.io.IOException("이미지를 읽지 못했어요.");
+            return descriptor.detachFd();
         }
 
-        @JavascriptInterface
-        public String inflateRawText(String encoded) {
-            if (encoded == null || encoded.isEmpty()) return "";
-            try {
-                byte[] compressed = Base64.decode(encoded, Base64.DEFAULT);
-                java.util.zip.Inflater inflater = new java.util.zip.Inflater(true);
-                try (InflaterInputStream input = new InflaterInputStream(
-                        new ByteArrayInputStream(compressed), inflater);
-                     ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                    byte[] block = new byte[8192];
-                    int total = 0, read;
-                    while ((read = input.read(block)) != -1) {
-                        total += read;
-                        if (total > MAX_METADATA_TEXT_BYTES) return "";
-                        output.write(block, 0, read);
-                    }
-                    return new String(output.toByteArray(), StandardCharsets.UTF_8);
-                }
-            } catch (Exception ignored) {
-                return "";
-            }
-        }
-
-        @JavascriptInterface
-        public String loadRandomAsset(String fileName) {
-            if (fileName == null || !fileName.matches("characters(?:2)?\\.tsv|outfit(?:-coordinates-2026)?\\.txt|location(?:-dates-scenery)?\\.txt|emotion\\.txt|action\\.txt|composition\\.txt|weather\\.txt")) return "";
-            try (java.io.InputStream input = getAssets().open("random/" + fileName);
+        @Override
+        public byte[] readAsset(String path) {
+            try (InputStream input = getAssets().open(path);
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] block = new byte[8192];
                 int total = 0, read;
                 while ((read = input.read(block)) != -1) {
                     total += read;
-                    if (total > MAX_METADATA_TEXT_BYTES) return "";
+                    if (total > MAX_ASSET_BYTES) return null;
                     output.write(block, 0, read);
                 }
-                return new String(output.toByteArray(), StandardCharsets.UTF_8);
+                return output.toByteArray();
             } catch (Exception ignored) {
-                return "";
+                return null;
             }
+        }
+
+        @Override
+        public String monthStamp() {
+            return new SimpleDateFormat("yyMM", Locale.US).format(new Date());
+        }
+
+        @Override
+        public void sharedImagesReady(int serial, String payloadJson, String[] tokens) {
+            runOnUiThread(() -> {
+                if (!NativeCore.isCurrentImport(serial) || isFinishing() || isDestroyed()) {
+                    for (String token : tokens) NativeCore.releaseSharedImage(token);
+                    return;
+                }
+                pendingSharedImage = payloadJson;
+                pendingSharedSet = tokens.length > 1;
+                deliverSharedImage();
+            });
+        }
+
+        @Override
+        public void sharedImagesFailed(int serial, String message) {
+            runOnUiThread(() -> {
+                if (NativeCore.isCurrentImport(serial) && !isFinishing() && !isDestroyed())
+                    Toast.makeText(MainActivity.this, "이미지 불러오기 실패 · " + message, Toast.LENGTH_LONG).show();
+            });
+        }
+    }
+
+    /** {@code window.AndroidNovelAI}: same surface as before, now backed by Rust. */
+    private final class AccountBridge {
+        @JavascriptInterface
+        public String sharedImageChunk(String token, long offset) {
+            return NativeCore.sharedImageChunk(token, offset);
+        }
+
+        @JavascriptInterface
+        public void releaseSharedImage(String token) {
+            NativeCore.releaseSharedImage(token);
+        }
+
+        @JavascriptInterface
+        public boolean hasToken() {
+            return NativeCore.hasToken();
+        }
+
+        @JavascriptInterface
+        public String maskedToken() {
+            return NativeCore.maskedToken();
+        }
+
+        @JavascriptInterface
+        public void saveAndRefresh(String token) {
+            NativeCore.saveAndRefresh(token);
+        }
+
+        @JavascriptInterface
+        public void generateImage(String requestJson) {
+            NativeCore.generateImage(requestJson);
+        }
+
+        @JavascriptInterface
+        public void refreshAccount() {
+            NativeCore.refreshAccount();
+        }
+
+        @JavascriptInterface
+        public void clearToken() {
+            NativeCore.clearToken();
+        }
+
+        @JavascriptInterface
+        public String loadDraft() {
+            return NativeCore.loadDraft();
+        }
+
+        @JavascriptInterface
+        public boolean saveDraft(String draftJson) {
+            return NativeCore.saveDraft(draftJson);
+        }
+
+        @JavascriptInterface
+        public String loadFrequentWords() {
+            return NativeCore.loadFrequentWords();
+        }
+
+        @JavascriptInterface
+        public boolean saveFrequentWords(String wordsJson) {
+            return NativeCore.saveFrequentWords(wordsJson);
+        }
+
+        @JavascriptInterface
+        public String loadRandomPreferences() {
+            return NativeCore.loadRandomPreferences();
+        }
+
+        @JavascriptInterface
+        public boolean saveRandomPreferences(String preferencesJson) {
+            return NativeCore.saveRandomPreferences(preferencesJson);
+        }
+
+        @JavascriptInterface
+        public String loadSeedPreferences() {
+            return NativeCore.loadSeedPreferences();
+        }
+
+        @JavascriptInterface
+        public boolean saveSeedPreferences(String preferencesJson) {
+            return NativeCore.saveSeedPreferences(preferencesJson);
+        }
+
+        @JavascriptInterface
+        public String listArchivedImages(int page, int pageSize) {
+            return NativeCore.listArchivedImages(page, pageSize);
+        }
+
+        @JavascriptInterface
+        public void updateArchivedImageMetadata(String cacheId, String metadataJson) {
+            NativeCore.updateArchivedImageMetadata(cacheId, metadataJson);
+        }
+
+        @JavascriptInterface
+        public String inflateMetadataText(String encoded, boolean utf8) {
+            return NativeCore.inflateMetadataText(encoded, utf8);
+        }
+
+        @JavascriptInterface
+        public String gunzipMetadataText(String encoded) {
+            return NativeCore.gunzipMetadataText(encoded);
+        }
+
+        @JavascriptInterface
+        public String inflateRawText(String encoded) {
+            return NativeCore.inflateRawText(encoded);
+        }
+
+        @JavascriptInterface
+        public String loadRandomAsset(String fileName) {
+            return NativeCore.loadRandomAsset(fileName);
+        }
+
+        @JavascriptInterface
+        public void saveImage(String dataUrl, String requestedName) {
+            NativeCore.saveImage(dataUrl);
+        }
+
+        @JavascriptInterface
+        public void saveCachedImage(String cacheId, String requestedName) {
+            NativeCore.saveCachedImage(cacheId, null);
+        }
+
+        @JavascriptInterface
+        public void saveCachedImageAs(String cacheId, String requestedName) {
+            NativeCore.saveCachedImage(cacheId, requestedName);
+        }
+
+        @JavascriptInterface
+        public void deleteCachedImage(String cacheId) {
+            NativeCore.deleteCachedImage(cacheId);
         }
 
         @JavascriptInterface
@@ -1021,287 +896,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void cancelAutoGenerationNext() {
             MainActivity.this.cancelAutoGenerationNext();
-        }
-
-        @JavascriptInterface
-        public void saveImage(String dataUrl, String requestedName) {
-            executor.execute(() -> {
-                try {
-                    SavedImage saved = writeImageToGallery(dataUrl);
-                    String name = JSONObject.quote(saved.displayName);
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                            "window.NAIApp&&window.NAIApp.onImageSaved(" + name + ")", null));
-                } catch (Exception e) {
-                    String message = JSONObject.quote(e.getMessage() == null ? "이미지 저장 오류" : e.getMessage());
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                            "window.NAIApp&&window.NAIApp.onImageSaveError(" + message + ")", null));
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void saveCachedImage(String cacheId, String requestedName) {
-            executor.execute(() -> {
-                try {
-                    SavedImage saved = writeCachedImageToGallery(cacheId);
-                    String quotedCacheId = JSONObject.quote(cacheId == null ? "" : cacheId);
-                    String name = JSONObject.quote(saved.displayName);
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                            "window.NAIApp&&(window.NAIApp.onCachedImageSaved" +
-                                    "?window.NAIApp.onCachedImageSaved(" + quotedCacheId + "," + name + ")" +
-                                    ":window.NAIApp.onImageSaved(" + name + "))", null));
-                } catch (Exception e) {
-                    String quotedCacheId = JSONObject.quote(cacheId == null ? "" : cacheId);
-                    String message = JSONObject.quote(
-                            e.getMessage() == null ? "이미지 저장 오류" : e.getMessage());
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                            "window.NAIApp&&(window.NAIApp.onCachedImageSaveError" +
-                                    "?window.NAIApp.onCachedImageSaveError(" + quotedCacheId + "," + message + ")" +
-                                    ":window.NAIApp.onImageSaveError(" + message + "))", null));
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void saveCachedImageAs(String cacheId, String requestedName) {
-            executor.execute(() -> {
-                try {
-                    SavedImage saved = writeCachedImageToGallery(cacheId, requestedName);
-                    String quotedCacheId = JSONObject.quote(cacheId == null ? "" : cacheId);
-                    String name = JSONObject.quote(saved.displayName);
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                            "window.NAIApp&&(window.NAIApp.onCachedImageSaved" +
-                                    "?window.NAIApp.onCachedImageSaved(" + quotedCacheId + "," + name + ")" +
-                                    ":window.NAIApp.onImageSaved(" + name + "))", null));
-                } catch (Exception e) {
-                    String quotedCacheId = JSONObject.quote(cacheId == null ? "" : cacheId);
-                    String message = JSONObject.quote(
-                            e.getMessage() == null ? "이미지 저장 오류" : e.getMessage());
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                            "window.NAIApp&&(window.NAIApp.onCachedImageSaveError" +
-                                    "?window.NAIApp.onCachedImageSaveError(" + quotedCacheId + "," + message + ")" +
-                                    ":window.NAIApp.onImageSaveError(" + message + "))", null));
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void deleteCachedImage(String cacheId) {
-            executor.execute(() -> generatedImageCache.delete(cacheId));
-        }
-
-        private SavedImage writeImageToGallery(String dataUrl) throws Exception {
-            if (dataUrl == null || !dataUrl.startsWith("data:image/")) {
-                throw new IllegalArgumentException("저장할 이미지 데이터가 없습니다.");
-            }
-            int comma = dataUrl.indexOf(',');
-            if (comma < 0 || !dataUrl.substring(0, comma).contains(";base64")) {
-                throw new IllegalArgumentException("지원하지 않는 이미지 형식입니다.");
-            }
-
-            String header = dataUrl.substring(5, comma).toLowerCase(Locale.ROOT);
-            String mime = header.substring(0, header.indexOf(';'));
-            String ext = mime.contains("jpeg") ? ".jpg" : mime.contains("webp") ? ".webp" : ".png";
-            byte[] bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT);
-            if (bytes.length == 0) throw new IllegalArgumentException("빈 이미지입니다.");
-
-            MonthlyImageName imageName = nextMonthlyImageName(ext);
-            String displayName = imageName.displayName;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
-                values.put(MediaStore.Images.Media.MIME_TYPE, mime);
-                values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/NAI Pocket");
-                values.put(MediaStore.Images.Media.IS_PENDING, 1);
-
-                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                if (uri == null) throw new IllegalStateException("갤러리 저장 위치를 만들 수 없습니다.");
-                boolean ok = false;
-                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-                    if (out == null) throw new IllegalStateException("이미지 파일을 열 수 없습니다.");
-                    out.write(bytes);
-                    out.flush();
-                    ok = true;
-                } finally {
-                    if (!ok) getContentResolver().delete(uri, null, null);
-                }
-                values.clear();
-                values.put(MediaStore.Images.Media.IS_PENDING, 0);
-                getContentResolver().update(uri, values, null, null);
-                commitMonthlyImageName(imageName);
-                return new SavedImage(displayName);
-            }
-
-            File base = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-            if (base == null) throw new IllegalStateException("저장 폴더를 사용할 수 없습니다.");
-            File dir = new File(base, "NAI Pocket");
-            if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("저장 폴더를 만들 수 없습니다.");
-            File file = new File(dir, displayName);
-            try (FileOutputStream out = new FileOutputStream(file)) {
-                out.write(bytes);
-            }
-            commitMonthlyImageName(imageName);
-            return new SavedImage(displayName);
-        }
-
-        private SavedImage writeCachedImageToGallery(String cacheId) throws Exception {
-            return writeCachedImageToGallery(cacheId, null);
-        }
-
-        private SavedImage writeCachedImageToGallery(String cacheId, String requestedName) throws Exception {
-            GeneratedImageCache.CachedFile cached = generatedImageCache.resolve(cacheId);
-            if (cached == null) throw new IllegalArgumentException("원본 임시 이미지를 찾을 수 없습니다.");
-            String extension = cached.mimeType.contains("jpeg") ? ".jpg"
-                    : cached.mimeType.contains("webp") ? ".webp" : ".png";
-            String preferredName = safeRequestedImageName(requestedName, extension);
-            MonthlyImageName imageName = preferredName == null
-                    ? nextMonthlyImageName(extension) : null;
-            String displayName = preferredName == null ? imageName.displayName : preferredName;
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
-                values.put(MediaStore.Images.Media.MIME_TYPE, cached.mimeType);
-                values.put(MediaStore.Images.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_PICTURES + "/NAI Pocket");
-                values.put(MediaStore.Images.Media.IS_PENDING, 1);
-
-                Uri uri = getContentResolver().insert(
-                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                if (uri == null) throw new IllegalStateException("갤러리 저장 위치를 만들 수 없습니다.");
-                boolean ok = false;
-                try (InputStream input = new FileInputStream(cached.file);
-                     OutputStream output = getContentResolver().openOutputStream(uri)) {
-                    if (output == null) throw new IllegalStateException("이미지 파일을 열 수 없습니다.");
-                    copy(input, output);
-                    output.flush();
-                    ok = true;
-                } finally {
-                    if (!ok) getContentResolver().delete(uri, null, null);
-                }
-                values.clear();
-                values.put(MediaStore.Images.Media.IS_PENDING, 0);
-                getContentResolver().update(uri, values, null, null);
-            } else {
-                File base = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
-                if (base == null) throw new IllegalStateException("저장 폴더를 사용할 수 없습니다.");
-                File dir = new File(base, "NAI Pocket");
-                if (!dir.exists() && !dir.mkdirs()) {
-                    throw new IllegalStateException("저장 폴더를 만들 수 없습니다.");
-                }
-                try (InputStream input = new FileInputStream(cached.file);
-                     OutputStream output = new FileOutputStream(new File(dir, displayName))) {
-                    copy(input, output);
-                }
-            }
-            if (imageName != null) commitMonthlyImageName(imageName);
-            return new SavedImage(displayName);
-        }
-
-        private String safeRequestedImageName(String requestedName, String extension) {
-            if (requestedName == null || requestedName.trim().isEmpty()) return null;
-            String value = new File(requestedName).getName()
-                    .replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_")
-                    .replaceAll("(?i)\\.(png|jpe?g|webp)$", "")
-                    .trim();
-            while (value.startsWith(".")) value = value.substring(1).trim();
-            if (value.isEmpty()) return null;
-            if (value.length() > 90) value = value.substring(0, 90).trim();
-            return value + extension;
-        }
-
-        private void copy(InputStream input, OutputStream output) throws Exception {
-            byte[] buffer = new byte[16 * 1024];
-            int read;
-            while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
-        }
-
-        private MonthlyImageName nextMonthlyImageName(String extension) {
-            String month = new SimpleDateFormat("yyMM", Locale.US).format(new Date());
-            SharedPreferences preferences = getSharedPreferences(
-                    IMAGE_SEQUENCE_PREFS, MODE_PRIVATE);
-            String savedMonth = preferences.getString(IMAGE_SEQUENCE_MONTH, "");
-            int nextCount = month.equals(savedMonth)
-                    ? preferences.getInt(IMAGE_SEQUENCE_COUNT, 0) + 1
-                    : 1;
-            return new MonthlyImageName(month, nextCount,
-                    month + "_" + nextCount + extension);
-        }
-
-        private void commitMonthlyImageName(MonthlyImageName imageName) {
-            getSharedPreferences(IMAGE_SEQUENCE_PREFS, MODE_PRIVATE)
-                    .edit()
-                    .putString(IMAGE_SEQUENCE_MONTH, imageName.month)
-                    .putInt(IMAGE_SEQUENCE_COUNT, imageName.count)
-                    .commit();
-        }
-
-        private final class MonthlyImageName {
-            final String month;
-            final int count;
-            final String displayName;
-
-            MonthlyImageName(String month, int count, String displayName) {
-                this.month = month;
-                this.count = count;
-                this.displayName = displayName;
-            }
-        }
-
-        private final class SavedImage {
-            final String displayName;
-            SavedImage(String displayName) { this.displayName = displayName; }
-        }
-
-        private void callbackSuccess(JSONObject data) {
-            String payload = JSONObject.quote(data.toString());
-            runOnUiThread(() -> webView.evaluateJavascript(
-                    "window.NAIApp&&window.NAIApp.onAccountData(" + payload + ")", null));
-        }
-
-        private void callbackError(Exception e) {
-            int code = e instanceof NovelAIClient.ApiException
-                    ? ((NovelAIClient.ApiException) e).statusCode : 0;
-            JSONObject error = new JSONObject();
-            try {
-                error.put("status", code);
-                error.put("message", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-            } catch (Exception ignored) {}
-            String payload = JSONObject.quote(error.toString());
-            runOnUiThread(() -> webView.evaluateJavascript(
-                    "window.NAIApp&&window.NAIApp.onAccountError(" + payload + ")", null));
-        }
-
-        private void callbackGenerationSuccess(NovelAIClient.GenerationResult result) {
-            JSONObject response = new JSONObject();
-            try {
-                GeneratedImageCache.Entry cached = generatedImageCache.store(
-                        result.imageBytes, result.mimeType);
-                response.put("cacheId", cached.id);
-                response.put("thumbnailDataUrl", cached.thumbnailDataUrl);
-                response.put("fileName", result.fileName);
-                response.put("seed", result.seed);
-                response.put("model", result.model);
-            } catch (Exception e) {
-                callbackGenerationError(e);
-                return;
-            }
-            String payload = JSONObject.quote(response.toString());
-            runOnUiThread(() -> webView.evaluateJavascript(
-                    "window.NAIApp&&window.NAIApp.onGenerationSuccess(" + payload + ")", null));
-        }
-
-        private void callbackGenerationError(Exception e) {
-            int code = e instanceof NovelAIClient.ApiException
-                    ? ((NovelAIClient.ApiException) e).statusCode : 0;
-            JSONObject error = new JSONObject();
-            try {
-                error.put("status", code);
-                error.put("message", e.getMessage() == null ? "이미지 생성 오류" : e.getMessage());
-            } catch (Exception ignored) {}
-            String payload = JSONObject.quote(error.toString());
-            runOnUiThread(() -> webView.evaluateJavascript(
-                    "window.NAIApp&&window.NAIApp.onGenerationError(" + payload + ")", null));
         }
     }
 }

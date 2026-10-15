@@ -7,11 +7,12 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.novelaiaccount"
+        // Separate app from the Java build so both can be installed side by side.
+        applicationId = "com.example.novelaiaccount.r"
         minSdk = 23
         targetSdk = 36
     versionCode = 91
-    versionName = "0.11.39"
+    versionName = "0.11.39(r)"
     }
 
     buildTypes {
