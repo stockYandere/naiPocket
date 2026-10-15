@@ -27,6 +27,7 @@ async function run() {
   // Bind the actual displayed row and exercise its hold gesture, edit modal and confirmation.
   const list = app.document.querySelector('#autoDataList');
   const row = app.document.createElement('button'); row.dataset.entry = originalId;
+  const realQuerySelectorAll = list.querySelectorAll;
   list.querySelectorAll = () => [row];
   evaluate(app, 'NAIAutoUI.openFullList("builtin2")');
   row.onpointerdown({clientX:20,clientY:40});
@@ -39,6 +40,8 @@ async function run() {
   app.document.querySelector('#autoEditPrompt').value = 'custom_character_(reverse:1999)';
   app.document.querySelector('#autoEditCopyright').value = 'custom reverse';
   app.document.querySelector('#confirmAutoEdit').click();
+  // Restore the real lookup so later renders do not receive the stubbed row.
+  list.querySelectorAll = realQuerySelectorAll;
   assert(pool(app,'characters').some(e=>e.prompt==='custom_character_(reverse:1999)' && e.copyright==='custom reverse'));
   assert(!pool(app,'characters').some(e=>e.prompt===originalPrompt));
   assert(app.document.querySelector('#autoDataList').innerHTML.includes('custom_character_'));
