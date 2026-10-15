@@ -87,11 +87,12 @@ Gradle로 빌드할 때는 먼저 `.so`를 만들어 두면 됩니다. AGP는 `a
 tools/bump_version.sh 0.11.41        # versionName 0.11.41(r), versionCode +1
 # CHANGELOG.md 맨 위에 "## 0.11.41(r)" 항목 작성 (앱 업데이트 창과 릴리스 설명에 표시됨)
 git commit -am "0.11.41(r)"
-git tag v0.11.41r
-git push origin main v0.11.41r      # → .github/workflows/release.yml 실행
+git push origin main                # 버전이 바뀐 커밋 → .github/workflows/release.yml 실행
 ```
 
-워크플로는 빌드·테스트 후 myapps에 `nai-pocket-v0.11.41r` 릴리스(APK)를 만들고 `apps/nai-pocket/latest.json`, `history.json`을 갱신합니다. Actions 탭의 "Run workflow"로도 실행할 수 있습니다.
+태그(`v0.11.41r`)를 push하거나 Actions 탭의 "Run workflow"를 눌러도 실행됩니다. 이미 배포된 버전이면 main push는 조용히 건너뜁니다.
+
+워크플로는 빌드·테스트 후 myapps에 `nai-pocket-v0.11.41r` 릴리스(APK)를 만들고 `apps/nai-pocket/latest.json`, `history.json`을 갱신합니다.
 
 필요한 설정(한 번만): naiPocket 저장소 Settings → Secrets and variables → Actions에 `MYAPPS_TOKEN` 추가. myapps 저장소에만 "Contents: Read and write" 권한을 준 fine-grained 토큰을 쓰세요.
 

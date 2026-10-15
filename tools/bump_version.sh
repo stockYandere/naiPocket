@@ -14,4 +14,4 @@ next=$((code + 1))
 sed -i "s/android:versionCode=\"$code\"/android:versionCode=\"$next\"/; s/android:versionName=\"[^\"]*\"/android:versionName=\"$version(r)\"/" "$manifest"
 sed -i "s/versionCode = $code/versionCode = $next/; s/versionName = \"[^\"]*\"/versionName = \"$version(r)\"/" "$gradle"
 echo "versionCode $code -> $next, versionName $version(r)"
-echo "Next: update CHANGELOG.md, commit, then: git tag v${version}r && git push origin main v${version}r"
+echo "Next: update CHANGELOG.md, commit and push to main; the Release workflow publishes it."
