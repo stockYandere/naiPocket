@@ -28,6 +28,21 @@ cp build-release/resources.apk build-release/unsigned.apk
 mkdir -p build-release/native/lib && cp -r app/src/main/jniLibs/. build-release/native/lib/
 (cd build-release/native && zip -q -r -u ../unsigned.apk lib)
 "$NAI_BUILD_TOOLS/zipalign" -f 4 build-release/unsigned.apk build-release/aligned.apk
-"$NAI_BUILD_TOOLS/apksigner" sign --ks signing.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$NAI_APK" build-release/aligned.apk
+# Signing: the release key (release-signing.p12, password in NAI_SIGNING_PASSWORD) plus the
+# rotation proof signing.lineage, so phones holding the debug-key build accept it as an update.
+# Without the password only a debug-signed build is possible (it cannot update rotated installs).
+if [ -n "${NAI_SIGNING_PASSWORD:-}" ]; then
+  "$NAI_BUILD_TOOLS/apksigner" sign \
+    --ks signing.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+    --next-signer --ks release-signing.p12 --ks-key-alias nai-pocket --ks-pass env:NAI_SIGNING_PASSWORD \
+    --lineage signing.lineage --rotation-min-sdk-version 28 \
+    --out "$NAI_APK" build-release/aligned.apk
+elif [ "${NAI_ALLOW_DEBUG_SIGNING:-}" = "1" ]; then
+  echo "WARNING: debug-only signing; this APK cannot update installs signed with the release key." >&2
+  "$NAI_BUILD_TOOLS/apksigner" sign --ks signing.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$NAI_APK" build-release/aligned.apk
+else
+  echo "NAI_SIGNING_PASSWORD is not set (set NAI_ALLOW_DEBUG_SIGNING=1 for a local debug-signed build)." >&2
+  exit 1
+fi
 "$NAI_BUILD_TOOLS/apksigner" verify --verbose --print-certs "$NAI_APK"
 "$NAI_BUILD_TOOLS/zipalign" -c 4 "$NAI_APK"

@@ -62,10 +62,15 @@ jobs:
         id: check
         env:
           MYAPPS_TOKEN: ${{ secrets.MYAPPS_TOKEN }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           CODE: ${{ steps.version.outputs.code }}
         run: |
           if [ -z "$MYAPPS_TOKEN" ]; then
             echo "::error::Secret MYAPPS_TOKEN is missing (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          if [ -z "$SIGNING_KEY_PASSWORD" ]; then
+            echo "::error::Secret SIGNING_KEY_PASSWORD is missing (password of release-signing.p12)."
             exit 1
           fi
           published="$(curl -fsSL "https://raw.githubusercontent.com/$MYAPPS_REPO/main/apps/$APP_ID/latest.json" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("versionCode",0))' 2>/dev/null || echo 0)"
@@ -119,6 +124,8 @@ jobs:
 
       - name: Build and test
         if: steps.check.outputs.skip != 'true'
+        env:
+          NAI_SIGNING_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: bash tools/build_release.sh "$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar" "$ANDROID_HOME/build-tools/$BUILD_TOOLS"
 
       - name: Browser UI tests

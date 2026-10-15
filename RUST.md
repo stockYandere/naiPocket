@@ -79,7 +79,7 @@ Gradle로 빌드할 때는 먼저 `.so`를 만들어 두면 됩니다. AGP는 `a
 
 - 앱은 `https://raw.githubusercontent.com/stockYandere/myapps/main/apps/nai-pocket/latest.json`을 확인합니다(`AppUpdater.MANIFEST_URL`).
 - 새 버전이 있으면 Rust 코어(`rust/src/updater.rs`)가 APK를 받아 크기와 SHA-256을 검증하고, Java(`AppUpdater`)가 Android `PackageInstaller`로 설치 화면을 띄웁니다.
-- 업데이트는 같은 서명 키(`signing.keystore`)로 서명된 APK만 설치됩니다. 키를 바꾸면 기존 설치본은 업데이트되지 않습니다.
+- 서명: 전용 키 `release-signing.p12`(PKCS12, 비밀번호로 암호화)와 키 교체 증명 `signing.lineage`(디버그 키 → 전용 키)로 서명합니다. 비밀번호는 Actions 비밀 값 `SIGNING_KEY_PASSWORD`, 로컬 빌드는 환경 변수 `NAI_SIGNING_PASSWORD`로 넘깁니다. **비밀번호를 잃어버리면 이후 업데이트를 만들 수 없으니 따로 보관하세요.** `signing.keystore`(디버그 키)는 키 교체 증명과 Android 6~8용 서명에만 쓰입니다.
 
 새 버전 배포:
 
@@ -94,7 +94,7 @@ git push origin main                # 버전이 바뀐 커밋 → .github/workfl
 
 워크플로는 빌드·테스트 후 myapps에 `nai-pocket-v0.11.41r` 릴리스(APK)를 만들고 `apps/nai-pocket/latest.json`, `history.json`을 갱신합니다.
 
-필요한 설정(한 번만): naiPocket 저장소 Settings → Secrets and variables → Actions에 `MYAPPS_TOKEN` 추가. myapps 저장소에만 "Contents: Read and write" 권한을 준 fine-grained 토큰을 쓰세요.
+필요한 설정(한 번만): naiPocket 저장소 Settings → Secrets and variables → Actions에 `MYAPPS_TOKEN`(myapps에만 "Contents: Read and write" 권한을 준 fine-grained 토큰)과 `SIGNING_KEY_PASSWORD`(전용 키 비밀번호) 추가.
 
 ## 테스트
 
