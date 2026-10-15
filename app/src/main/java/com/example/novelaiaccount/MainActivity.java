@@ -157,6 +157,7 @@ public class MainActivity extends Activity {
                     for (String accept : accepts) {
                         String value = accept == null ? "" : accept.toLowerCase(Locale.ROOT);
                         if (value.contains("text") || value.contains("zip") || value.contains("tsv")
+                                || value.contains("json")
                                 || value.contains(".txt") || value.contains(".tsv") || value.contains(".zip")) {
                             dataFile = true;
                         }
@@ -168,7 +169,8 @@ public class MainActivity extends Activity {
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("*/*");
                     intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-                            "text/plain", "text/tab-separated-values", "application/zip", "application/octet-stream"
+                            "text/plain", "text/tab-separated-values", "application/zip", "application/json",
+                            "application/octet-stream"
                     });
                 } else {
                     // Open Samsung Gallery directly instead of Android's system photo picker.

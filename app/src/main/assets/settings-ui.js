@@ -102,10 +102,10 @@
     }
     var modelItems = MODELS.map(function (model) { return { value: model, label: model }; });
     return '<div class="generation-settings"><h1>3. 생성 설정</h1>' +
-      '<div class="field"><label for="modelSelect">모델</label>' +
+      '<div class="field-pair"><div class="field"><label for="modelSelect">모델</label>' +
       '<select id="modelSelect">' + optionsHtml(modelItems, state.model) + '</select></div>' +
       '<div class="field"><label for="samplerSelect">샘플러</label>' +
-      '<select id="samplerSelect">' + optionsHtml(SAMPLERS, state.sampler) + '</select></div>' +
+      '<select id="samplerSelect">' + optionsHtml(SAMPLERS, state.sampler) + '</select></div></div>' +
       '<div class="field"><label for="resolutionSelect">해상도</label>' +
       '<select id="resolutionSelect">' + optionsHtml(resolutionItems, resolution) + '</select></div>' +
       '<div class="generation-seed-row"><label for="seedFixed"><input id="seedFixed" type="checkbox"' +
@@ -127,8 +127,7 @@
       state.scale + '"></div>' +
       '<label class="generation-auto-save" for="autoSaveGenerated"><span><strong>생성 이미지 자동저장</strong>' +
       '<small>생성 완료 시 갤러리의 NAI Pocket 폴더에 저장</small></span>' +
-      '<input id="autoSaveGenerated" type="checkbox"' + (state.autoSaveGenerated === true ? ' checked' : '') + '></label>' +
-      '<p class="generation-settings-note">값은 슬라이더를 놓을 때 묶어서 저장되며 생성 요청에 그대로 적용됩니다.</p></div>';
+      '<input id="autoSaveGenerated" type="checkbox"' + (state.autoSaveGenerated === true ? ' checked' : '') + '></label></div>';
   }
 
   function roundedValue(rawValue, min, max, step) {

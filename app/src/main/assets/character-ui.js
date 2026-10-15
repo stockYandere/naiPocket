@@ -131,7 +131,7 @@
       return '<div class="character-layout">' + header +
         '<div class="character-empty"><b>캐릭터 프롬프트가 없습니다.</b>' +
         '<span>캐릭터를 추가하면 각 인물의 긍정·부정 프롬프트와 위치를 따로 지정할 수 있습니다.</span>' +
-        '<button id="emptyAddCharacter" class="character-add">＋ 첫 캐릭터 추가</button></div></div>';
+        '<button id="emptyAddCharacter" class="character-add">＋ 첫 캐릭터 추가</button>' + undoDeleteHtml() + '</div></div>';
     }
 
     var index = state.currentCharacterIndex;
@@ -147,30 +147,30 @@
         '<label class="character-prompt-block"><span>고정 프롬프트</span>' +
         '<textarea id="charFixedPrompt" aria-label="캐릭터 ' + (index + 1) +
         ' 고정 프롬프트">' + characterEsc(character.fixedPrompt) + '</textarea></label>' +
-        '<div class="character-random-block"><div class="character-random-controls">' +
+        '<div class="character-random-block' + (character.randomEnabled ? '' : ' random-off') + '"><div class="character-random-controls">' +
         '<button id="openCharacterRandomSettings" class="character-random-settings">랜덤 분류 설정' +
         '<small>' + randomCount + '개</small></button>' +
         '<label class="character-random-toggle"><input id="characterRandomEnabled" type="checkbox"' +
         (character.randomEnabled ? ' checked' : '') + '><span>랜덤 프롬프트 활성화</span></label></div>' +
-        '<label class="character-prompt-block"><span>랜덤 프롬프트</span>' +
-        '<textarea id="charRandomPrompt" aria-label="캐릭터 ' + (index + 1) +
-        ' 랜덤 프롬프트">' + characterEsc(character.randomPrompt) + '</textarea></label></div></div>'
+        '<textarea id="charRandomPrompt" class="character-random-prompt" placeholder="랜덤 프롬프트 · 생성할 때 고른 태그가 여기에 들어갑니다" aria-label="캐릭터 ' + (index + 1) +
+        ' 랜덤 프롬프트">' + characterEsc(character.randomPrompt) + '</textarea></div></div>'
       : '<div class="field character-prompt-field"><textarea id="charNegativePrompt" aria-label="캐릭터 ' +
         (index + 1) + ' 부정 프롬프트">' + characterEsc(character.negative) + '</textarea></div>';
 
     return '<div class="character-layout">' + header +
-      '<div class="character-strip" aria-label="캐릭터 선택">' + characterChipsHtml() + '</div>' +
-      '<div class="character-tools"><strong>캐릭터 ' + (index + 1) + '</strong>' +
-      '<div class="character-tool-buttons">' +
-      '<button id="moveCharacterUp" aria-label="앞 순서로 이동"' + (index === 0 ? ' disabled' : '') + '>↑</button>' +
-      '<button id="moveCharacterDown" aria-label="뒤 순서로 이동"' +
-      (index === state.characters.length - 1 ? ' disabled' : '') + '>↓</button>' +
-      '<button id="deleteCharacter" class="character-delete">삭제</button></div></div>' +
+      '<div class="character-strip-row"><div class="character-strip" aria-label="캐릭터 선택">' + characterChipsHtml() + '</div>' +
+      undoDeleteHtml() + (state.characters.length > 1 ? '<div class="character-order">' +
+      '<button id="moveCharacterUp" aria-label="캐릭터 ' + (index + 1) + ' 앞으로"' + (index === 0 ? ' disabled' : '') + '>‹</button>' +
+      '<button id="moveCharacterDown" aria-label="캐릭터 ' + (index + 1) + ' 뒤로"' +
+      (index === state.characters.length - 1 ? ' disabled' : '') + '>›</button></div>' : '') + '</div>' +
+      '<div class="character-tools">' +
       '<div class="position-setting"><span>위치</span><div class="position-choice">' +
       '<button id="positionAi" class="' + activeAi.trim() + '">AI 선택</button>' +
       '<button id="positionCustom" class="' + activeCustom.trim() + '">직접 지정</button>' +
       '<button id="openPositionEditor" aria-label="캐릭터 위치 편집" title="캐릭터 위치 편집"' +
       gridDisabled + '>▦</button></div></div>' +
+      '<div class="character-tool-buttons">' +
+      '<button id="deleteCharacter" class="character-delete" aria-label="캐릭터 ' + (index + 1) + ' 삭제">삭제</button></div></div>' +
       '<div class="tabs"><button class="tab-btn' + positiveActive +
       '" data-char-tab="positive">긍정</button><button class="tab-btn' + negativeActive +
       '" data-char-tab="negative">부정</button></div>' +
@@ -205,9 +205,37 @@
     openPanel(2);
   }
 
+  var lastDeleted = null;
+  var lastDeletedTimer = null;
+  var UNDO_DELETE_MS = 8000;
+
+  function undoDeleteHtml() {
+    return lastDeleted ? '<button id="undoDeleteCharacter" class="character-undo">되돌리기</button>' : '';
+  }
+
+  function undoDeleteCharacter() {
+    if (!lastDeleted) return;
+    var restore = lastDeleted;
+    lastDeleted = null;
+    if (lastDeletedTimer) clearTimeout(lastDeletedTimer);
+    var at = Math.min(restore.index, state.characters.length);
+    state.characters.splice(at, 0, restore.character);
+    state.currentCharacterIndex = at;
+    state.positionEditorIndex = at;
+    if (window.NAIDraft) NAIDraft.mark();
+    openPanel(2);
+    toast('캐릭터 ' + (at + 1) + '을 되돌렸습니다.');
+  }
+
   function deleteCurrentCharacter() {
     if (!state.characters.length) return;
     var deletedNumber = state.currentCharacterIndex + 1;
+    lastDeleted = { index: state.currentCharacterIndex, character: state.characters[state.currentCharacterIndex] };
+    if (lastDeletedTimer) clearTimeout(lastDeletedTimer);
+    lastDeletedTimer = setTimeout(function () {
+      lastDeleted = null;
+      if (state.activePanel === 2 && q('#undoDeleteCharacter', panelContent)) openPanel(2);
+    }, UNDO_DELETE_MS);
     state.characters.splice(state.currentCharacterIndex, 1);
     state.currentCharacterIndex = Math.min(
       state.currentCharacterIndex,
@@ -270,6 +298,8 @@
     normalizeCharacterState();
     var add = q('#addCharacter', panelContent);
     if (add) add.onclick = addCharacter;
+    var undoDelete = q('#undoDeleteCharacter', panelContent);
+    if (undoDelete) undoDelete.onclick = undoDeleteCharacter;
     var emptyAdd = q('#emptyAddCharacter', panelContent);
     if (emptyAdd) emptyAdd.onclick = addCharacter;
 
@@ -299,6 +329,8 @@
       };
       randomEnabled.onchange = function () {
         character.randomEnabled = randomEnabled.checked === true;
+        var block = randomEnabled.closest('.character-random-block');
+        if (block) block.classList.toggle('random-off', !character.randomEnabled);
         persistCharacterSettings();
       };
       randomSettings.onclick = function () {
@@ -322,8 +354,10 @@
       };
     });
 
-    q('#moveCharacterUp', panelContent).onclick = function () { moveCurrentCharacter(-1); };
-    q('#moveCharacterDown', panelContent).onclick = function () { moveCurrentCharacter(1); };
+    var moveUp = q('#moveCharacterUp', panelContent);
+    var moveDown = q('#moveCharacterDown', panelContent);
+    if (moveUp) moveUp.onclick = function () { moveCurrentCharacter(-1); };
+    if (moveDown) moveDown.onclick = function () { moveCurrentCharacter(1); };
     q('#deleteCharacter', panelContent).onclick = deleteCurrentCharacter;
     q('#positionAi', panelContent).onclick = function () { setPositionMode('ai'); };
     q('#positionCustom', panelContent).onclick = function () { setPositionMode('custom'); };

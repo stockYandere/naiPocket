@@ -35,6 +35,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
 <link rel="stylesheet" href="prompt-cleanup.css">
 <link rel="stylesheet" href="favorite-characters.css">
 <link rel="stylesheet" href="ux-tools.css">
+<link rel="stylesheet" href="panel-layout.css">
 </head>
 <body>
 <div class="app">
@@ -58,10 +59,10 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.3 6.3A8 8 0 1 1 4 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
-    <div class="controls-zone"><div class="lower-tools"><div id="resultSummary" class="account-summary">NovelAI 계정을 연결하지 않았습니다.</div><nav class="nav"><button data-panel="0" class="active">0</button><button data-panel="1">1</button><button data-panel="2">2</button><button data-panel="3">3</button><button data-panel="4">4</button></nav></div></div>
+    <div class="controls-zone"><div class="lower-tools"><div id="resultSummary" class="account-summary">NovelAI 계정을 연결하지 않았습니다.</div><nav class="nav"><button data-panel="0" class="active" aria-label="0 결과"><b>0</b><small>결과</small></button><button data-panel="1" aria-label="1 메인"><b>1</b><small>메인</small></button><button data-panel="2" aria-label="2 캐릭터"><b>2</b><small>캐릭터</small></button><button data-panel="3" aria-label="3 설정"><b>3</b><small>설정</small></button><button data-panel="4" aria-label="4 자동"><b>4</b><small>자동</small></button></nav></div></div>
   </div>
 </section>
-<section id="panelView" class="view panel hidden"><div id="panelContent" class="panel-content"></div><nav class="nav" style="position:absolute;right:10px;bottom:8px;z-index:10"><button data-panel="0">0</button><button data-panel="1">1</button><button data-panel="2">2</button><button data-panel="3">3</button><button data-panel="4">4</button></nav></section>
+<section id="panelView" class="view panel hidden"><div id="panelContent" class="panel-content"></div><nav class="nav" style="position:absolute;right:10px;bottom:8px;z-index:10"><button data-panel="0" aria-label="0 결과"><b>0</b><small>결과</small></button><button data-panel="1" aria-label="1 메인"><b>1</b><small>메인</small></button><button data-panel="2" aria-label="2 캐릭터"><b>2</b><small>캐릭터</small></button><button data-panel="3" aria-label="3 설정"><b>3</b><small>설정</small></button><button data-panel="4" aria-label="4 자동"><b>4</b><small>자동</small></button></nav></section>
 <div id="settingsModal" class="modal-backdrop hidden">
   <div class="settings-card">
     <div class="settings-head"><h2>NovelAI 계정</h2><button id="closeSettings" class="modal-close" aria-label="닫기">×</button></div>
@@ -247,7 +248,7 @@ const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 const selectedAttr=(value,current)=>String(value)===String(current)?' selected':'';
 function setNav(n){document.querySelectorAll('[data-panel]').forEach(b=>b.classList.toggle('active',Number(b.dataset.panel)===n));}
 function openPanel(n){state.activePanel=n;setNav(n);if(n===0){panelView.classList.add('hidden');resultView.classList.remove('hidden');return}resultView.classList.add('hidden');panelView.classList.remove('hidden');panelContent.innerHTML=renderPanel(n);bindPanel(n)}
-document.addEventListener('click',e=>{if(e.target.matches('[data-panel]'))openPanel(Number(e.target.dataset.panel));});
+document.addEventListener('click',e=>{const tab=e.target.closest('[data-panel]');if(tab)openPanel(Number(tab.dataset.panel));});
 function renderPanel(n){
  if(n===1)return `<div class="prompt-layout"><h1>1. 메인 프롬프트</h1><div class="tabs"><button class="tab-btn ${state.currentMainTab==='positive'?'active':''}" data-main-tab="positive">긍정</button><button class="tab-btn ${state.currentMainTab==='negative'?'active':''}" data-main-tab="negative">부정</button></div><div class="field"><textarea id="mainPrompt" aria-label="메인 프롬프트">${esc(state.currentMainTab==='positive'?state.mainPositive:state.mainNegative)}</textarea></div></div>`;
  const char=state.characters[0]||{positive:'',negative:''};
@@ -456,5 +457,6 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 </div></div>
 <script src="ux-tools.js"></script>
 <script src="shared-image-import.js"></script>
+<script src="backup-import.js"></script>
 </body>
 </html>
