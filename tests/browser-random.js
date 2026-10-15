@@ -24,7 +24,7 @@ const random = Object.fromEntries(fs.readdirSync(path.join(assets, 'random')).ma
         listArchivedImages:()=>JSON.stringify({total:0,max:1000,page:0,pageSize:6,items:[]})
       };
     },{random});
-    await page.goto('file://'+path.join(assets,'v01126.html'));
+    await page.goto('file://'+path.join(assets,'v01139.html'));
     await page.evaluate(()=>{document.querySelector('#autoDataCategory').value='characters';NAIAutoUI.openFullList('builtin2');});
     assert((await page.locator('#autoFullListSummary').innerText()).includes('기본 2 · 396개'));
     assert.strictEqual(await page.locator('#autoDataList [data-entry]').count(),8);

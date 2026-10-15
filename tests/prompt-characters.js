@@ -88,6 +88,6 @@ assert(paged.document.querySelector('#collectedCharacterRows').innerHTML.include
 evaluate(paged,'NAIPromptCharacters.close();NAIAutoUI.deleteLibraryGroup("characters","builtin");NAIAutoUI.deleteLibraryGroup("characters","builtin2");state.mainPositive="eternity_(reverse:1999)";openPanel(1)');
 paged.document.querySelector('#collectPromptCharacters').click();assert.strictEqual(paged.document.querySelector('#collectedCharacterGroup').value,'__new__');
 assert.strictEqual(paged.document.querySelector('#newCollectedGroupName').classList.contains('hidden'),false);
-const source=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/v01126.html'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/v01139.html'),'utf8');
 assert(source.includes('href="prompt-characters.css"'));assert(source.includes('src="prompt-characters.js"'));
 console.log('Prompt character collection tests passed: qualified/bare catalog aliases, weights/escaped parentheses, artist/style exclusion, unknown review, source scope, UI group creation/append, duplicates, built-in persistence/edit/disable/delete, settings isolation, pagination, empty/deleted groups and Back.');

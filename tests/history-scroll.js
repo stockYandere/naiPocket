@@ -112,6 +112,6 @@ assert.strictEqual(createContext(app.savedDraft).document.querySelector('#histor
 assert.strictEqual(app.savedPreferences, randomPrefs, 'checkbox changed random preferences');
 assert.strictEqual(app.savedSeedPreferences, seedPrefs, 'checkbox changed seed preferences');
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '../app/src/main/assets/v01126.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../app/src/main/assets/v01139.html'), 'utf8');
 assert(/<label class="history-follow-control"><input id="historyFollowScroll"[^>]+><\/label>/.test(html), 'checkbox has visible description text');
 console.log('History scroll tests passed: 500 images, selection without moving the list, fractional layout, generation anchor, optional following, manual selection/arrows while OFF, and persistent checkbox without resetting random/seed settings.');

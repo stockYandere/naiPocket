@@ -121,6 +121,15 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: bash tools/build_release.sh "$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar" "$ANDROID_HOME/build-tools/$BUILD_TOOLS"
 
+      - name: Browser UI tests
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          # Real Chromium at phone sizes: no page scroll, aligned controls, panel flows.
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node tests/browser-ux.js
+          node tests/browser-random.js
+
       - name: Publish to myapps
         if: steps.check.outputs.skip != 'true'
         env:

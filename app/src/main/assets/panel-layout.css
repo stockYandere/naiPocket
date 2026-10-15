@@ -365,3 +365,12 @@
     height: 36px;
   }
 }
+
+/* Frequent words strip above the text box on every prompt screen. */
+.frequent-main-layout > .frequent-words-strip {
+  flex: 0 0 auto;
+}
+
+.frequent-negative-field {
+  grid-template-rows: 32px minmax(0, 1fr);
+}

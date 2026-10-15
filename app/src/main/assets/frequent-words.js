@@ -165,11 +165,12 @@
   var oldRender = renderPanel, oldBind = bindPanel;
   renderPanel = function (number) {
     var html = oldRender(number);
-    if (number === 1) return html.replace('class="prompt-layout"', 'class="prompt-layout frequent-main-layout"').slice(0, -6) + stripHtml() + '</div>';
+    // The strip sits above the text box on every prompt screen.
+    if (number === 1) return html.replace('class="prompt-layout"', 'class="prompt-layout frequent-main-layout"').replace('<div class="field">', stripHtml() + '<div class="field">');
     if (number === 2 && state.characters.length) {
       if (state.currentCharTab === 'positive') return html.replace(/<label class="character-prompt-block"><span>고정 프롬프트<\/span>(<textarea id="charFixedPrompt"[\s\S]*?<\/textarea>)<\/label>/,
         '<div class="character-prompt-block"><div class="character-fixed-heading"><span>고정 프롬프트</span>' + stripHtml() + '</div>$1</div>');
-      return html.replace('class="field character-prompt-field"', 'class="field character-prompt-field frequent-negative-field"').replace(/(<\/textarea>)(<\/div>)(<\/div>)$/, '$1' + stripHtml() + '$2$3');
+      return html.replace('class="field character-prompt-field"', 'class="field character-prompt-field frequent-negative-field"').replace('<textarea id="charNegativePrompt"', stripHtml() + '<textarea id="charNegativePrompt"');
     }
     return html;
   };
