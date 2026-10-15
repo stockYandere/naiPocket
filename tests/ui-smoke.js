@@ -313,7 +313,7 @@ runtime.document.querySelector('#loadImage').click();
 assert.strictEqual(imageFileInput.clickCount, 1, 'load button did not open the image picker');
 runtime.document.querySelector('#imagePaneImport').click();
 assert.strictEqual(imageFileInput.clickCount, 1, 'image pane still opens the image picker');
-assert(html.includes('이미지를 터치하면 사용한 프롬프트를 볼 수 있습니다.'), 'image prompt guidance is missing');
+assert(html.includes('이미지를 누르면 사용한 프롬프트를 봅니다.'), 'image prompt guidance is missing');
 assert(/id="imageFileInput"[^>]*\smultiple(?:\s|>)/.test(html), 'image picker does not allow multiple selection');
 assert(html.includes('id="openPromptSet"'), 'prompt-set reopen button is missing');
 assert(html.includes('id="promptSetModal"'), 'prompt-set editor is missing');

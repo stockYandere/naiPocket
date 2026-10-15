@@ -374,3 +374,36 @@
 .frequent-negative-field {
   grid-template-rows: 32px minmax(0, 1fr);
 }
+
+/* ---- panel 0: history rail is laid out once, never animated ------------- */
+
+/* The WebView resizes a few times while the app starts; animating the
+ * columns made the rail look like it slid open on every launch. */
+.viewer-grid,
+.history-toggle {
+  transition: none;
+}
+
+/* The stage column follows the screen width, not the preview's 390px cap,
+ * so the rail stays on screen at 360px. */
+.stage {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.viewer-grid {
+  min-width: 0;
+}
+
+/* Empty preview: short lines that break between words, inside a margin. */
+.empty-preview > div {
+  padding: 0 14px;
+}
+
+.empty-preview small {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
