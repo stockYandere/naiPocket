@@ -10,8 +10,8 @@ Rust 버전은 기존 Java 버전의 업데이트가 아니라 **별도 앱**입
 | | Java 버전 | Rust 버전 |
 |---|---|---|
 | 앱 ID | `com.example.novelaiaccount` | `com.example.novelaiaccount.r` |
-| 앱 이름 | NAI Pocket | NAI Pocket (r) |
-| 버전 | 0.11.39 | 0.11.39(r) |
+| 앱 이름 | NAI Pocket | NAI Pocket(R) |
+| 버전 | 0.11.39 | 0.11.43(R) 등 |
 | APK | `v0.11.39-NAI-Pocket.apk` | `v0.11.39(r)-NAI-Pocket.apk` |
 
 Java 클래스 패키지(`com.example.novelaiaccount`)와 JNI 심볼은 그대로 두고, 빌드할 때 앱 ID만 바꿉니다(`aapt2 --rename-manifest-package`, Gradle은 `applicationId`).

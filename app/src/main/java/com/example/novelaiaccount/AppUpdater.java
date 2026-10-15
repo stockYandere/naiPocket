@@ -206,7 +206,7 @@ final class AppUpdater {
     private void askInstallPermission() {
         new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("설치 권한이 필요합니다")
-                .setMessage("업데이트를 설치하려면 다음 화면에서 'NAI Pocket (r)'의 '이 출처 허용'을 켠 뒤 돌아와 주세요.")
+                .setMessage("업데이트를 설치하려면 다음 화면에서 'NAI Pocket(R)'의 '이 출처 허용'을 켠 뒤 돌아와 주세요.")
                 .setPositiveButton("설정 열기", (d, w) -> {
                     try {
                         activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
