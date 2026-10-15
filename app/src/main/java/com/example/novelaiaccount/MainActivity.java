@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     private String pendingSharedImage;
     private boolean pendingSharedSet;
     private SecureTokenStore tokenStore;
+    private AppUpdater updater;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -73,6 +74,7 @@ public class MainActivity extends Activity {
         tokenStore = new SecureTokenStore(this);
         NativeCore.init(new Platform(), getFilesDir().getAbsolutePath(), getCacheDir().getAbsolutePath());
         LegacyPreferences.migrate(this);
+        updater = new AppUpdater(this);
         registerAutoGenerationReceiver();
 
         getWindow().setStatusBarColor(Color.BLACK);
@@ -261,6 +263,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.post(this::notifyBackgroundExecutionStatus);
+        if (updater != null) updater.onResume();
     }
 
     @Override
@@ -283,6 +286,7 @@ public class MainActivity extends Activity {
             Api33Back.unregister(this, api33BackCallback);
             api33BackCallback = null;
         }
+        if (updater != null) updater.release();
         NativeCore.detach();
         if (autoGenerationReceiver != null) {
             try {
@@ -694,6 +698,26 @@ public class MainActivity extends Activity {
                 if (NativeCore.isCurrentImport(serial) && !isFinishing() && !isDestroyed())
                     Toast.makeText(MainActivity.this, "이미지 불러오기 실패 · " + message, Toast.LENGTH_LONG).show();
             });
+        }
+
+        @Override
+        public void updateCheckResult(String infoJson, String error) {
+            if (updater != null) updater.onCheckResult(infoJson, error);
+        }
+
+        @Override
+        public void updateProgress(long downloaded, long total) {
+            if (updater != null) updater.onProgress(downloaded, total);
+        }
+
+        @Override
+        public void updateReady(String apkPath) {
+            if (updater != null) updater.onReady(apkPath);
+        }
+
+        @Override
+        public void updateFailed(String message) {
+            if (updater != null) updater.onFailed(message);
         }
     }
 

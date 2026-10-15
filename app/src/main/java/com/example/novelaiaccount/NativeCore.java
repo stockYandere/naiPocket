@@ -53,4 +53,10 @@ final class NativeCore {
     static native int importSharedImages(String[] contentUris, String title);
     static native void cancelSharedImport();
     static native boolean isCurrentImport(int serial);
+
+    /** Fetches the release manifest; answers via {@link NativePlatform#updateCheckResult}. */
+    static native void checkForUpdate(String manifestUrl, long currentVersionCode, String packageName);
+    /** Downloads and verifies the APK described by {@code infoJson}. */
+    static native void downloadUpdate(String infoJson);
+    static native void cancelUpdateDownload();
 }

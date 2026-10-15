@@ -10,7 +10,8 @@ NAI_ABIS="${NAI_ABIS:-arm64-v8a armeabi-v7a x86_64}"
 # Rust build ships as its own app (not an update of com.example.novelaiaccount);
 # Java classes and JNI symbols keep the original package.
 NAI_APPLICATION_ID="com.example.novelaiaccount.r"
-NAI_APK="dist/v0.11.39(r)-NAI-Pocket.apk"
+NAI_VERSION_NAME="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/src/main/AndroidManifest.xml)"
+NAI_APK="dist/v${NAI_VERSION_NAME}-NAI-Pocket.apk"
 (cd rust && cargo test --quiet)
 rm -rf app/src/main/jniLibs
 (cd rust && cargo ndk $(for abi in $NAI_ABIS; do printf -- '-t %s ' "$abi"; done) --platform 23 -o ../app/src/main/jniLibs build --release)

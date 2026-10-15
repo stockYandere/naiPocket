@@ -21,4 +21,10 @@ interface NativePlatform {
 
     void sharedImagesReady(int serial, String payloadJson, String[] tokens);
     void sharedImagesFailed(int serial, String message);
+
+    /** {@code infoJson} is non-null when a newer release exists; {@code error} when the check failed. */
+    void updateCheckResult(String infoJson, String error);
+    void updateProgress(long downloaded, long total);
+    void updateReady(String apkPath);
+    void updateFailed(String message);
 }

@@ -4,7 +4,7 @@
 use std::io::Read;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{mpsc, Arc, Mutex, RwLock};
 use std::thread;
 
@@ -17,6 +17,7 @@ use crate::json::{self, js_string_literal};
 use crate::metadata;
 use crate::store::{self, KvStore};
 use crate::transfer::{self, SharedImageFiles};
+use crate::updater::{self, UpdateInfo};
 
 const MAX_RANDOM_PREFS_LENGTH: usize = 4 * 1024 * 1024;
 const MAX_DRAFT_LENGTH: usize = 8_000_000;
@@ -40,6 +41,11 @@ pub trait Platform: Send + Sync {
     fn month_stamp(&self) -> String;
     fn shared_images_ready(&self, serial: i32, payload: &str, tokens: &[String]);
     fn shared_images_failed(&self, serial: i32, message: &str);
+    /// Result of an update check: newer release JSON, or an error message, or neither.
+    fn update_check_result(&self, info_json: Option<&str>, error: Option<&str>);
+    fn update_progress(&self, downloaded: u64, total: u64);
+    fn update_ready(&self, apk_path: &str);
+    fn update_failed(&self, message: &str);
 }
 
 type Job = Box<dyn FnOnce() + Send>;
@@ -79,6 +85,9 @@ pub struct App {
     api_worker: Worker,
     incoming_worker: Worker,
     incoming_serial: AtomicI32,
+    update_worker: Worker,
+    update_cancelled: AtomicBool,
+    updates_dir: PathBuf,
 }
 
 pub struct SavedImage {
@@ -100,8 +109,11 @@ impl App {
             transfer: SharedImageFiles::new(cache_dir).ok(),
             store: KvStore::new(files_dir.join("native_store")),
             api_worker: Worker::new("nai-api", thread_init.clone()),
-            incoming_worker: Worker::new("nai-incoming", thread_init),
+            incoming_worker: Worker::new("nai-incoming", thread_init.clone()),
             incoming_serial: AtomicI32::new(0),
+            update_worker: Worker::new("nai-update", thread_init),
+            update_cancelled: AtomicBool::new(false),
+            updates_dir: cache_dir.join("updates"),
         })
     }
 
@@ -489,6 +501,55 @@ impl App {
         }
     }
 
+    // ---- in-app update ---------------------------------------------------
+
+    /// Checks `manifest_url` off the UI thread and reports through
+    /// [`Platform::update_check_result`].
+    pub fn check_for_update(self: &Arc<Self>, manifest_url: String, current_version_code: i64, package_name: String) {
+        let app = self.clone();
+        self.update_worker.execute(move || {
+            let Some(platform) = app.platform() else { return };
+            match updater::fetch_manifest(&manifest_url) {
+                Ok(info) if info.is_update_for(&package_name, current_version_code) => {
+                    platform.update_check_result(Some(&info.to_json()), None)
+                }
+                Ok(_) => platform.update_check_result(None, None),
+                Err(error) => platform.update_check_result(None, Some(&error.message)),
+            }
+        });
+    }
+
+    pub fn download_update(self: &Arc<Self>, info_json: String) {
+        self.update_cancelled.store(false, Ordering::SeqCst);
+        let app = self.clone();
+        self.update_worker.execute(move || {
+            let Some(platform) = app.platform() else { return };
+            let result = UpdateInfo::parse(&info_json).and_then(|info| {
+                // Only one pending update APK is ever kept.
+                let _ = std::fs::remove_dir_all(&app.updates_dir);
+                let destination = app.updates_dir.join(format!("update-{}.apk", info.version_code));
+                let last_percent = AtomicI32::new(-1);
+                let progress = |done: u64, total: u64| {
+                    let percent = (done * 100 / total.max(1)) as i32;
+                    if last_percent.swap(percent, Ordering::Relaxed) != percent {
+                        platform.update_progress(done, total);
+                    }
+                };
+                let cancelled = || app.update_cancelled.load(Ordering::SeqCst);
+                updater::download(&info, &destination, &progress, &cancelled)?;
+                Ok(destination)
+            });
+            match result {
+                Ok(path) => platform.update_ready(&path.to_string_lossy()),
+                Err(error) => platform.update_failed(&error.message),
+            }
+        });
+    }
+
+    pub fn cancel_update_download(&self) {
+        self.update_cancelled.store(true, Ordering::SeqCst);
+    }
+
     // ---- shared image import --------------------------------------------
 
     pub fn shared_image_chunk(&self, token: &str, offset: i64) -> Option<Vec<u8>> {
@@ -716,6 +777,16 @@ mod tests {
         fn shared_images_failed(&self, serial: i32, message: &str) {
             self.failed.lock().unwrap().push((serial, message.to_owned()));
         }
+        fn update_check_result(&self, info_json: Option<&str>, error: Option<&str>) {
+            self.scripts.lock().unwrap().push(format!("update:{info_json:?}:{error:?}"));
+        }
+        fn update_progress(&self, _downloaded: u64, _total: u64) {}
+        fn update_ready(&self, apk_path: &str) {
+            self.scripts.lock().unwrap().push(format!("ready:{apk_path}"));
+        }
+        fn update_failed(&self, message: &str) {
+            self.scripts.lock().unwrap().push(format!("failed:{message}"));
+        }
     }
 
     fn setup(name: &str) -> (Arc<App>, Arc<FakePlatform>, PathBuf) {
@@ -874,6 +945,18 @@ mod tests {
 
         assert!(is_random_asset_name("characters2.tsv"));
         assert!(!is_random_asset_name("../characters.tsv"));
+    }
+
+    #[test]
+    fn update_errors_are_reported() {
+        let (app, platform, root) = setup("update-app");
+        app.check_for_update("http://insecure.example/latest.json".into(), 1, "pkg".into());
+        app.download_update("{}".into());
+        wait_until(|| platform.scripts.lock().unwrap().len() == 2);
+        let scripts = platform.scripts.lock().unwrap().clone();
+        assert_eq!(scripts[0], "update:None:Some(\"업데이트 주소가 올바르지 않습니다.\")");
+        assert_eq!(scripts[1], "failed:업데이트 정보가 올바르지 않습니다.");
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

@@ -16,6 +16,7 @@ pub mod json;
 pub mod metadata;
 pub mod store;
 pub mod transfer;
+pub mod updater;
 
 #[cfg(test)]
 pub(crate) mod test_support {

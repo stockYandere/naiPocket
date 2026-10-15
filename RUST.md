@@ -75,6 +75,26 @@ Gradle로 빌드할 때는 먼저 `.so`를 만들어 두면 됩니다. AGP는 `a
 (cd rust && cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 23 -o ../app/src/main/jniLibs build --release)
 ```
 
+## 앱 내 업데이트와 자동 배포
+
+- 앱은 `https://raw.githubusercontent.com/stockYandere/myapps/main/apps/nai-pocket/latest.json`을 확인합니다(`AppUpdater.MANIFEST_URL`).
+- 새 버전이 있으면 Rust 코어(`rust/src/updater.rs`)가 APK를 받아 크기와 SHA-256을 검증하고, Java(`AppUpdater`)가 Android `PackageInstaller`로 설치 화면을 띄웁니다.
+- 업데이트는 같은 서명 키(`signing.keystore`)로 서명된 APK만 설치됩니다. 키를 바꾸면 기존 설치본은 업데이트되지 않습니다.
+
+새 버전 배포:
+
+```bash
+tools/bump_version.sh 0.11.41        # versionName 0.11.41(r), versionCode +1
+# CHANGELOG.md 맨 위에 "## 0.11.41(r)" 항목 작성 (앱 업데이트 창과 릴리스 설명에 표시됨)
+git commit -am "0.11.41(r)"
+git tag v0.11.41r
+git push origin main v0.11.41r      # → .github/workflows/release.yml 실행
+```
+
+워크플로는 빌드·테스트 후 myapps에 `nai-pocket-v0.11.41r` 릴리스(APK)를 만들고 `apps/nai-pocket/latest.json`, `history.json`을 갱신합니다. Actions 탭의 "Run workflow"로도 실행할 수 있습니다.
+
+필요한 설정(한 번만): naiPocket 저장소 Settings → Secrets and variables → Actions에 `MYAPPS_TOKEN` 추가. myapps 저장소에만 "Contents: Read and write" 권한을 준 fine-grained 토큰을 쓰세요.
+
 ## 테스트
 
 ```bash

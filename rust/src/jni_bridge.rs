@@ -238,6 +238,53 @@ impl Platform for JavaPlatform {
                 .map_err(|e| Self::call_error(env, e))
         });
     }
+
+    fn update_check_result(&self, info_json: Option<&str>, error: Option<&str>) {
+        let _ = self.with_env((), |env, target| {
+            let info = match info_json {
+                Some(text) => JObject::from(env.new_string(text).map_err(|e| e.to_string())?),
+                None => JObject::null(),
+            };
+            let error = match error {
+                Some(text) => JObject::from(env.new_string(text).map_err(|e| e.to_string())?),
+                None => JObject::null(),
+            };
+            env.call_method(
+                target,
+                "updateCheckResult",
+                "(Ljava/lang/String;Ljava/lang/String;)V",
+                &[JValue::Object(&info), JValue::Object(&error)],
+            )
+            .map(|_| ())
+            .map_err(|e| Self::call_error(env, e))
+        });
+    }
+
+    fn update_progress(&self, downloaded: u64, total: u64) {
+        let _ = self.with_env((), |env, target| {
+            env.call_method(target, "updateProgress", "(JJ)V", &[JValue::Long(downloaded as i64), JValue::Long(total as i64)])
+                .map(|_| ())
+                .map_err(|e| Self::call_error(env, e))
+        });
+    }
+
+    fn update_ready(&self, apk_path: &str) {
+        let _ = self.with_env((), |env, target| {
+            let path = env.new_string(apk_path).map_err(|e| e.to_string())?;
+            env.call_method(target, "updateReady", "(Ljava/lang/String;)V", &[JValue::Object(&path)])
+                .map(|_| ())
+                .map_err(|e| Self::call_error(env, e))
+        });
+    }
+
+    fn update_failed(&self, message: &str) {
+        let _ = self.with_env((), |env, target| {
+            let message = env.new_string(message).map_err(|e| e.to_string())?;
+            env.call_method(target, "updateFailed", "(Ljava/lang/String;)V", &[JValue::Object(&message)])
+                .map(|_| ())
+                .map_err(|e| Self::call_error(env, e))
+        });
+    }
 }
 
 #[cfg(unix)]
@@ -471,4 +518,20 @@ export!(Java_com_example_novelaiaccount_NativeCore_cancelSharedImport(env) -> ()
 export!(Java_com_example_novelaiaccount_NativeCore_isCurrentImport(env, serial: jint) -> jboolean = JNI_FALSE; {
     let _ = &mut env;
     to_jboolean(app().map(|a| a.is_current_import(serial)).unwrap_or(false))
+});
+
+export!(Java_com_example_novelaiaccount_NativeCore_checkForUpdate(env, manifest_url: JString<'local>, version_code: jlong, package_name: JString<'local>) -> () = (); {
+    let manifest_url = string_or_empty(&mut env, &manifest_url);
+    let package_name = string_or_empty(&mut env, &package_name);
+    if let Some(app) = app() { app.check_for_update(manifest_url, version_code, package_name) }
+});
+
+export!(Java_com_example_novelaiaccount_NativeCore_downloadUpdate(env, info_json: JString<'local>) -> () = (); {
+    let info_json = string_or_empty(&mut env, &info_json);
+    if let Some(app) = app() { app.download_update(info_json) }
+});
+
+export!(Java_com_example_novelaiaccount_NativeCore_cancelUpdateDownload(env) -> () = (); {
+    let _ = &mut env;
+    if let Some(app) = app() { app.cancel_update_download() }
 });

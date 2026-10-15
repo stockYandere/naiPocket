@@ -1,0 +1,129 @@
+# Builds the signed APK and publishes it to the public myapps repository:
+#   - a GitHub release "nai-pocket-v<version>" with the APK
+#   - apps/nai-pocket/latest.json (read by the in-app updater) and history.json
+#
+# Run it by pushing a tag that matches the app version (tools/bump_version.sh
+# prints it, e.g. v0.11.41r) or from the Actions tab ("Run workflow").
+#
+# Needs the repository secret MYAPPS_TOKEN: a fine-grained personal access
+# token limited to stockYandere/myapps with "Contents: Read and write".
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MYAPPS_REPO: stockYandere/myapps
+      APP_ID: nai-pocket
+      PACKAGE_NAME: com.example.novelaiaccount.r
+      ANDROID_PLATFORM: android-36
+      BUILD_TOOLS: 36.1.0
+      NDK_VERSION: 28.2.13676358
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          manifest=app/src/main/AndroidManifest.xml
+          name="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' "$manifest")"
+          code="$(sed -n 's/.*android:versionCode="\([0-9]*\)".*/\1/p' "$manifest")"
+          slug="$(printf '%s' "$name" | tr -d '()')"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$slug" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $name (expected v$slug). Run tools/bump_version.sh first."
+            exit 1
+          fi
+          {
+            echo "name=$name"
+            echo "code=$code"
+            echo "slug=$slug"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check publishing token and version
+        env:
+          MYAPPS_TOKEN: ${{ secrets.MYAPPS_TOKEN }}
+          CODE: ${{ steps.version.outputs.code }}
+        run: |
+          if [ -z "$MYAPPS_TOKEN" ]; then
+            echo "::error::Secret MYAPPS_TOKEN is missing (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          published="$(curl -fsSL "https://raw.githubusercontent.com/$MYAPPS_REPO/main/apps/$APP_ID/latest.json" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("versionCode",0))' 2>/dev/null || echo 0)"
+          if [ "$published" -ge "$CODE" ]; then
+            echo "::error::versionCode $CODE is already published (latest is $published). Run tools/bump_version.sh."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Android SDK packages
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" "platforms;$ANDROID_PLATFORM" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            rust/target
+          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-
+
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --locked
+
+      - name: Build and test
+        run: tools/build_release.sh "$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar" "$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+
+      - name: Publish to myapps
+        env:
+          GH_TOKEN: ${{ secrets.MYAPPS_TOKEN }}
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+          SLUG: ${{ steps.version.outputs.slug }}
+        run: |
+          tag="$APP_ID-v$SLUG"
+          asset="NAI-Pocket-$SLUG.apk"
+          cp "dist/v$NAME-NAI-Pocket.apk" "$asset"
+          git clone --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$MYAPPS_REPO.git" myapps
+          python3 tools/publish_manifest.py --myapps myapps --app "$APP_ID" --package-name "$PACKAGE_NAME" \
+            --apk "$asset" --version-name "$NAME" --version-code "$CODE" \
+            --apk-url "https://github.com/$MYAPPS_REPO/releases/download/$tag/$asset" \
+            --changelog CHANGELOG.md
+          python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["notes"] or "NAI Pocket " + sys.argv[2])' \
+            "myapps/apps/$APP_ID/latest.json" "$NAME" > notes.md
+          gh release create "$tag" "$asset" --repo "$MYAPPS_REPO" --title "NAI Pocket $NAME" --notes-file notes.md
+          cd myapps
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "apps/$APP_ID"
+          git commit -m "NAI Pocket $NAME"
+          git push origin HEAD:main
