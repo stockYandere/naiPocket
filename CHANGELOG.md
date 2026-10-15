@@ -1,6 +1,8 @@
 ## 0.11.39(r) (Rust 네이티브 코어)
 기존 앱의 업데이트가 아닌 별도 앱으로 배포: 앱 ID `com.example.novelaiaccount.r`, 이름 NAI Pocket (r), 버전 0.11.39(r). Java 버전과 함께 설치 가능하며 앱 데이터(API 키·초안·보관함)는 공유하지 않음.
 
+Java 버전 전용 파일 정리: asset만 교체하던 릴리스 스크립트(`tools/build_bundles_release.sh`, `tools/build_asset_release.py`)와 그 바탕 APK(`base-v0.11.14.apk`, `base-v0.11.25.apk`), 쓰이지 않던 `tools/R.java` 삭제. 빌드는 `tools/build_release.sh` 하나로 통일.
+
 Java 앱 로직을 Rust 크레이트(`rust/`, libnai_pocket.so)로 이전. NovelAI 요청·응답 해석, 생성 이미지 보관함·썸네일·기록 정보, 공유 이미지 전달, 초안·자주 쓰는 단어·랜덤·시드 설정 저장, 메타데이터 압축 해제, 갤러리 파일명 규칙을 Rust로 구현하고 Java는 WebView·인텐트·Keystore·MediaStore·알림 서비스만 담당. WebView UI와 JS 브리지 인터페이스는 변경 없음. 기존 SharedPreferences 값은 첫 실행 때 한 번 자동 이전, 보관함 폴더는 그대로 사용. 새 썸네일은 JPEG로 생성(기존 WebP 썸네일 계속 사용).
 
 검증: Rust 단위 테스트 23개(Java 시드 검증·공유 이미지 테스트 이식 포함), 호스트 JVM에서 -Xcheck:jni로 JNI 브리지 33개 항목, 기존 JS 테스트 15개 통과. random-editing 테스트가 길게 누르기 확인용으로 바꿔 둔 목록 조회 함수를 되돌리지 않아 이후 그룹 목록에서 실패하던 테스트 버그 수정(앱 코드 문제 아님). arm64-v8a/armeabi-v7a/x86_64 APK 빌드·서명 확인. Android 실기기 설치 실행은 별도 확인 필요.

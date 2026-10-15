@@ -75,8 +75,6 @@ Gradle로 빌드할 때는 먼저 `.so`를 만들어 두면 됩니다. AGP는 `a
 (cd rust && cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 23 -o ../app/src/main/jniLibs build --release)
 ```
 
-`tools/build_bundles_release.sh`(asset만 교체하는 빠른 릴리스)는 이전 Java 버전 APK(`base-v0.11.25.apk`)를 바탕으로 하므로 Rust 코어가 들어가지 않습니다. Rust 버전은 `tools/build_release.sh`로 빌드하세요.
-
 ## 테스트
 
 ```bash
