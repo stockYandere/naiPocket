@@ -1,0 +1,12 @@
+#promptCleanupModal{z-index:650}
+.prompt-cleanup-card{width:min(430px,100%);height:min(590px,100%);min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box;background:#111720;border:1px solid #3b4654;border-radius:12px;overflow:hidden}
+.prompt-cleanup-card .settings-head{margin:0}.prompt-cleanup-card h2{margin:0;font-size:17px}#cleanupHint{display:block;font-size:11px;color:#aeb8c4;line-height:1.5}
+#cleanupScopeRow{display:grid;grid-template-columns:1fr 1fr;gap:6px}#cleanupScopeRow button{height:30px}
+.cleanup-kinds{display:flex;gap:12px;font-size:12px;color:#ccd6e3}.cleanup-kinds label{display:flex;gap:4px;align-items:center}.cleanup-kinds input{width:16px;height:16px;padding:0}
+#cleanupSummary{font-size:11px;color:#b1c0d2}.cleanup-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;align-items:center;min-height:42px;padding:6px;border:1px solid #303b48;border-radius:7px;color:#e2eaf4;font-size:12px}.cleanup-row input{width:16px;height:16px;padding:0}.cleanup-row span{overflow-wrap:anywhere}.cleanup-row small{font-size:10px;color:#a3b1c2;white-space:nowrap}
+#cleanupRows{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:5px}.cleanup-empty{font-size:12px;line-height:1.6;color:#a3b1c2}.cleanup-paging{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;font-size:12px}.cleanup-paging button,.cleanup-actions button{height:34px}.cleanup-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:7px}
+.tabs.prompt-character-tabs.cleanup-tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 54px 74px;gap:5px}
+.import-actions:has(#cleanupImport){grid-template-columns:1fr 1fr 1.5fr}.import-actions:has(#cleanupImport) button{font-size:11px}
+.prompt-set-project-bar:has(#cleanupPromptSet){flex-wrap:wrap}.prompt-set-project-bar #cleanupPromptSet{height:28px}
+
+.cleanup-clear-character{display:flex;gap:6px;align-items:center;color:#ccd6e3;font-size:11px}.cleanup-clear-character input{width:16px;height:16px;padding:0}.cleanup-clear-character small{display:block;font-size:10px;color:#95a6ba}

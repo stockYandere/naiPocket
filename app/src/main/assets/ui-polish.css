@@ -1,0 +1,320 @@
+:root {
+  --control-height: 38px;
+  --control-radius: 9px;
+  --control-gap: 8px;
+  --control-border: #3b4654;
+  --control-bg: #171e28;
+}
+
+/* Prompt panels: one baseline, one gap, one corner system. */
+.prompt-layout {
+  row-gap: 10px;
+}
+
+.prompt-layout .tabs,
+.character-layout .tabs {
+  gap: var(--control-gap);
+  margin: 0;
+}
+
+.prompt-layout .tab-btn,
+.character-layout .tab-btn,
+footer button {
+  border-radius: var(--control-radius);
+}
+
+.preset-panel-title,
+.character-title-row {
+  min-height: var(--control-height);
+}
+
+.preset-panel-title h1,
+.character-title-row h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.preset-title-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 72px;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.preset-panel-title .preset-title-actions {
+  grid-auto-columns: 84px;
+}
+
+.preset-panel-title .preset-mini-button,
+.character-title-row .preset-mini-button,
+.character-title-row .character-add {
+  height: var(--control-height);
+  min-width: 0;
+  padding: 0 8px;
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--control-bg);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.preset-title-actions .preset-mini-button,
+.character-title-row .preset-title-actions .character-add {
+  width: 100%;
+}
+
+/* Panel 3 has a single button, so it must size to its label instead of 100%. */
+.preset-panel-title > .preset-mini-button {
+  width: auto;
+  max-width: 104px;
+  flex: 0 1 auto;
+}
+
+/* Panel 2 gets deliberate breathing room below the app header. */
+.character-layout {
+  padding-top: 8px;
+  gap: 9px;
+}
+
+.character-chip {
+  height: var(--control-height);
+  border-radius: var(--control-radius);
+}
+
+.character-tools {
+  min-height: var(--control-height);
+}
+
+.character-tool-buttons {
+  align-items: stretch;
+  gap: 6px;
+}
+
+.character-tool-buttons button {
+  height: var(--control-height);
+  min-width: var(--control-height);
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--control-bg);
+}
+
+#saveCharacterPreset {
+  min-width: 76px;
+}
+
+#moveCharacterUp:disabled,
+#moveCharacterDown:disabled {
+  display: none;
+}
+
+.position-setting {
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: var(--control-gap);
+}
+
+.position-choice {
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+}
+
+.position-choice button {
+  height: 40px;
+  border-color: var(--control-border);
+}
+
+.character-prompt-block textarea,
+.character-prompt-field textarea,
+.prompt-layout textarea {
+  border-color: #36414e;
+  border-radius: 10px;
+}
+
+.character-random-controls {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--control-gap);
+}
+
+.character-random-settings,
+.character-random-toggle {
+  min-height: var(--control-height);
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+}
+
+/* Lyric sequence: paired controls share exact dimensions. */
+.lyric-project {
+  gap: var(--control-gap);
+}
+
+.lyric-compact-button,
+.lyric-page-button,
+.lyric-line-card,
+.lyric-character-card,
+.lyric-add-character,
+.lyric-run-bar button {
+  border-radius: var(--control-radius);
+}
+
+.lyric-page-button,
+.lyric-page-arrow {
+  width: 32px;
+  height: 32px;
+}
+
+.lyric-character-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 142px;
+  gap: var(--control-gap);
+}
+
+.lyric-character-tools > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lyric-character-tools .lyric-compact-button {
+  width: 100%;
+  height: 32px;
+  min-width: 0;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.lyric-character-preset,
+.lyric-character-clear-preset,
+.lyric-character-delete {
+  height: 28px;
+  border-radius: 7px;
+}
+
+.lyric-character-tabs {
+  gap: var(--control-gap);
+}
+
+.lyric-character-tabs button {
+  height: 32px;
+  border-radius: 7px;
+}
+
+.lyric-run-bar {
+  gap: var(--control-gap);
+}
+
+.history-prompt-actions {
+  grid-template-columns: .60fr 1.45fr .85fr;
+  gap: 6px;
+}
+
+.history-prompt-actions button {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.import-actions {
+  grid-template-columns: .76fr 1.24fr;
+  gap: 6px;
+}
+
+.import-actions button {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.history-reuse-backdrop {
+  z-index: 165;
+}
+
+.history-slots.has-images::after {
+  content: '';
+  flex: 0 0 var(--history-tail-space, 0px);
+  pointer-events: none;
+}
+
+.history-reuse-card {
+  width: min(100%, 390px);
+  padding: 14px;
+  border: 1px solid #35404d;
+  border-radius: 14px;
+  background: #111720;
+  box-shadow: 0 24px 70px #000c;
+}
+
+.history-reuse-card .settings-head {
+  min-width: 0;
+}
+
+.history-reuse-card .settings-head > div {
+  min-width: 0;
+}
+
+.history-reuse-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.history-reuse-card small {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #929eac;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-reuse-options {
+  display: grid;
+  gap: 7px;
+}
+
+.history-reuse-options .action,
+.history-reuse-cancel {
+  width: 100%;
+  height: 40px;
+}
+
+.history-reuse-options .lyric-reuse-option {
+  border-color: #52677f;
+  background: #1a2532;
+}
+
+.history-reuse-cancel {
+  margin-top: 9px;
+}
+
+@media (max-width: 380px) {
+  .character-title-row .preset-title-actions {
+    grid-auto-columns: 66px;
+  }
+
+  .preset-panel-title .preset-title-actions {
+    grid-auto-columns: 82px;
+  }
+
+  .preset-panel-title .preset-mini-button,
+  .character-title-row .preset-mini-button,
+  .character-title-row .character-add {
+    padding: 0 6px;
+    font-size: 9px;
+  }
+
+  .lyric-character-tools {
+    grid-template-columns: minmax(0, 1fr) 134px;
+  }
+}
+
+/* History selection and preview change instantly, with no transition effects. */
+.history-slots { scroll-behavior:auto!important; }
+.image-pane-import { touch-action:manipulation; }
+.history-viewer-backdrop, .history-viewer-backdrop * { animation:none!important; transition:none!important; }
+#historyViewerPrev, #historyViewerNext { font-size:23px; padding:0 6px; }
+.history-follow-control { position:absolute; z-index:8; top:4px; right:4px; width:28px; height:28px; display:flex; align-items:center; justify-content:center; }
+.history-follow-control input { width:16px; height:16px; margin:0; accent-color:#e8edf3; cursor:pointer; }
+.history-collapsed .history-follow-control { display:none; }

@@ -1,0 +1,96 @@
+'use strict';
+const assert = require('assert');
+const { createContext, evaluate } = require('./ui-smoke');
+
+function select(app, category, group) {
+  app.document.querySelector('#autoDataCategory').value = category;
+  evaluate(app, `NAIAutoUI.openFullList(${JSON.stringify(group)})`);
+}
+function firstRowId(app) {
+  return /data-entry="([^"]+)"/.exec(app.document.querySelector('#autoDataList').innerHTML)[1];
+}
+function pool(app, category) {
+  return JSON.parse(evaluate(app, `JSON.stringify(NAIAutoUI.activePool(${JSON.stringify(category)}))`));
+}
+function edit(app, category, value, work, id) {
+  return evaluate(app, `NAIAutoUI.saveLibraryEntry(${JSON.stringify(category)},${JSON.stringify(value)},${JSON.stringify(work)},${JSON.stringify(id)})`);
+}
+
+async function run() {
+  const app = createContext();
+  evaluate(app, 'state.characters[0].randomEnabled=true;NAIAutoUI.setCharacterRandomCategories(0,["characters","outfits"],["outfits"])');
+  const controlsBefore = evaluate(app, 'JSON.stringify(state.characters.map(c=>[c.randomSettingsId,c.randomEnabled,c.randomCategories,c.randomSequentialCategories]))');
+  select(app, 'characters', 'builtin2');
+  const originalId = firstRowId(app);
+  const originalPrompt = pool(app,'characters').find(e=>e.id===originalId).prompt;
+
+  // Bind the actual displayed row and exercise its hold gesture, edit modal and confirmation.
+  const list = app.document.querySelector('#autoDataList');
+  const row = app.document.createElement('button'); row.dataset.entry = originalId;
+  list.querySelectorAll = () => [row];
+  evaluate(app, 'NAIAutoUI.openFullList("builtin2")');
+  row.onpointerdown({clientX:20,clientY:40});
+  await new Promise(resolve => setTimeout(resolve,570));
+  row.onpointerup({clientX:20,clientY:40});
+  assert.strictEqual(app.document.querySelector('#autoEditModal').classList.contains('hidden'), false);
+  assert.strictEqual(app.document.querySelector('#autoEditPrompt').disabled, false);
+  assert.strictEqual(app.document.querySelector('#autoEditCopyright').disabled, false);
+  assert.strictEqual(app.document.querySelector('#confirmAutoEdit').classList.contains('hidden'), false);
+  app.document.querySelector('#autoEditPrompt').value = 'custom_character_(reverse:1999)';
+  app.document.querySelector('#autoEditCopyright').value = 'custom reverse';
+  app.document.querySelector('#confirmAutoEdit').click();
+  assert(pool(app,'characters').some(e=>e.prompt==='custom_character_(reverse:1999)' && e.copyright==='custom reverse'));
+  assert(!pool(app,'characters').some(e=>e.prompt===originalPrompt));
+  assert(app.document.querySelector('#autoDataList').innerHTML.includes('custom_character_'));
+  assert(evaluate(app, 'NAIAutoUI.copyrightGroups().some(g=>g.label==="custom reverse")'));
+  assert.strictEqual(evaluate(app, 'JSON.stringify(state.characters.map(c=>[c.randomSettingsId,c.randomEnabled,c.randomCategories,c.randomSequentialCategories]))'), controlsBefore);
+
+  const restarted = createContext('', [], app.savedPreferences);
+  assert(pool(restarted,'characters').some(e=>e.prompt==='custom_character_(reverse:1999)'));
+  assert(!pool(restarted,'characters').some(e=>e.prompt===originalPrompt));
+  select(restarted,'characters','builtin2');
+  const modified = pool(restarted,'characters').find(e=>e.prompt==='custom_character_(reverse:1999)');
+  assert(edit(restarted,'characters','changed_again','another work',modified.id));
+  const twice = createContext('{broken',[],restarted.savedPreferences);
+  assert(pool(twice,'characters').some(e=>e.prompt==='changed_again'&&e.copyright==='another work'));
+  assert(!pool(twice,'characters').some(e=>e.prompt==='custom_character_(reverse:1999)'));
+  select(twice,'characters','builtin2');
+  const changed = pool(twice,'characters').find(e=>e.prompt==='changed_again');
+  assert(evaluate(twice,`NAIAutoUI.removeLibraryEntry("characters",${JSON.stringify(changed.id)})`));
+  const deleted = createContext('',[],twice.savedPreferences);
+  assert(!pool(deleted,'characters').some(e=>[originalPrompt,'changed_again'].includes(e.prompt)), 'delete after rename restored original');
+
+  // Every original builtin category, plus builtin 2, can be edited and then removed.
+  for (const category of ['characters','outfits','locations','emotions','actions','compositions','weather']) {
+    select(app,category,'builtin');
+    const id = firstRowId(app), name = 'edited_'+category;
+    assert(edit(app,category,name,'edited work',id), category+' rejected builtin edit');
+    assert(pool(app,category).some(e=>e.prompt===name));
+    assert(evaluate(app,`NAIAutoUI.removeLibraryEntry(${JSON.stringify(category)},${JSON.stringify(id)})`));
+    assert(!pool(createContext('',[],app.savedPreferences),category).some(e=>e.prompt===name));
+  }
+  const user = createContext();
+  evaluate(user,'NAIAutoUI.addGroup("outfits","my tags")');
+  const added = edit(user,'outfits','first dress','','');
+  assert(added);
+  assert(edit(user,'outfits','second dress','',added.id));
+  const userRestart = createContext(user.savedDraft,[],user.savedPreferences);
+  assert(pool(userRestart,'outfits').some(e=>e.prompt==='second dress'));
+  const userGroupId = evaluate(userRestart,'state.autoLibrary.groups.outfits[0].id');
+  select(userRestart,'outfits',userGroupId);
+  assert(evaluate(userRestart,`NAIAutoUI.removeLibraryEntry("outfits",${JSON.stringify(added.id)})`));
+  assert(!pool(createContext(userRestart.savedDraft,[],userRestart.savedPreferences),'outfits').some(e=>e.prompt==='second dress'));
+
+  // Invalid edits retain the original and a failed large draft cannot lose the builtin override.
+  const safe = createContext(); select(safe,'weather','builtin');
+  const target = firstRowId(safe), before = JSON.stringify(pool(safe,'weather'));
+  assert.strictEqual(edit(safe,'weather','   ','',target), null);
+  const duplicate = pool(safe,'weather').find(e=>e.id!==target).prompt;
+  assert.strictEqual(edit(safe,'weather',duplicate,'',target), null);
+  assert.strictEqual(JSON.stringify(pool(safe,'weather')), before);
+  safe.bridge.saveDraft = () => false;
+  assert(edit(safe,'weather','survives_failed_draft','',target));
+  assert(pool(createContext('',[],safe.savedPreferences),'weather').some(e=>e.prompt==='survives_failed_draft'));
+  console.log('Random editing tests passed: hold-to-edit UI, all builtin categories, builtin 2, user groups, rename then delete, restart and damaged draft, duplicates and random control preservation.');
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

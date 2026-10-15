@@ -1,0 +1,1946 @@
+[
+  {
+    "category": "outfits",
+    "family": "카디건 데일리",
+    "prompt": "cardigan, camisole, jeans, flats, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "카디건 데일리",
+    "prompt": "cardigan, camisole, pleated skirt, socks, loafers, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "카디건 데일리",
+    "prompt": "cardigan, camisole, long skirt, sneakers, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "카디건 데일리",
+    "prompt": "cardigan, camisole, pants, pumps, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "니트와 셔츠",
+    "prompt": "sweater, collared shirt, pleated skirt, loafers, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "니트와 셔츠",
+    "prompt": "sweater, collared shirt, jeans, sneakers, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "니트와 셔츠",
+    "prompt": "sweater, collared shirt, pants, oxfords, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "니트와 셔츠",
+    "prompt": "sweater, collared shirt, miniskirt, pantyhose, ankle boots, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "블레이저 캐주얼",
+    "prompt": "blazer, t-shirt, jeans, sneakers, belt, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "블레이저 캐주얼",
+    "prompt": "blazer, t-shirt, pants, loafers, belt, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "블레이저 캐주얼",
+    "prompt": "blazer, t-shirt, miniskirt, knee boots, belt, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "블레이저 캐주얼",
+    "prompt": "blazer, t-shirt, long skirt, flats, belt, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "프렌치 스트라이프",
+    "prompt": "striped shirt, long sleeves, jeans, flats, shoulder bag",
+    "source": "F3"
+  },
+  {
+    "category": "outfits",
+    "family": "프렌치 스트라이프",
+    "prompt": "striped shirt, long sleeves, pants, loafers, shoulder bag",
+    "source": "F3"
+  },
+  {
+    "category": "outfits",
+    "family": "프렌치 스트라이프",
+    "prompt": "striped shirt, long sleeves, long skirt, sandals, shoulder bag",
+    "source": "F3"
+  },
+  {
+    "category": "outfits",
+    "family": "프렌치 스트라이프",
+    "prompt": "striped shirt, long sleeves, denim shorts, sneakers, shoulder bag",
+    "source": "F3"
+  },
+  {
+    "category": "outfits",
+    "family": "폴로와 스커트",
+    "prompt": "collared shirt, short sleeves, bubble skirt, sneakers, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "폴로와 스커트",
+    "prompt": "collared shirt, short sleeves, pleated skirt, sneakers, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "폴로와 스커트",
+    "prompt": "collared shirt, short sleeves, miniskirt, socks, loafers, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "폴로와 스커트",
+    "prompt": "collared shirt, short sleeves, long skirt, sneakers, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "로맨틱 러플",
+    "prompt": "frilled shirt, jeans, pumps, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "로맨틱 러플",
+    "prompt": "frilled shirt, long skirt, sandals, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "로맨틱 러플",
+    "prompt": "frilled shirt, miniskirt, mary janes, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "로맨틱 러플",
+    "prompt": "frilled shirt, pants, flats, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "보헤미안 니트",
+    "prompt": "sweater, ribbed sweater, long skirt, sneakers, necklace, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "보헤미안 니트",
+    "prompt": "sweater, ribbed sweater, long skirt, cowboy boots, necklace, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "보헤미안 니트",
+    "prompt": "sweater, ribbed sweater, jeans, ankle boots, necklace, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "보헤미안 니트",
+    "prompt": "sweater, ribbed sweater, denim shorts, sandals, necklace, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "가죽 재킷 믹스",
+    "prompt": "jacket, leather jacket, t-shirt, long skirt, sneakers, belt, earrings",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "가죽 재킷 믹스",
+    "prompt": "jacket, leather jacket, t-shirt, jeans, ankle boots, belt, earrings",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "가죽 재킷 믹스",
+    "prompt": "jacket, leather jacket, t-shirt, miniskirt, knee boots, belt, earrings",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "가죽 재킷 믹스",
+    "prompt": "jacket, leather jacket, t-shirt, pants, loafers, belt, earrings",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "청재킷 산책",
+    "prompt": "jacket, denim jacket, camisole, long skirt, sandals, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "청재킷 산책",
+    "prompt": "jacket, denim jacket, camisole, pants, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "청재킷 산책",
+    "prompt": "jacket, denim jacket, camisole, miniskirt, flats, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "청재킷 산책",
+    "prompt": "jacket, denim jacket, camisole, denim shorts, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "탱크톱 미니멀",
+    "prompt": "tank top, jeans, sandals, necklace, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "탱크톱 미니멀",
+    "prompt": "tank top, pants, flats, necklace, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "탱크톱 미니멀",
+    "prompt": "tank top, long skirt, sandals, necklace, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "탱크톱 미니멀",
+    "prompt": "tank top, pleated skirt, sneakers, necklace, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠와 니트 조끼",
+    "prompt": "collared shirt, sweater vest, pleated skirt, loafers, belt, shoulder bag",
+    "source": "F4"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠와 니트 조끼",
+    "prompt": "collared shirt, sweater vest, pants, oxfords, belt, shoulder bag",
+    "source": "F4"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠와 니트 조끼",
+    "prompt": "collared shirt, sweater vest, jeans, flats, belt, shoulder bag",
+    "source": "F4"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠와 니트 조끼",
+    "prompt": "collared shirt, sweater vest, miniskirt, socks, mary janes, belt, shoulder bag",
+    "source": "F4"
+  },
+  {
+    "category": "outfits",
+    "family": "트렌치 레이어링",
+    "prompt": "trench coat, collared shirt, jeans, flats, handbag",
+    "source": "F5"
+  },
+  {
+    "category": "outfits",
+    "family": "트렌치 레이어링",
+    "prompt": "trench coat, collared shirt, pants, loafers, handbag",
+    "source": "F5"
+  },
+  {
+    "category": "outfits",
+    "family": "트렌치 레이어링",
+    "prompt": "trench coat, collared shirt, long skirt, ankle boots, handbag",
+    "source": "F5"
+  },
+  {
+    "category": "outfits",
+    "family": "트렌치 레이어링",
+    "prompt": "trench coat, collared shirt, miniskirt, pantyhose, knee boots, handbag",
+    "source": "F5"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭 재킷",
+    "prompt": "cropped jacket, blouse, jeans, pumps, earrings, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭 재킷",
+    "prompt": "cropped jacket, blouse, pants, pumps, earrings, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭 재킷",
+    "prompt": "cropped jacket, blouse, pleated skirt, flats, earrings, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭 재킷",
+    "prompt": "cropped jacket, blouse, miniskirt, mary janes, earrings, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "오프숄더 데이트",
+    "prompt": "off-shoulder shirt, long sleeves, long skirt, sandals, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "오프숄더 데이트",
+    "prompt": "off-shoulder shirt, long sleeves, jeans, pumps, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "오프숄더 데이트",
+    "prompt": "off-shoulder shirt, long sleeves, miniskirt, knee boots, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "오프숄더 데이트",
+    "prompt": "off-shoulder shirt, long sleeves, pants, flats, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "후드 스트리트",
+    "prompt": "hoodie, jeans, sneakers, cap, backpack",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "후드 스트리트",
+    "prompt": "hoodie, cargo skirt, sneakers, cap, backpack",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "후드 스트리트",
+    "prompt": "hoodie, bike shorts, socks, sneakers, cap, backpack",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "후드 스트리트",
+    "prompt": "hoodie, pleated skirt, sneakers, cap, backpack",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "스웨트 캐주얼",
+    "prompt": "sweater, loose clothes, jeans, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "스웨트 캐주얼",
+    "prompt": "sweater, loose clothes, long skirt, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "스웨트 캐주얼",
+    "prompt": "sweater, loose clothes, pants, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "스웨트 캐주얼",
+    "prompt": "sweater, loose clothes, miniskirt, socks, loafers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "스포츠 믹스",
+    "prompt": "jacket, sportswear, sweatpants, sneakers, cap, shoulder bag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "스포츠 믹스",
+    "prompt": "jacket, sportswear, long skirt, sneakers, cap, shoulder bag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "스포츠 믹스",
+    "prompt": "jacket, sportswear, shorts, socks, sneakers, cap, shoulder bag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "스포츠 믹스",
+    "prompt": "jacket, sportswear, pleated skirt, sneakers, cap, shoulder bag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "보머 데일리",
+    "prompt": "jacket, tank top, lowleg pants, jeans, sneakers, belt, shoulder bag",
+    "source": "F7"
+  },
+  {
+    "category": "outfits",
+    "family": "보머 데일리",
+    "prompt": "jacket, tank top, miniskirt, knee boots, belt, shoulder bag",
+    "source": "F7"
+  },
+  {
+    "category": "outfits",
+    "family": "보머 데일리",
+    "prompt": "jacket, tank top, long skirt, flats, belt, shoulder bag",
+    "source": "F7"
+  },
+  {
+    "category": "outfits",
+    "family": "보머 데일리",
+    "prompt": "jacket, tank top, pants, loafers, belt, shoulder bag",
+    "source": "F7"
+  },
+  {
+    "category": "outfits",
+    "family": "터틀넥 오피스",
+    "prompt": "turtleneck sweater, pants, loafers, earrings, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "터틀넥 오피스",
+    "prompt": "turtleneck sweater, long skirt, ankle boots, earrings, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "터틀넥 오피스",
+    "prompt": "turtleneck sweater, jeans, flats, earrings, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "터틀넥 오피스",
+    "prompt": "turtleneck sweater, miniskirt, pantyhose, knee boots, earrings, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "수트 재킷 포멀",
+    "prompt": "suit jacket, blouse, pants, pumps, brooch, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "수트 재킷 포멀",
+    "prompt": "suit jacket, blouse, skirt, pumps, brooch, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "수트 재킷 포멀",
+    "prompt": "suit jacket, blouse, pleated skirt, loafers, brooch, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "수트 재킷 포멀",
+    "prompt": "suit jacket, blouse, long skirt, flats, brooch, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "웨이스트코트",
+    "prompt": "waistcoat, sleeveless, pants, sandals, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "웨이스트코트",
+    "prompt": "waistcoat, sleeveless, jeans, flats, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "웨이스트코트",
+    "prompt": "waistcoat, sleeveless, long skirt, loafers, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "웨이스트코트",
+    "prompt": "waistcoat, sleeveless, shorts, socks, loafers, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "시어 레이어링",
+    "prompt": "blouse, see-through sleeves, camisole, long skirt, pumps, necklace, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "시어 레이어링",
+    "prompt": "blouse, see-through sleeves, camisole, pants, pumps, necklace, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "시어 레이어링",
+    "prompt": "blouse, see-through sleeves, camisole, jeans, flats, necklace, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "시어 레이어링",
+    "prompt": "blouse, see-through sleeves, camisole, pleated skirt, sandals, necklace, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "캐미솔과 셔츠",
+    "prompt": "camisole, collared shirt, open shirt, jeans, sandals, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "캐미솔과 셔츠",
+    "prompt": "camisole, collared shirt, open shirt, long skirt, sandals, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "캐미솔과 셔츠",
+    "prompt": "camisole, collared shirt, open shirt, denim shorts, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "캐미솔과 셔츠",
+    "prompt": "camisole, collared shirt, open shirt, pants, flats, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭톱 캐주얼",
+    "prompt": "crop top, jeans, sneakers, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭톱 캐주얼",
+    "prompt": "crop top, cargo skirt, sneakers, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭톱 캐주얼",
+    "prompt": "crop top, long skirt, sandals, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "크롭톱 캐주얼",
+    "prompt": "crop top, denim shorts, high tops, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "아란 니트 겨울",
+    "prompt": "aran sweater, coat, jeans, ankle boots, scarf, handbag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "아란 니트 겨울",
+    "prompt": "aran sweater, coat, long skirt, boots, scarf, handbag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "아란 니트 겨울",
+    "prompt": "aran sweater, coat, pants, loafers, scarf, handbag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "아란 니트 겨울",
+    "prompt": "aran sweater, coat, miniskirt, pantyhose, knee boots, scarf, handbag",
+    "source": "F6"
+  },
+  {
+    "category": "outfits",
+    "family": "피코트 겨울",
+    "prompt": "peacoat, turtleneck sweater, jeans, ankle boots, scarf, gloves",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "피코트 겨울",
+    "prompt": "peacoat, turtleneck sweater, pleated skirt, pantyhose, loafers, scarf, gloves",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "피코트 겨울",
+    "prompt": "peacoat, turtleneck sweater, pants, oxfords, scarf, gloves",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "피코트 겨울",
+    "prompt": "peacoat, turtleneck sweater, long skirt, boots, scarf, gloves",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "더플코트 데일리",
+    "prompt": "duffel coat, sweater, jeans, sneakers, scarf, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "더플코트 데일리",
+    "prompt": "duffel coat, sweater, plaid skirt, pantyhose, loafers, scarf, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "더플코트 데일리",
+    "prompt": "duffel coat, sweater, pants, ankle boots, scarf, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "더플코트 데일리",
+    "prompt": "duffel coat, sweater, long skirt, boots, scarf, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "케이프 니트",
+    "prompt": "poncho, turtleneck sweater, jeans, knee boots, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "케이프 니트",
+    "prompt": "poncho, turtleneck sweater, long skirt, ankle boots, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "케이프 니트",
+    "prompt": "poncho, turtleneck sweater, pants, loafers, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "케이프 니트",
+    "prompt": "poncho, turtleneck sweater, miniskirt, pantyhose, knee boots, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "프레피 타이",
+    "prompt": "collared shirt, necktie, blazer, pleated skirt, loafers, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "프레피 타이",
+    "prompt": "collared shirt, necktie, blazer, pants, oxfords, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "프레피 타이",
+    "prompt": "collared shirt, necktie, blazer, plaid skirt, socks, mary janes, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "프레피 타이",
+    "prompt": "collared shirt, necktie, blazer, jeans, sneakers, shoulder bag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "드레스 셔츠",
+    "prompt": "dress shirt, long sleeves, pants, pumps, belt, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "드레스 셔츠",
+    "prompt": "dress shirt, long sleeves, jeans, flats, belt, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "드레스 셔츠",
+    "prompt": "dress shirt, long sleeves, long skirt, sandals, belt, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "드레스 셔츠",
+    "prompt": "dress shirt, long sleeves, pleated skirt, loafers, belt, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "여름 슬리브리스 니트",
+    "prompt": "sleeveless turtleneck, ribbed sweater, long skirt, sandals, necklace, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "여름 슬리브리스 니트",
+    "prompt": "sleeveless turtleneck, ribbed sweater, jeans, flats, necklace, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "여름 슬리브리스 니트",
+    "prompt": "sleeveless turtleneck, ribbed sweater, shorts, loafers, necklace, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "여름 슬리브리스 니트",
+    "prompt": "sleeveless turtleneck, ribbed sweater, pants, sandals, necklace, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "티셔츠와 스커트",
+    "prompt": "t-shirt, long skirt, sneakers, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "티셔츠와 스커트",
+    "prompt": "t-shirt, pleated skirt, sneakers, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "티셔츠와 스커트",
+    "prompt": "t-shirt, bubble skirt, sneakers, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "티셔츠와 스커트",
+    "prompt": "t-shirt, miniskirt, sneakers, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "슬립 드레스",
+    "prompt": "dress, sleeveless dress, spaghetti strap, cardigan, flats, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "슬립 드레스",
+    "prompt": "dress, sleeveless dress, spaghetti strap, jacket, leather jacket, ankle boots, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "슬립 드레스",
+    "prompt": "dress, sleeveless dress, spaghetti strap, blazer, pumps, earrings",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "슬립 드레스",
+    "prompt": "dress, sleeveless dress, spaghetti strap, shirt, open shirt, sneakers, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "플로럴 드레스",
+    "prompt": "dress, floral print, sandals, straw hat, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "플로럴 드레스",
+    "prompt": "dress, floral print, cardigan, flats, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "플로럴 드레스",
+    "prompt": "dress, floral print, jacket, denim jacket, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "플로럴 드레스",
+    "prompt": "dress, floral print, ankle boots, belt, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠 드레스",
+    "prompt": "dress, collared dress, buttons, belt, loafers, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠 드레스",
+    "prompt": "dress, collared dress, buttons, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠 드레스",
+    "prompt": "dress, collared dress, buttons, trench coat, ankle boots, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "셔츠 드레스",
+    "prompt": "dress, collared dress, buttons, sandals, straw hat, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "니트 드레스",
+    "prompt": "sweater dress, knee boots, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "니트 드레스",
+    "prompt": "sweater dress, coat, ankle boots, scarf",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "니트 드레스",
+    "prompt": "sweater dress, flats, necklace, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "니트 드레스",
+    "prompt": "sweater dress, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "러플 드레스",
+    "prompt": "dress, frilled dress, mary janes, socks, hair ribbon",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "러플 드레스",
+    "prompt": "dress, frilled dress, sandals, earrings, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "러플 드레스",
+    "prompt": "dress, frilled dress, cardigan, flats, handbag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "러플 드레스",
+    "prompt": "dress, frilled dress, jacket, sneakers, shoulder bag",
+    "source": "F1"
+  },
+  {
+    "category": "outfits",
+    "family": "이브닝 드레스",
+    "prompt": "dress, long dress, pumps, necklace, earrings",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "이브닝 드레스",
+    "prompt": "dress, long dress, stole, high heels, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "이브닝 드레스",
+    "prompt": "dress, long dress, halterneck, sandals, bracelet",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "이브닝 드레스",
+    "prompt": "dress, long dress, off shoulder, pumps, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "서머 선드레스",
+    "prompt": "sundress, sandals, straw hat, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "서머 선드레스",
+    "prompt": "sundress, cardigan, flats, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "서머 선드레스",
+    "prompt": "sundress, jacket, denim jacket, sneakers, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "서머 선드레스",
+    "prompt": "sundress, cross-laced sandals, necklace, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "미니 드레스",
+    "prompt": "dress, short dress, blazer, knee boots, handbag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "미니 드레스",
+    "prompt": "dress, short dress, cardigan, mary janes, socks",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "미니 드레스",
+    "prompt": "dress, short dress, jacket, leather jacket, ankle boots, shoulder bag",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "미니 드레스",
+    "prompt": "dress, short dress, flats, hair ribbon, necklace",
+    "source": "S"
+  },
+  {
+    "category": "outfits",
+    "family": "레드·핑크 톤 레이어링",
+    "prompt": "pink shirt, red cardigan, pants, pumps, red-framed eyewear, handbag",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "화이트·가죽 대비",
+    "prompt": "white shirt, white pants, leather jacket, belt, black sandals, socks",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "화이트 셔츠·레드 팬츠",
+    "prompt": "white shirt, sleeveless shirt, blouse, see-through, red pants, pumps, necklace",
+    "source": "F2"
+  },
+  {
+    "category": "outfits",
+    "family": "핑크·버건디 대비",
+    "prompt": "pink shirt, collared shirt, skirt, burgundy skirt, pumps, handbag",
+    "source": "F8"
+  },
+  {
+    "category": "locations",
+    "family": "창가 카페",
+    "prompt": "indoors, cafe, window, table, chair, potted plant",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "책 카페",
+    "prompt": "indoors, cafe, bookshelf, table, chair",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "고양이 카페",
+    "prompt": "indoors, cat cafe, cat, table, window",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "정원 카페",
+    "prompt": "outdoors, cafe, garden, table, chair, flower",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해변 카페",
+    "prompt": "outdoors, cafe, beach, ocean, parasol, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "테라스 카페",
+    "prompt": "outdoors, cafe, balcony, railing, potted plant",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "골목 카페",
+    "prompt": "outdoors, cafe, alley, stone walkway, potted plant",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "카페 빗물 창",
+    "prompt": "indoors, cafe, window, raindrops, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "베이커리 카페",
+    "prompt": "indoors, bakery, cafe, bread, display case",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "레코드 카페",
+    "prompt": "indoors, cafe, record store, vinyl record, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "레스토랑 창가",
+    "prompt": "indoors, restaurant, window, table, wine glass",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "캔들 디너",
+    "prompt": "indoors, restaurant, table, candle, wine glass",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "정원 레스토랑",
+    "prompt": "outdoors, restaurant, garden, table, flower",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "강변 레스토랑",
+    "prompt": "outdoors, restaurant, river, table, railing",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해변 레스토랑",
+    "prompt": "outdoors, restaurant, beach, ocean, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "호텔 라운지",
+    "prompt": "indoors, hotel, sofa, window, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "루프톱",
+    "prompt": "outdoors, rooftop, cityscape, railing, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "루프톱 바",
+    "prompt": "outdoors, rooftop, bar, cityscape, wine glass",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "재즈 바",
+    "prompt": "indoors, bar, piano, stage, table",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "아트 갤러리",
+    "prompt": "indoors, art gallery, painting (object), picture frame, wall",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "미술관",
+    "prompt": "indoors, museum, sculpture, window",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "도서관",
+    "prompt": "indoors, library, bookshelf, table, window",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "동네 서점",
+    "prompt": "indoors, bookstore, bookshelf, book",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "꽃집",
+    "prompt": "indoors, flower shop, bouquet, potted plant",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "쇼핑몰",
+    "prompt": "indoors, mall, escalator, shop",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "수족관",
+    "prompt": "indoors, aquarium, fish, underwater",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "아케이드",
+    "prompt": "indoors, arcade, arcade cabinet",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "볼링장",
+    "prompt": "indoors, bowling alley, bowling ball",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "영화관",
+    "prompt": "indoors, movie theater, seat, screen",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "극장",
+    "prompt": "indoors, theater, stage, curtain",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "천문관",
+    "prompt": "indoors, planetarium, star (sky), ceiling",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "전망대",
+    "prompt": "indoors, observatory, window, cityscape",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "온실",
+    "prompt": "indoors, greenhouse, plant, flower, glass",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "빙상장",
+    "prompt": "indoors, skating rink, ice",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "공원 벤치",
+    "prompt": "outdoors, park, bench, tree, path",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "공원 분수",
+    "prompt": "outdoors, park, fountain, flower",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "정원 정자",
+    "prompt": "outdoors, garden, gazebo, flower",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "장미 정원",
+    "prompt": "outdoors, garden, rose, arch, path",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "강변 산책",
+    "prompt": "outdoors, river, path, railing, tree",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "운하 산책",
+    "prompt": "outdoors, canal, bridge, stone walkway",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "벚꽃 산책",
+    "prompt": "outdoors, cherry blossoms, path, river",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "놀이공원",
+    "prompt": "outdoors, amusement park, ferris wheel, carousel",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "회전목마",
+    "prompt": "outdoors, amusement park, carousel",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "관람차",
+    "prompt": "indoors, ferris wheel, window, cityscape",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "야시장",
+    "prompt": "outdoors, market, market stall, lantern, street",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "축제 거리",
+    "prompt": "outdoors, festival, lantern, market stall, food",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해변 산책로",
+    "prompt": "outdoors, beach, path, ocean, palm tree",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "항구 산책",
+    "prompt": "outdoors, harbor, pier, sailboat",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "호숫가 산책",
+    "prompt": "outdoors, lake, path, tree, bench",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "온천 마을",
+    "prompt": "outdoors, onsen, river, bridge, lantern",
+    "source": "P1/D1"
+  },
+  {
+    "category": "locations",
+    "family": "바닷가 모래사장",
+    "prompt": "outdoors, beach, sand, ocean, waves",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "조개 해변",
+    "prompt": "outdoors, beach, seashell, sand, waves",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "바위 해안",
+    "prompt": "outdoors, shore, rock, ocean, waves",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해안 절벽",
+    "prompt": "outdoors, cliff, ocean, horizon",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "등대 해안",
+    "prompt": "outdoors, lighthouse, cliff, ocean",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해안 동굴",
+    "prompt": "outdoors, cave, shore, ocean",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "열대 섬",
+    "prompt": "outdoors, island, beach, palm tree, ocean",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "산호 바다",
+    "prompt": "underwater, coral, fish, seafloor",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "맹그로브 숲",
+    "prompt": "outdoors, wetland, tree, river",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "바닷가 부두",
+    "prompt": "outdoors, pier, ocean, railing",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "모래톱",
+    "prompt": "outdoors, beach, sand, island, ocean",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "언덕 위 바다",
+    "prompt": "outdoors, hill, grass, ocean, horizon",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "산속 호수",
+    "prompt": "outdoors, lake, mountain, forest",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "호숫가 오두막",
+    "prompt": "outdoors, lake, hut, forest",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "호수 목조 부두",
+    "prompt": "outdoors, lake, dock, wooden bridge",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "수련 연못",
+    "prompt": "outdoors, pond, water lily flower, garden",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "연못 돌다리",
+    "prompt": "outdoors, pond, stone walkway, garden",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "강 계곡",
+    "prompt": "outdoors, river, valley, mountain",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "작은 개울",
+    "prompt": "outdoors, stream, rock, forest",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "폭포 산책길",
+    "prompt": "outdoors, waterfall, path, forest",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "다단 폭포",
+    "prompt": "outdoors, waterfall, lake, rock, forest",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "숲속 폭포",
+    "prompt": "outdoors, waterfall, forest, moss",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "대나무 숲",
+    "prompt": "outdoors, bamboo forest, path",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "숲속 오솔길",
+    "prompt": "outdoors, forest, path, tree",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "숲속 목조 다리",
+    "prompt": "outdoors, forest, wooden bridge, stream",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "고목 숲",
+    "prompt": "outdoors, forest, tree, moss",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "숲속 나무집",
+    "prompt": "outdoors, forest, treehouse, wooden bridge",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "꽃밭 길",
+    "prompt": "outdoors, flower field, path, hill",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해바라기 밭",
+    "prompt": "outdoors, flower field, sunflower, path",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "튤립 정원",
+    "prompt": "outdoors, garden, tulip, path",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "보라 꽃밭",
+    "prompt": "outdoors, flower field, purple flower, hill",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "들꽃 초원",
+    "prompt": "outdoors, meadow, flower, grass",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "밀밭",
+    "prompt": "outdoors, wheat field, path, rural",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "논과 산",
+    "prompt": "outdoors, rice paddy, mountain, rural",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "풍차 초원",
+    "prompt": "outdoors, windmill, grasslands, flower",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "언덕 마을",
+    "prompt": "outdoors, hill, village, stone walkway",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "산악 마을",
+    "prompt": "outdoors, mountain, village, path",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "산 능선",
+    "prompt": "outdoors, mountain, mountainous horizon, grass",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "알프스 초원",
+    "prompt": "outdoors, meadow, mountain, flower",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "빙하 호수",
+    "prompt": "outdoors, glacier, lake, mountain",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "설산 계곡",
+    "prompt": "outdoors, mountain, snow, valley",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "설경 온천",
+    "prompt": "outdoors, onsen, snow, mountain",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "단풍 숲길",
+    "prompt": "outdoors, forest, autumn leaves, path",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "단풍 호수",
+    "prompt": "outdoors, lake, autumn leaves, mountain",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "해안 사구",
+    "prompt": "outdoors, beach, sand, hill, ocean",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "사막 오아시스",
+    "prompt": "outdoors, desert, oasis, palm tree",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "협곡 강",
+    "prompt": "outdoors, canyon, river, cliff",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "물 동굴",
+    "prompt": "cave, water, rock",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "염호 반영",
+    "prompt": "outdoors, salt flats, water, reflection",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "화산 풍경",
+    "prompt": "outdoors, volcano, mountain, rock",
+    "source": "P1/P2/D1"
+  },
+  {
+    "category": "locations",
+    "family": "에펠탑 공원",
+    "prompt": "outdoors, eiffel tower, park, tree",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "에펠탑 강변",
+    "prompt": "outdoors, eiffel tower, river, bridge",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "루브르",
+    "prompt": "outdoors, louvre pyramid, architecture, fountain",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "개선문",
+    "prompt": "outdoors, arc de triomphe, street, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "베르사유 정원",
+    "prompt": "outdoors, palace of versailles, garden, fountain",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "몽생미셸",
+    "prompt": "outdoors, mont st-michel, island, ocean",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "노트르담",
+    "prompt": "outdoors, notre dame de paris, river, bridge",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "콜로세움",
+    "prompt": "outdoors, colosseum, ruins, stone walkway",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "피렌체 두오모",
+    "prompt": "outdoors, florence cathedral, town square",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "피사의 사탑",
+    "prompt": "outdoors, leaning tower of pisa, grass",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "베네치아 운하",
+    "prompt": "outdoors, venice, canal, bridge",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "베네치아 강변",
+    "prompt": "outdoors, venice, canal, boat, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "밀라노 두오모",
+    "prompt": "outdoors, milan cathedral, town square",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "노이슈반슈타인",
+    "prompt": "outdoors, neuschwanstein castle, mountain, forest",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "사그라다 파밀리아",
+    "prompt": "outdoors, sagrada familia, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "프라하 구시가지",
+    "prompt": "outdoors, old town square, prague, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "런던 시계탑",
+    "prompt": "outdoors, elizabeth tower, river, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "버킹엄 궁전",
+    "prompt": "outdoors, buckingham palace, garden",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "스톤헨지",
+    "prompt": "outdoors, stonehenge, grasslands",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "이스탄불",
+    "prompt": "outdoors, hagia sophia, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "타지마할",
+    "prompt": "outdoors, taj mahal, garden, water, reflection",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "앙코르와트",
+    "prompt": "outdoors, angkor wat, ruins, tree",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "보로부두르",
+    "prompt": "outdoors, borobudur temple, mountain, architecture",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "페트라",
+    "prompt": "outdoors, petra, canyon, ruins",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "만리장성",
+    "prompt": "outdoors, great wall of china, mountain",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "후지산 호수",
+    "prompt": "outdoors, mount fuji, lake, reflection",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "후지산 벚꽃",
+    "prompt": "outdoors, mount fuji, cherry blossoms, lake",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "후시미이나리",
+    "prompt": "outdoors, fushimi inari taisha, torii, path",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "히메지성",
+    "prompt": "outdoors, himeji castle, cherry blossoms",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "오사카성",
+    "prompt": "outdoors, osaka castle, garden, pond",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "도쿄타워",
+    "prompt": "outdoors, tokyo tower, cityscape",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "도쿄 스카이트리",
+    "prompt": "outdoors, tokyo skytree, river, cityscape",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "금문교",
+    "prompt": "outdoors, golden gate bridge, ocean, cliff",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "브루클린 다리",
+    "prompt": "outdoors, brooklyn bridge, river, cityscape",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "그랜드캐니언",
+    "prompt": "outdoors, grand canyon, canyon, river",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "나이아가라",
+    "prompt": "outdoors, niagara falls, waterfall, river",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "마추픽추",
+    "prompt": "outdoors, machu picchu, ruins, mountain",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "우유니",
+    "prompt": "outdoors, salar de uyuni, salt flats, reflection",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "시드니 항구",
+    "prompt": "outdoors, sydney opera house, harbor, sailboat",
+    "source": "D2"
+  },
+  {
+    "category": "locations",
+    "family": "울루루",
+    "prompt": "outdoors, uluru, desert, rock",
+    "source": "D2"
+  },
+  {
+    "category": "fantasy",
+    "family": "구름 위 섬",
+    "prompt": "floating island, sky, cloud, waterfall",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "공중 정원",
+    "prompt": "floating island, garden, flower, cloud",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "떠 있는 성",
+    "prompt": "floating castle, sky, cloud, bridge",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "공중 도시",
+    "prompt": "floating city, tower, sky, cloud",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "공중 숲",
+    "prompt": "floating island, forest, waterfall, sky",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "공중 유적",
+    "prompt": "floating island, ruins, stone walkway, cloud",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "수중 도시",
+    "prompt": "underwater city, underwater, architecture, fish",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "수중 궁전",
+    "prompt": "underwater city, castle, coral, underwater",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "우주 정거장",
+    "prompt": "space station, space, planet, star (sky)",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "우주 전망실",
+    "prompt": "spacecraft interior, window, space, planet",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "달 기지",
+    "prompt": "science fiction, moon, crater, dome, space",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "외계 사막",
+    "prompt": "science fiction, desert, planet, space",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "외계 바위 협곡",
+    "prompt": "science fiction, canyon, rock, planet",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "외계 수정 동굴",
+    "prompt": "science fiction, cave, crystal, glowing",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "외계 버섯 숲",
+    "prompt": "science fiction, forest, mushroom, glowing",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "외계 바다",
+    "prompt": "science fiction, ocean, planet, horizon",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "소행성 정거장",
+    "prompt": "space station, asteroid, space, star (sky)",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "우주 엘리베이터",
+    "prompt": "space elevator, science fiction, planet, space",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "별 사이 떠 있는 유적",
+    "prompt": "floating island, ruins, space, star (sky)",
+    "source": "D1/editorial"
+  },
+  {
+    "category": "fantasy",
+    "family": "외계 온실",
+    "prompt": "science fiction, greenhouse, plant, window, planet",
+    "source": "D1/editorial"
+  }
+]

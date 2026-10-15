@@ -1,0 +1,11 @@
+#selectedRandomAction{position:fixed;right:12px;z-index:500;width:auto;height:34px;padding:0 12px;border:1px solid #537aac;border-radius:8px;background:#163454;color:#edf5ff;font-size:12px;font-weight:700;box-shadow:0 2px 9px #0009}
+#selectedRandomModal{z-index:600}
+.selected-random-card{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;padding:14px;border:1px solid #3b4654;border-radius:12px;background:#101722;display:grid;gap:10px;box-sizing:border-box}
+.selected-random-card h2{font-size:16px;margin:0}
+.selected-random-card .settings-head{margin:0}
+.selected-random-card small{font-size:11px;color:#a9b7c9;line-height:1.5}
+.selected-random-card label{display:grid;gap:5px;font-size:12px;color:#c0ccda;min-width:0}
+.selected-random-card textarea{height:96px;min-height:60px;padding:8px;font-size:13px;user-select:text}
+.selected-random-destination{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px}
+.selected-random-card select,.selected-random-card input{height:36px;padding:6px;font-size:12px}
+.selected-random-card .action{height:36px}

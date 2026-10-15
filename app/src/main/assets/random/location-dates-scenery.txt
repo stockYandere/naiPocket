@@ -1,0 +1,160 @@
+indoors, cafe, window, table, chair, potted plant
+indoors, cafe, bookshelf, table, chair
+indoors, cat cafe, cat, table, window
+outdoors, cafe, garden, table, chair, flower
+outdoors, cafe, beach, ocean, parasol, table
+outdoors, cafe, balcony, railing, potted plant
+outdoors, cafe, alley, stone walkway, potted plant
+indoors, cafe, window, raindrops, table
+indoors, bakery, cafe, bread, display case
+indoors, cafe, record store, vinyl record, table
+indoors, restaurant, window, table, wine glass
+indoors, restaurant, table, candle, wine glass
+outdoors, restaurant, garden, table, flower
+outdoors, restaurant, river, table, railing
+outdoors, restaurant, beach, ocean, table
+indoors, hotel, sofa, window, table
+outdoors, rooftop, cityscape, railing, table
+outdoors, rooftop, bar, cityscape, wine glass
+indoors, bar, piano, stage, table
+indoors, art gallery, painting (object), picture frame, wall
+indoors, museum, sculpture, window
+indoors, library, bookshelf, table, window
+indoors, bookstore, bookshelf, book
+indoors, flower shop, bouquet, potted plant
+indoors, mall, escalator, shop
+indoors, aquarium, fish, underwater
+indoors, arcade, arcade cabinet
+indoors, bowling alley, bowling ball
+indoors, movie theater, seat, screen
+indoors, theater, stage, curtain
+indoors, planetarium, star (sky), ceiling
+indoors, observatory, window, cityscape
+indoors, greenhouse, plant, flower, glass
+indoors, skating rink, ice
+outdoors, park, bench, tree, path
+outdoors, park, fountain, flower
+outdoors, garden, gazebo, flower
+outdoors, garden, rose, arch, path
+outdoors, river, path, railing, tree
+outdoors, canal, bridge, stone walkway
+outdoors, cherry blossoms, path, river
+outdoors, amusement park, ferris wheel, carousel
+outdoors, amusement park, carousel
+indoors, ferris wheel, window, cityscape
+outdoors, market, market stall, lantern, street
+outdoors, festival, lantern, market stall, food
+outdoors, beach, path, ocean, palm tree
+outdoors, harbor, pier, sailboat
+outdoors, lake, path, tree, bench
+outdoors, onsen, river, bridge, lantern
+outdoors, beach, sand, ocean, waves
+outdoors, beach, seashell, sand, waves
+outdoors, shore, rock, ocean, waves
+outdoors, cliff, ocean, horizon
+outdoors, lighthouse, cliff, ocean
+outdoors, cave, shore, ocean
+outdoors, island, beach, palm tree, ocean
+underwater, coral, fish, seafloor
+outdoors, wetland, tree, river
+outdoors, pier, ocean, railing
+outdoors, beach, sand, island, ocean
+outdoors, hill, grass, ocean, horizon
+outdoors, lake, mountain, forest
+outdoors, lake, hut, forest
+outdoors, lake, dock, wooden bridge
+outdoors, pond, water lily flower, garden
+outdoors, pond, stone walkway, garden
+outdoors, river, valley, mountain
+outdoors, stream, rock, forest
+outdoors, waterfall, path, forest
+outdoors, waterfall, lake, rock, forest
+outdoors, waterfall, forest, moss
+outdoors, bamboo forest, path
+outdoors, forest, path, tree
+outdoors, forest, wooden bridge, stream
+outdoors, forest, tree, moss
+outdoors, forest, treehouse, wooden bridge
+outdoors, flower field, path, hill
+outdoors, flower field, sunflower, path
+outdoors, garden, tulip, path
+outdoors, flower field, purple flower, hill
+outdoors, meadow, flower, grass
+outdoors, wheat field, path, rural
+outdoors, rice paddy, mountain, rural
+outdoors, windmill, grasslands, flower
+outdoors, hill, village, stone walkway
+outdoors, mountain, village, path
+outdoors, mountain, mountainous horizon, grass
+outdoors, meadow, mountain, flower
+outdoors, glacier, lake, mountain
+outdoors, mountain, snow, valley
+outdoors, onsen, snow, mountain
+outdoors, forest, autumn leaves, path
+outdoors, lake, autumn leaves, mountain
+outdoors, beach, sand, hill, ocean
+outdoors, desert, oasis, palm tree
+outdoors, canyon, river, cliff
+cave, water, rock
+outdoors, salt flats, water, reflection
+outdoors, volcano, mountain, rock
+outdoors, eiffel tower, park, tree
+outdoors, eiffel tower, river, bridge
+outdoors, louvre pyramid, architecture, fountain
+outdoors, arc de triomphe, street, architecture
+outdoors, palace of versailles, garden, fountain
+outdoors, mont st-michel, island, ocean
+outdoors, notre dame de paris, river, bridge
+outdoors, colosseum, ruins, stone walkway
+outdoors, florence cathedral, town square
+outdoors, leaning tower of pisa, grass
+outdoors, venice, canal, bridge
+outdoors, venice, canal, boat, architecture
+outdoors, milan cathedral, town square
+outdoors, neuschwanstein castle, mountain, forest
+outdoors, sagrada familia, architecture
+outdoors, old town square, prague, architecture
+outdoors, elizabeth tower, river, architecture
+outdoors, buckingham palace, garden
+outdoors, stonehenge, grasslands
+outdoors, hagia sophia, architecture
+outdoors, taj mahal, garden, water, reflection
+outdoors, angkor wat, ruins, tree
+outdoors, borobudur temple, mountain, architecture
+outdoors, petra, canyon, ruins
+outdoors, great wall of china, mountain
+outdoors, mount fuji, lake, reflection
+outdoors, mount fuji, cherry blossoms, lake
+outdoors, fushimi inari taisha, torii, path
+outdoors, himeji castle, cherry blossoms
+outdoors, osaka castle, garden, pond
+outdoors, tokyo tower, cityscape
+outdoors, tokyo skytree, river, cityscape
+outdoors, golden gate bridge, ocean, cliff
+outdoors, brooklyn bridge, river, cityscape
+outdoors, grand canyon, canyon, river
+outdoors, niagara falls, waterfall, river
+outdoors, machu picchu, ruins, mountain
+outdoors, salar de uyuni, salt flats, reflection
+outdoors, sydney opera house, harbor, sailboat
+outdoors, uluru, desert, rock
+floating island, sky, cloud, waterfall
+floating island, garden, flower, cloud
+floating castle, sky, cloud, bridge
+floating city, tower, sky, cloud
+floating island, forest, waterfall, sky
+floating island, ruins, stone walkway, cloud
+underwater city, underwater, architecture, fish
+underwater city, castle, coral, underwater
+space station, space, planet, star (sky)
+spacecraft interior, window, space, planet
+science fiction, moon, crater, dome, space
+science fiction, desert, planet, space
+science fiction, canyon, rock, planet
+science fiction, cave, crystal, glowing
+science fiction, forest, mushroom, glowing
+science fiction, ocean, planet, horizon
+space station, asteroid, space, star (sky)
+space elevator, science fiction, planet, space
+floating island, ruins, space, star (sky)
+science fiction, greenhouse, plant, window, planet

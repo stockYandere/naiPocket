@@ -1,0 +1,90 @@
+'use strict';
+const assert = require('assert');
+const {createContext,evaluate}=require('./ui-smoke');
+function call(app,method,...args){return evaluate(app,`NAIAutoUI.${method}(${args.map(x=>JSON.stringify(x)).join(',')})`);}
+function groups(app,c){return JSON.parse(evaluate(app,`JSON.stringify(NAIAutoUI.libraryGroups(${JSON.stringify(c)}))`));}
+function hide(app){['#characterRandomModal','#autoGroupActionModal','#autoEditModal','#autoFullListModal','#autoDataModal','#autoPreviewModal','#copyrightModal'].forEach(id=>app.document.querySelector(id).classList.add('hidden'));}
+async function run(){
+ const app=createContext();hide(app);
+ evaluate(app,'state.characters[0].randomEnabled=true;NAIAutoUI.setCharacterRandomCategories(0,["characters","weather"],["characters"])');
+ const before=evaluate(app,'JSON.stringify(state.characters.map(c=>[c.randomSettingsId,c.randomEnabled,c.randomCategories,c.randomSequentialCategories]))');
+ const list=app.document.querySelector('#autoGroupList'),button=app.document.createElement('button');button.dataset.group='builtin2';
+ const manage=app.document.createElement('button');manage.dataset.groupManage='builtin2';list.querySelectorAll=s=>s==='[data-group]'?[button]:s==='[data-group-manage]'?[manage]:[];call(app,'openData','characters');
+ button.click();assert(!app.document.querySelector('#autoFullListModal').classList.contains('hidden'),'one tap did not open list');manage.click();
+ assert(!app.document.querySelector('#autoGroupActionModal').classList.contains('hidden'),'builtin hold did not open actions');
+ app.document.querySelector('#editAutoGroupEntries').click();
+ assert(app.document.querySelector('#autoFullListSummary').textContent.includes('기본 2'));
+ assert(!app.document.querySelector('#autoFullListModal').classList.contains('hidden'));
+ manage.click();app.context.prompt=()=> '내 캐릭터';
+ app.document.querySelector('#renameAutoGroupAction').click();
+ assert.strictEqual(groups(app,'characters').find(g=>g.id==='builtin2').name,'내 캐릭터');
+ const noDraft=createContext('{broken',[],app.savedPreferences);
+ assert.strictEqual(groups(noDraft,'characters').find(g=>g.id==='builtin2').name,'내 캐릭터');
+ manage.click();app.document.querySelector('#deleteAutoGroupAction').click();
+ assert(!groups(app,'characters').some(g=>g.id==='builtin2'));
+ assert(!groups(createContext('',[],app.savedPreferences),'characters').some(g=>g.id==='builtin2'));
+ assert.strictEqual(evaluate(app,'JSON.stringify(state.characters.map(c=>[c.randomSettingsId,c.randomEnabled,c.randomCategories,c.randomSequentialCategories]))'),before);
+ assert(call(app,'deleteLibraryGroup','characters','builtin'));
+ assert.strictEqual(groups(app,'characters').length,0);
+ call(app,'openFullList');
+ assert.strictEqual(app.document.querySelector('#deleteAutoGroup').disabled,true);
+ assert.strictEqual(app.document.querySelector('#saveAutoData').disabled,true);
+ const user=call(app,'addGroup','characters','새 그룹');
+ assert(call(app,'saveLibraryEntry','characters','new_character','my work',''));
+ assert(groups(app,'characters').some(g=>g.id===user.id));
+ assert(!groups(createContext(app.savedDraft,[],app.savedPreferences),'characters').some(g=>g.builtin));
+
+ // All built-in categories support group names, per-entry ON/OFF, editing and permanent removal.
+ const edit=createContext();hide(edit);
+ for(const category of ['characters','outfits','locations','emotions','actions','compositions','weather']){
+   app.document.querySelector('#autoDataCategory').value=category;
+   assert(call(edit,'renameLibraryGroup',category,'builtin','내 '+category));
+   const group=groups(edit,category).find(g=>g.id==='builtin'),entry=group.entries[0];
+   assert(call(edit,'setEntryEnabled',category,'builtin',entry.id,false));
+   assert.strictEqual(groups(edit,category).find(g=>g.id==='builtin').entries[0].enabled,false);
+   const restored=createContext('',[],edit.savedPreferences);
+   assert.strictEqual(groups(restored,category).find(g=>g.id==='builtin').entries[0].enabled,false);
+   assert(call(edit,'setEntryEnabled',category,'builtin',entry.id,true));
+   assert.strictEqual(groups(edit,category).find(g=>g.id==='builtin').entries[0].enabled,true);
+ }
+ edit.document.querySelector('#autoDataCategory').value='weather';call(edit,'openFullList','builtin');
+ const weather=groups(edit,'weather')[0].entries[0],entryList=edit.document.querySelector('#autoDataList');
+ const row=edit.document.createElement('button');row.dataset.entry=weather.id;
+ const checkbox=edit.document.createElement('input');checkbox.dataset.entryEnable=weather.id;
+ entryList.querySelectorAll=s=>s==='[data-entry]'?[row]:s==='[data-entry-enable]'?[checkbox]:[];
+ call(edit,'openFullList','builtin');checkbox.checked=false;checkbox.onchange();
+ assert(!call(edit,'activePool','weather').some(e=>e.id===weather.id));
+ row.onclick({detail:1});edit.document.querySelector('#autoEditPrompt').value='custom rain';
+ edit.document.querySelector('#confirmAutoEdit').click();
+ assert(groups(edit,'weather')[0].entries.some(e=>e.prompt==='custom rain'&&e.enabled===false),'edit re-enabled excluded tag');
+ checkbox.checked=true;checkbox.onchange();
+ assert(call(edit,'activePool','weather').some(e=>e.prompt==='custom rain'));
+
+ // Detailed editing stays on character panel and returns unsaved category/sequential choices intact.
+ const detail=createContext();hide(detail);evaluate(detail,'openPanel(2)');
+ const categoryList=detail.document.querySelector('#characterRandomCategoryList');
+ const picked=detail.document.createElement('input');picked.dataset.characterRandomCategory='weather';picked.checked=true;
+ const seq=detail.document.createElement('input');seq.dataset.characterSequentialCategory='weather';seq.checked=true;seq.disabled=false;
+ const link=detail.document.createElement('button');link.dataset.characterRandomDetails='weather';
+ categoryList.querySelectorAll=s=>s==='[data-character-random-category]'?[picked]:s==='[data-character-sequential-category]'?[seq]:s==='[data-character-random-details]'?[link]:[];
+ call(detail,'openCharacterRandomSettings',0);link.click();
+ assert.strictEqual(evaluate(detail,'state.activePanel'),2);
+ assert(detail.document.querySelector('#characterRandomModal').classList.contains('hidden'));
+ assert(!detail.document.querySelector('#autoDataModal').classList.contains('hidden'));
+ assert.strictEqual(detail.document.querySelector('#autoDataCategory').value,'weather');
+ detail.document.querySelector('#closeAutoDataModal').click();
+ assert(!detail.document.querySelector('#characterRandomModal').classList.contains('hidden'));
+ assert(/data-character-random-category="weather" checked/.test(categoryList.innerHTML));
+ assert(/data-character-sequential-category="weather" checked/.test(categoryList.innerHTML));
+ detail.document.querySelector('#applyCharacterRandom').click();
+ assert.strictEqual(evaluate(detail,'JSON.stringify(state.characters[0].randomCategories)'),'["weather"]');
+ assert.strictEqual(evaluate(detail,'JSON.stringify(state.characters[0].randomSequentialCategories)'),'["weather"]');
+ const reopened=createContext(detail.savedDraft,[],detail.savedPreferences);
+ assert.strictEqual(evaluate(reopened,'JSON.stringify(state.characters[0].randomCategories)'),'["weather"]');
+ call(detail,'openCharacterRandomSettings',0);link.click();
+ assert(call(detail,'closeTopModal'));assert(!detail.document.querySelector('#characterRandomModal').classList.contains('hidden'),'Back did not return to character settings');
+ detail.document.querySelector('#cancelCharacterRandom').click();
+ assert.strictEqual(evaluate(detail,'JSON.stringify(state.characters[0].randomCategories)'),'["weather"]');
+ console.log('Random group/detail tests passed: visible builtin management, list/rename/delete, persistent group removal/names, empty-group recovery, all categories ON/OFF/editing, disabled-tag edit stability, and character detail return/apply/Back without resetting choices.');
+}
+run().catch(error=>{console.error(error);process.exitCode=1});

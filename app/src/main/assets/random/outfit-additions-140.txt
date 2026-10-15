@@ -1,0 +1,140 @@
+dress, a-line dress, square neckline, puff sleeves, midi length, mary janes
+dress, mermaid dress, sweetheart neckline, satin, pumps
+dress, empire waist, flutter sleeves, ankle length, sandals
+dress, wrap dress, v-neck, short sleeves, asymmetric hem, pumps
+dress, fit-and-flare dress, boat neck, three-quarter sleeves, ballet flats
+dress, trapeze dress, sleeveless, geometric print, ankle boots
+dress, high-low hem, halterneck, chiffon, sandals
+dress, drop waist, pleated hem, short sleeves, oxfords
+dress, tulip skirt, one shoulder, knee length, pumps
+dress, balloon sleeves, smocked bodice, tiered skirt, flats
+dress, velvet, princess seams, long sleeves, square neckline, pumps
+dress, denim dress, zipper, short sleeves, sneakers
+dress, crochet dress, lined bodice, scalloped hem, sandals
+dress, gingham, ruffled sleeves, gathered waist, mary janes
+dress, embroidered bodice, mesh sleeves, layered tulle skirt, flats
+dress, houndstooth, high collar, fitted waist, ankle boots
+dress, patchwork, flared sleeves, long skirt, sandals
+dress, polka dot, peter pan collar, short sleeves, pumps
+dress, seersucker, racerback, midi length, espadrilles
+dress, jacquard, lantern sleeves, structured flared skirt, pumps
+jumpsuit, wide sleeves, cinched waist, wide-leg pants, sandals
+jumpsuit, sleeveless, square neckline, cropped pants, flats
+jumpsuit, halterneck, flared pants, satin, pumps
+jumpsuit, denim, front zipper, tapered pants, sneakers
+jumpsuit, long sleeves, stand collar, pleated waist, oxfords
+jumpsuit, one shoulder, asymmetrical bodice, straight-leg pants, pumps
+romper, puff sleeves, floral print, ruffled shorts, sandals
+romper, collared bodice, front buttons, pleated shorts, loafers
+overalls, pinstripe, fitted t-shirt, wide-leg pants, high tops
+overall dress, corduroy, striped turtleneck, a-line skirt, ankle boots
+boat-neck top, three-quarter sleeves, culottes, ballet flats
+puff-sleeve blouse, sweetheart neckline, flared jeans, platform shoes
+asymmetric top, diagonal neckline, wrap skirt, sandals
+peplum top, sleeveless, pencil skirt, pumps
+henley shirt, waffle knit, paperbag-waist shorts, sneakers
+smocked blouse, balloon sleeves, denim maxi skirt, ankle boots
+halter top, pleated palazzo pants, sandals
+square-neck top, ribbed knit, button-front midi skirt, loafers
+wrap blouse, bell sleeves, tapered trousers, pumps
+lace blouse, lined bodice, cap sleeves, linen shorts, espadrilles
+graphic t-shirt, parachute pants, high tops
+rugby shirt, color block, denim skirt, sneakers
+mesh-sleeve top, lined torso, cargo pants, combat boots
+asymmetric crop top, one long sleeve, skort, platform sneakers
+baseball jersey, short sleeves, denim bermuda shorts, sneakers
+polo shirt, pleated tennis skirt, high tops
+sleeveless denim top, front zipper, cargo shorts, sneakers
+raglan shirt, cropped sleeves, wide-leg jeans, skate shoes
+ribbed tank top, drawstring maxi skirt, platform sandals
+cropped sweatshirt, balloon sleeves, tapered joggers, sneakers
+sportswear, racerback top, flared leggings, running shoes
+sportswear, short-sleeved jersey, track shorts, sneakers
+sportswear, fitted long-sleeve top, tennis skirt, sneakers
+sportswear, tank top, running shorts, sneakers
+sportswear, zip-front fitted top, track pants, sneakers
+sportswear, sleeveless polo shirt, golf skirt, athletic shoes
+sportswear, leotard, opaque tights, ballet slippers
+sportswear, long-sleeved unitard, geometric panels, sneakers
+sportswear, cycling jersey, knee-length cycling shorts, athletic shoes
+sportswear, dance top, harem pants, jazz shoes
+retro dress, 1950s style, swing skirt, short sleeves, gingham, pumps
+retro dress, 1920s style, dropped waist, fringe hem, sleeveless, t-strap heels
+retro dress, 1960s style, shift dress, sleeveless, color block, go-go boots
+retro dress, 1970s style, paisley print, bishop sleeves, long skirt, sandals
+retro dress, 1980s style, angular shoulders, fitted waist, knee length, pumps
+retro dress, 1940s style, sailor collar, flared skirt, short sleeves, oxfords
+retro blouse, pointed collar, bell-bottom pants, platform sandals
+retro knit top, geometric pattern, corduroy flared skirt, tall boots
+retro blouse, puff sleeves, high-waisted sailor pants, loafers
+retro t-shirt, ringer shirt, striped shorts, canvas sneakers
+blouse, high neck, pleated front, satin midi skirt, pumps
+sleeveless blouse, draped neckline, tailored culottes, slingback heels
+silk top, cap sleeves, wide-leg trousers, pointed flats
+fitted turtleneck, herringbone pencil skirt, ankle boots
+boat-neck blouse, dolman sleeves, pleated trousers, loafers
+blouse, cape sleeves, fitted bodice, fishtail skirt, pumps
+ribbed knit top, elbow sleeves, flared midi skirt, ballet flats
+sleeveless top, twisted neckline, asymmetric midi skirt, sandals
+blouse, bishop sleeves, mandarin collar, cropped tailored trousers, pumps
+satin top, square neckline, short sleeves, high-waisted a-line skirt, kitten heels
+cheongsam, short sleeves, floral embroidery, knee length, side slit, pumps
+hanbok, short jeogori, long chima, pastel colors, embroidered fabric, flat shoes
+kimono, komon pattern, narrow obi, ankle length, zori
+hanfu, ruqun, short-sleeved upper garment, high-waisted long skirt, embroidered shoes
+sari, fitted short-sleeved blouse, pleated draped silk, sandals
+ao dai, stand collar, fitted tunic, wide-leg silk trousers, flats
+dirndl, fitted bodice, white puff-sleeve blouse, flared midi skirt, mary janes
+kaftan dress, embroidered neckline, flowing long sleeves, ankle length, sandals
+kebaya, embroidered fitted blouse, opaque lining, patterned long skirt, sandals
+huipil, geometric woven blouse, gathered long skirt, flat shoes
+fantasy dress, elven style, leaf-pattern embroidery, pointed hem, fitted sleeves, flat boots
+fantasy outfit, fitted tunic, lace-up front, slim trousers, knee boots
+fantasy dress, celestial pattern, high neckline, layered asymmetric skirt, pumps
+fantasy outfit, quilted gambeson, fitted trousers, tall boots
+fantasy dress, medieval style, square neckline, trumpet sleeves, brocade skirt, slippers
+fantasy outfit, steampunk blouse, fitted waist, striped bustle skirt, ankle boots
+fantasy outfit, leather bodice, opaque undershirt, pleated skirt, lace-up boots
+fantasy dress, crystalline geometric panels, high collar, structured skirt, boots
+fantasy outfit, fitted embroidered vest worn as a top, wide-leg pants, slippers
+fantasy dress, aquatic motif, scalloped sleeves, wave-shaped layered skirt, sandals
+stage costume, sequin top, flared trousers, platform shoes
+stage costume, puff-sleeve blouse, tiered miniskirt, knee socks, mary janes
+stage costume, color-block tunic, asymmetric hem, fitted shorts, ankle boots
+stage costume, long-sleeved bodice, geometric print, pleated metallic skirt, boots
+stage costume, satin blouse, ruffled placket, high-waisted shorts, pumps
+stage costume, fitted cropped top, sheer sleeves, opaque long skirt, sandals
+stage costume, sleeveless tunic, mirrored fabric, slim trousers, platform boots
+stage costume, sailor-collar top, scalloped shorts, knee socks, loafers
+stage costume, fitted short-sleeved top, fringe skirt, dance shoes
+stage costume, embroidered bodice, puff sleeves, split overskirt with opaque shorts, boots
+gothic dress, high collar, lace sleeves, opaque bodice, tiered long skirt, lace-up boots
+gothic outfit, ribbed long-sleeved top, plaid pleated skirt, tights, platform shoes
+gothic dress, pointed collar, puff sleeves, cross-laced waist, mary janes
+gothic outfit, structured sleeveless top, ruffled high-low skirt, ankle boots
+gothic dress, bell sleeves, damask pattern, fitted waist, tall boots
+gothic outfit, lace-paneled lined blouse, pinstripe trousers, pointed shoes
+gothic dress, sailor collar, long sleeves, flared knee-length skirt, combat boots
+gothic outfit, asymmetric knitted top, layered tulle midi skirt, platform boots
+gothic dress, sweetheart neckline, puff sleeves, bustled long skirt, pumps
+gothic outfit, ruched velvet top, tiered shorts, opaque tights, lace-up shoes
+maid dress, peter pan collar, short puff sleeves, frilled hem, opaque tights, mary janes
+sailor uniform, short-sleeved sailor top, pleated skirt, knee socks, loafers
+nurse uniform, collared short-sleeved dress, button front, flat shoes
+chef uniform, double-breasted shirt, checked trousers, clogs
+flight attendant uniform, fitted short-sleeved blouse, pencil skirt, pumps
+mechanic uniform, short-sleeved coveralls, front zipper, work boots
+astronaut flight suit, fitted coveralls, ribbed panels, boots
+marching band uniform, fitted high-collar top, decorative buttons, straight trousers, boots
+hotel staff uniform, fitted button-front tunic, short sleeves, tapered trousers, loafers
+laboratory uniform, stand-collar scrub top, matching straight-leg pants, sneakers
+loungewear, pajama shirt, contrast piping, matching long pants, slippers
+loungewear, ribbed long-sleeved top, matching knit shorts, slippers
+loungewear, waffle-knit tunic, matching leggings, socks
+loungewear, cotton camisole, matching wide-leg pajama pants, slippers
+loungewear, short-sleeved henley, gingham shorts, slippers
+loungewear, fleece pullover, matching tapered pants, socks
+loungewear, jersey sleep dress, raglan sleeves, knee length, slippers
+loungewear, loose v-neck top, striped cropped pants, slippers
+loungewear, velour top, half zipper, matching flared pants, slippers
+loungewear, linen short-sleeved shirt, matching drawstring shorts, slippers

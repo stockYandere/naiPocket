@@ -1,0 +1,47 @@
+'use strict';
+const assert=require('assert');
+const {createContext,evaluate}=require('./ui-smoke');
+const data=(app,code)=>JSON.parse(evaluate(app,'JSON.stringify('+code+')'));
+const rows=app=>app.document.querySelector('#cleanupFavoriteRows').children;
+function choose(app,tag){const choice=rows(app).find(b=>b.title===tag);assert(choice,'missing favorite '+tag);choice.click();}
+function fresh(panel=1){const app=createContext();evaluate(app,`state.mainPositive='nsfw, cafe';state.mainNegative='nsfw, lowres';state.characters=[NAICharacters.normalizeCharacter({fixedPrompt:'long hair, old one',randomPrompt:'rain',randomEnabled:true,randomCategories:['weather'],negative:'bad hands',x:.2,y:.3}),NAICharacters.normalizeCharacter({fixedPrompt:'blue eyes, old two',negative:'nude',x:.8,y:.7})];state.currentCharacterIndex=1;state.seedFixed=true;state.seedValue=42;NAISeed.commit();NAITagFavorites.toggle({category:'outfits',prompt:'blue dress, loafers',label:'의상'});NAITagFavorites.toggle({category:'weather',prompt:'sunny',label:'날씨'});NAITagFavorites.toggle({category:'characters',prompt:'vila_(reverse:1999)',label:'캐릭터'});openPanel(${panel});NAIPromptCleanup.open('main')`);return app;}
+const main=fresh();
+assert(!main.document.querySelector('#cleanupFavorites').classList.contains('hidden'));
+assert(main.document.querySelector('#cleanupFavoritesTarget').textContent.includes('메인 긍정'));
+const originalChars=data(main,'state.characters'),seed=main.savedSeedPreferences;
+choose(main,'sunny');
+assert.strictEqual(evaluate(main,'state.mainPositive'),'nsfw, cafe, sunny','favorite must not silently run cleanup');
+assert.deepStrictEqual(data(main,'state.characters'),originalChars);
+assert.strictEqual(evaluate(main,'state.mainNegative'),'nsfw, lowres');
+assert.strictEqual(JSON.parse(main.savedDraft).mainPositive,'nsfw, cafe, sunny');
+assert(evaluate(main,"NAIUX.undo('main')"));assert.strictEqual(evaluate(main,'state.mainPositive'),'nsfw, cafe');
+choose(main,'vila_(reverse:1999)');
+assert(evaluate(main,"state.mainPositive.includes('vila_(reverse:1999)')"));
+assert.strictEqual(data(main,'NAIPromptCleanup.candidates()').find(c=>c.tag==='vila_(reverse:1999)').selected,false,'new favorite must not be auto-selected for deletion');
+main.document.querySelector('#applyCleanup').click();
+assert.strictEqual(evaluate(main,'state.mainPositive'),'cafe, vila_(reverse:1999)');
+assert.strictEqual(evaluate(main,'state.characters[0].fixedPrompt'),'old one');
+assert.strictEqual(evaluate(main,'state.characters[1].fixedPrompt'),'old two');
+assert.strictEqual(evaluate(main,'state.mainNegative'),'nsfw, lowres');
+choose(main,'blue dress, loafers');
+assert.strictEqual(evaluate(main,'state.mainPositive'),'cafe, vila_(reverse:1999), blue dress, loafers');
+assert.strictEqual(main.savedSeedPreferences,seed);
+const cold=createContext(main.savedDraft,[],main.savedPreferences,main.savedSeedPreferences);
+assert.strictEqual(evaluate(cold,'state.mainPositive'),'cafe, vila_(reverse:1999), blue dress, loafers');
+
+const char=fresh(2),beforeMain=evaluate(char,'state.mainPositive'),beforeFirst=data(char,'state.characters[0]');
+evaluate(char,"state.currentCharTab='negative';NAIUX.rememberInput(document.querySelector('#charRandomPrompt'),null,'main')");
+assert(char.document.querySelector('#cleanupFavoritesTarget').textContent.includes('C2'));
+choose(char,'blue dress, loafers');
+assert.strictEqual(evaluate(char,'state.mainPositive'),beforeMain);
+assert.deepStrictEqual(data(char,'state.characters[0]'),beforeFirst);
+assert.strictEqual(evaluate(char,'state.characters[1].fixedPrompt'),'blue eyes, old two, blue dress, loafers');
+assert.strictEqual(evaluate(char,'state.characters[1].negative'),'nude');
+assert.strictEqual(evaluate(char,'state.characters[1].x'),.8);
+assert.strictEqual(evaluate(createContext(char.savedDraft),'state.characters[1].fixedPrompt'),'blue eyes, old two, blue dress, loafers');
+const once=data(char,'({mainPositive:state.mainPositive,characters:state.characters})');choose(char,'blue dress, loafers');assert.deepStrictEqual(data(char,'({mainPositive:state.mainPositive,characters:state.characters})'),once);
+evaluate(char,"state.generating=true");choose(char,'sunny');assert.deepStrictEqual(data(char,'({mainPositive:state.mainPositive,characters:state.characters})'),once);
+evaluate(char,"state.generating=false");char.bridge.saveDraft=()=>false;choose(char,'sunny');assert.deepStrictEqual(data(char,'({mainPositive:state.mainPositive,characters:state.characters})'),once,'save failure must restore actual prompts');
+char.bridge.saveDraft=()=>true;char.document.querySelector('#cleanupFavoritesActions').children.find(b=>b.id==='cleanupTagTools').click();assert(char.document.querySelector('#promptCleanupModal').classList.contains('hidden'));assert(!char.document.querySelector('#uxToolsModal').classList.contains('hidden'));
+evaluate(char,"state.pendingImport={mainPositive:'imported',mainNegative:'',characters:[]};NAIPromptCleanup.open('import')");assert(char.document.querySelector('#cleanupFavorites').classList.contains('hidden'),'import must not retain the main-screen favorites section');
+console.log('Cleanup favorites passed: main/current C2 positive destinations, no implicit cleanup, new favorite deletion protection, duplicate/busy/save failure safety, undo, saved restart, preserved negatives/positions/preferences and shared tools.');
