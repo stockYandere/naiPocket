@@ -492,19 +492,14 @@
   text-align: center;
 }
 
-/* The header already shows the account, so the tabs take the whole row. */
+/* The header already shows the account; the tabs stay compact on the right,
+ * under the thumb, in the same spot on every screen. */
+.lower-tools {
+  justify-content: flex-end;
+}
+
 .lower-tools #resultSummary {
   display: none;
-}
-
-.lower-tools .nav {
-  flex: 1 1 auto;
-  justify-content: space-between;
-}
-
-.lower-tools .nav button {
-  flex: 1 1 0;
-  width: auto;
 }
 
 /* Folded on a narrow phone, four buttons plus the history button share the row. */
@@ -525,16 +520,9 @@
   }
 }
 
-/* Panels 1–4: the tab row spans the screen like it does on 0 (결과). */
+/* Panels 1–4: same right edge as the tab row on 0 (결과). */
 #panelView > .nav {
-  left: 7px;
   right: 7px !important;
-  justify-content: space-between;
-}
-
-#panelView > .nav button {
-  flex: 1 1 0;
-  width: auto;
 }
 
 .empty-preview small.follow-guide {
