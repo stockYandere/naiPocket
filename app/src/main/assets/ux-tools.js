@@ -140,7 +140,7 @@
   }
   var oldApplyImport=q('#applyImport').onclick;q('#applyImport').onclick=function(){var pending=state.pendingImport,from=pending&&pending.fromPromptSet;if(oldApplyImport)oldApplyImport.apply(this,arguments);if(pending&&!state.pendingImport){NAIPromptSet.close();openPanel(from?1:0);}};
   // All management has a visible entrance; a second tap or long press is never required.
-  q('#resultArchive').onclick=function(){NAIArchive.open();};
+  q('#resultArchive').onclick=q('#resultArchiveInline').onclick=function(){NAIArchive.open();};
   q('#closeUXTools').onclick=function(){q('#uxToolsModal').classList.add('hidden');restoreCaret();};q('#uxToolUndo').onclick=function(){if(canUndo(toolKind))undo(toolKind);else NAITagFavorites.undo(toolKind);renderTags();};
   Array.prototype.forEach.call(q('#uxToolTabs').querySelectorAll('[data-ux-tab]'),function(b){b.onclick=function(){toolTab=b.dataset.uxTab;toolPage=0;renderTags();};});q('#uxTagSearch').oninput=function(){toolSearch=this.value;toolPage=0;renderTags();};
   q('#closeUXBatch').onclick=function(){q('#uxBatchModal').classList.add('hidden');};q('#uxBatchFind').oninput=previewBatch;q('#uxBatchField').onchange=previewBatch;q('#uxBatchApply').onclick=function(){if(batchReplace(batchKind,q('#uxBatchFind').value,q('#uxBatchReplace').value,q('#uxBatchField').value)){previewBatch();}};q('#uxBatchUndo').onclick=function(){undo(batchKind);previewBatch();};

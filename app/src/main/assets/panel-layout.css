@@ -407,3 +407,120 @@
   overflow-wrap: break-word;
   text-wrap: balance;
 }
+
+/* ---- panel 0: history rail head, archive, nav without account text ----- */
+
+.history-rail {
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 6px;
+}
+
+.history-rail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history-rail-head .rail-archive,
+.history-rail-head .history-follow-control {
+  width: 100%;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+
+.history-rail-head .rail-archive {
+  height: 32px;
+  padding: 0;
+  border: 1px solid #626d7a;
+  background: #1a212b;
+  color: #fff;
+}
+
+/* Follow toggle: the label is the switch; lit while it is on. */
+.history-rail-head .history-follow-control {
+  position: relative;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #343e4a;
+  background: transparent;
+  color: #6f7a87;
+  cursor: pointer;
+}
+
+.history-rail-head .history-follow-control input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.history-rail-head .history-follow-control:has(input:checked) {
+  border-color: #8fa0b3;
+  background: #2a3442;
+  color: #f2f5f8;
+}
+
+.history-rail-head .history-follow-control:has(input:focus-visible) {
+  outline: 2px solid #dce5ef;
+  outline-offset: 1px;
+}
+
+/* With the rail folded away, 이전 그림 joins the buttons under the image. */
+.image-actions .result-archive-inline {
+  display: none;
+}
+
+.history-collapsed .image-actions .result-archive-inline {
+  display: inline-block;
+}
+
+/* Empty history: one labelled slot, the rest keep their space invisibly. */
+.history-slot.empty:not(:first-child) {
+  visibility: hidden;
+}
+
+.history-slot.empty .slot-empty {
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* The header already shows the account, so the tabs take the whole row. */
+.lower-tools #resultSummary {
+  display: none;
+}
+
+.lower-tools .nav {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+
+.lower-tools .nav button {
+  flex: 1 1 0;
+  width: auto;
+}
+
+/* Folded on a narrow phone, four buttons plus the history button share the row. */
+@media (max-width: 400px) {
+  .history-collapsed .image-actions {
+    gap: 4px;
+  }
+
+  .history-collapsed .image-actions button {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 350px) {
+  .history-collapsed .image-actions button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
