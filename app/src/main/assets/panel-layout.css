@@ -524,3 +524,25 @@
     font-size: 12px;
   }
 }
+
+/* Panels 1–4: the tab row spans the screen like it does on 0 (결과). */
+#panelView > .nav {
+  left: 7px;
+  right: 7px !important;
+  justify-content: space-between;
+}
+
+#panelView > .nav button {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.empty-preview small.follow-guide {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #4c5664;
+}
+
+.empty-preview small.follow-guide strong {
+  color: #f2f5f8;
+}

@@ -45,7 +45,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   <div class="stage">
     <div id="viewerGrid" class="viewer-grid">
       <div class="image-pane" id="imagePane">
-        <div id="emptyPreview" class="empty-preview"><div><b>생성 이미지</b><small>생성 결과가 여기에 표시됩니다.<br>이미지를 누르면 사용한 프롬프트를 봅니다.<br>메뉴의 팝업 보기에서 넘기며 저장합니다.<br>오른쪽 아래 버튼으로 기록을 접습니다.</small></div></div>
+        <div id="emptyPreview" class="empty-preview"><div><b>생성 이미지</b><small>생성 결과가 여기에 표시됩니다.<br>이미지를 누르면 사용한 프롬프트를 봅니다.<br>메뉴의 팝업 보기에서 넘기며 저장합니다.<br>오른쪽 아래 버튼으로 기록을 접습니다.</small><small class="follow-guide"><strong>따라가기</strong>를 켜면 오른쪽 기록을 스크롤할 때<br>맨 위에 보이는 그림이 크게 표시됩니다.<br>끄면 직접 누른 그림만 크게 표시됩니다.</small></div></div>
         <img id="currentImage" class="current-image hidden" alt="현재 생성 이미지">
         <button id="imagePaneImport" class="image-pane-import" type="button" aria-label="생성 이미지 메뉴 열기" title="프롬프트 확인·재사용·팝업으로 보기"></button>
         <div class="image-actions"><button id="saveCurrentImage" class="save-image" disabled>저장</button><button id="loadImage" class="load-image">불러오기</button><button id="openPromptSet" class="load-image" disabled>세트</button><button id="resultArchiveInline" class="load-image result-archive-inline">이전 그림</button></div>

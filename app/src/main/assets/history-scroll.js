@@ -64,6 +64,9 @@
   followCheckbox.onchange = function () {
     state.historyFollowScroll = followCheckbox.checked;
     persistHistory();
+    toast(followCheckbox.checked
+      ? '따라가기 켬: 기록을 스크롤하면 맨 위에 보이는 그림이 크게 표시됩니다.'
+      : '따라가기 끔: 기록에서 직접 누른 그림만 크게 표시됩니다.');
   };
   window.addEventListener('resize', updateTail);
 }());
