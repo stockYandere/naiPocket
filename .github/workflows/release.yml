@@ -136,6 +136,7 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/browser-ux.js
           node tests/browser-random.js
+          node tests/medium-import.js
 
       - name: Publish to myapps
         if: steps.check.outputs.skip != 'true'

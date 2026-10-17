@@ -624,15 +624,19 @@
       state.positionEditorIndex = 0;
     }
     if (q('#importSettings').checked) {
+      // A Medium image's steps and sampler are the ones Medium pins, so they
+      // leave the High values alone.
+      var mediumImage = meta.model === 'NovelAI V5 Full' && meta.effort === 'medium';
       if (meta.model) state.model = meta.model;
-      if (meta.sampler) {
+      if (meta.model === 'NovelAI V5 Full' && meta.effort) state.effort = meta.effort;
+      if (meta.sampler && !mediumImage) {
         state.sampler = window.NAISettings
           ? window.NAISettings.normalizeSampler(meta.sampler)
           : meta.sampler;
       }
       if (meta.width) state.width = meta.width;
       if (meta.height) state.height = meta.height;
-      if (meta.steps != null && Number.isFinite(Number(meta.steps))) {
+      if (meta.steps != null && Number.isFinite(Number(meta.steps)) && !mediumImage) {
         state.steps = Math.round(clamp(Number(meta.steps), 1, 50));
       }
       if (meta.scale != null && Number.isFinite(Number(meta.scale))) {

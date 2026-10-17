@@ -71,6 +71,14 @@
     return String(value || state.sampler || 'k_euler_ancestral');
   }
 
+  // An image read with a known effort keeps it; otherwise the global choice applies.
+  function itemWireId(item) {
+    if (item.model === 'NovelAI V5 Full' && item.effort) {
+      return item.effort === 'medium' ? 'nai-diffusion-5-full-medium' : 'nai-diffusion-5-full';
+    }
+    return modelWireId(item.model);
+  }
+
   function normalizeItem(value, index) {
     value = value && typeof value === 'object' ? value : {};
     var characters = Array.isArray(value.characters)
@@ -83,6 +91,7 @@
       mainNegative: cleanPrompt(value.mainNegative),
       characters: characters,
       model: supportedModel(value.model),
+      effort: value.effort === 'medium' || value.effort === 'high' ? value.effort : '',
       sampler: supportedSampler(value.sampler),
       width: Math.max(64, Number(value.width) || Number(state.width) || 832),
       height: Math.max(64, Number(value.height) || Number(state.height) || 1216),
@@ -644,6 +653,7 @@
       mainNegative: meta.mainNegative,
       characters: meta.characters,
       model: meta.model || state.model,
+      effort: meta.effort || '',
       sampler: meta.sampler || state.sampler,
       width: meta.width || state.width,
       height: meta.height || state.height,
@@ -748,7 +758,7 @@
     return JSON.stringify({
       p: item.mainPositive, n: item.mainNegative,
       c: item.characters.map(function (character) { return [character.positive, character.negative]; }),
-      m: item.model, s: item.sampler, w: item.width, h: item.height,
+      m: item.model, e: item.effort, s: item.sampler, w: item.width, h: item.height,
       st: item.steps, sc: item.scale
     });
   }
@@ -769,7 +779,7 @@
         };
       }),
       positionMode: 'ai',
-      model: modelWireId(item.model), sampler: item.sampler,
+      model: itemWireId(item), sampler: item.sampler,
       width: item.width, height: item.height, steps: item.steps, scale: item.scale
     };
   }
