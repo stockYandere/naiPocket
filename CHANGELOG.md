@@ -1,3 +1,6 @@
+## 0.11.48(R)
+NovelAI V5 Full의 새 Medium 효과 지원. 3번(생성 설정)에서 모델이 V5 Full일 때 High / Medium 선택. Medium은 약 40% 저렴한 별도 모델(nai-diffusion-5-full-medium)로 생성하며, NovelAI 규칙대로 Steps 14·Euler Ancestral·부정 프롬프트(NovelAI Heavy 기본값)가 고정됨. 선택은 저장되고 자동생성·세트·가사 시퀀스에도 적용. 예상 Anlas 계산을 NovelAI 공식 계산식으로 바꿔 Medium 가격도 정확히 표시(832×1216 기준 High 23스텝 26, Medium 17).
+
 ## 0.11.47(R)
 0~4번 모든 화면의 탭 버튼을 다시 오른쪽에 작게 모음(엄지 가까이, 다섯 화면 모두 같은 위치).
 

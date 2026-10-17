@@ -15,7 +15,22 @@ const MAX_IMAGE_RESPONSE_BYTES: usize = 48 * 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
 const USER_AGENT: &str = "NAI-Pocket/0.11.2 Android";
 
-const MODELS: [&str; 3] = ["nai-diffusion-5-full", "nai-diffusion-5-curated", "nai-diffusion-4-5-full"];
+const MODELS: [&str; 4] = [
+    "nai-diffusion-5-full",
+    "nai-diffusion-5-full-medium",
+    "nai-diffusion-5-curated",
+    "nai-diffusion-4-5-full",
+];
+
+/// V5 Full's "Medium" effort is a distilled checkpoint with settings NovelAI
+/// pins: 14 Euler Ancestral steps, no rescale, and its Heavy Undesired Content
+/// in place of any custom negative prompt (main or per character).
+const MEDIUM_EFFORT_MODEL: &str = "nai-diffusion-5-full-medium";
+const MEDIUM_EFFORT_STEPS: i32 = 14;
+const MEDIUM_EFFORT_SAMPLER: &str = "k_euler_ancestral";
+const MEDIUM_EFFORT_UC: &str = "lowres, artistic error, film grain, scan artifacts, worst quality, bad quality, \
+jpeg artifacts, very displeasing, chromatic aberration, dithering, halftone, screentone, multiple views, logo, \
+too many watermarks, negative space, blank page";
 const SAMPLERS: [&str; 6] = [
     "k_dpmpp_2m_sde",
     "k_euler_ancestral",
@@ -177,15 +192,23 @@ pub fn build_generation_request(config: &Object, seed_source: impl FnOnce() -> u
     if prompt.is_empty() {
         return Err(AppError::msg("메인 긍정 프롬프트를 입력해 주세요."));
     }
-    let negative = sanitize_prompt(json::opt_string(config, "negativePrompt", "").trim());
-
     let model = require_model(&json::opt_string(config, "model", "nai-diffusion-5-full"))?;
     let is_v5 = model.starts_with("nai-diffusion-5-");
-    let sampler = require_sampler(&json::opt_string(config, "sampler", "k_euler_ancestral"))?;
+    let medium_effort = model == MEDIUM_EFFORT_MODEL;
+    let negative = if medium_effort {
+        medium_effort_uc(&prompt)
+    } else {
+        sanitize_prompt(json::opt_string(config, "negativePrompt", "").trim())
+    };
+    let sampler = if medium_effort {
+        MEDIUM_EFFORT_SAMPLER
+    } else {
+        require_sampler(&json::opt_string(config, "sampler", "k_euler_ancestral"))?
+    };
     let width = json::opt_int(config, "width", 832);
     let height = json::opt_int(config, "height", 1216);
     validate_dimensions(width, height)?;
-    let steps = json::opt_int(config, "steps", 23).clamp(1, 50);
+    let steps = if medium_effort { MEDIUM_EFFORT_STEPS } else { json::opt_int(config, "steps", 23).clamp(1, 50) };
     let scale = clamp_double(json::opt_double(config, "scale", if is_v5 { 7.0 } else { 5.0 }), 0.0, 10.0);
     let seed = match config.get("seed") {
         Some(value) => parse_seed(value)?,
@@ -203,7 +226,11 @@ pub fn build_generation_request(config: &Object, seed_source: impl FnOnce() -> u
                 break;
             }
             let positive = sanitize_prompt(json::opt_string(character, "positive", "").trim());
-            let character_negative = sanitize_prompt(json::opt_string(character, "negative", "").trim());
+            let character_negative = if medium_effort {
+                String::new()
+            } else {
+                sanitize_prompt(json::opt_string(character, "negative", "").trim())
+            };
             if positive.is_empty() && character_negative.is_empty() {
                 continue;
             }
@@ -259,6 +286,16 @@ pub fn build_generation_request(config: &Object, seed_source: impl FnOnce() -> u
         "parameters": Value::Object(parameters),
     });
     Ok(GenerationRequest { body, seed, model: model.to_owned() })
+}
+
+/// The Undesired Content NovelAI's client sends on Medium effort: Heavy, with
+/// "nsfw" in front unless the prompt asks for it.
+fn medium_effort_uc(prompt: &str) -> String {
+    if prompt.to_lowercase().contains("nsfw") {
+        MEDIUM_EFFORT_UC.to_owned()
+    } else {
+        format!("nsfw, {MEDIUM_EFFORT_UC}")
+    }
 }
 
 /// Accepts exactly the unsigned 32-bit decimal integers `0..=4294967295`.
@@ -507,6 +544,63 @@ mod tests {
 
     fn config(value: Value) -> Object {
         value.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn medium_effort_pins_steps_sampler_and_undesired_content() {
+        let request = build_generation_request(
+            &config(json!({
+                "prompt": "1girl, solo",
+                "negativePrompt": "lowres, hat",
+                "model": "nai-diffusion-5-full-medium",
+                "sampler": "k_dpmpp_2m_sde",
+                "steps": 28,
+                "scale": 6,
+                "seed": 7,
+                "characters": [{"positive": "girl", "negative": "hat"}]
+            })),
+            || unreachable!("seed given"),
+        )
+        .unwrap();
+        let body = &request.body;
+        let p = &body["parameters"];
+        let uc = format!("nsfw, {MEDIUM_EFFORT_UC}");
+        assert_eq!(body["model"], "nai-diffusion-5-full-medium");
+        assert_eq!(p["steps"], 14);
+        assert_eq!(p["sampler"], "k_euler_ancestral");
+        assert_eq!(p["cfg_rescale"], 0);
+        assert_eq!(p["scale"], 6.0);
+        assert_eq!(p["uc"], uc.as_str());
+        assert_eq!(p["v4_negative_prompt"]["caption"]["base_caption"], uc.as_str());
+        assert_eq!(p["v4_negative_prompt"]["caption"]["char_captions"][0]["char_caption"], "");
+        assert_eq!(p["v4_prompt"]["caption"]["char_captions"][0]["char_caption"], "girl");
+        assert!(MEDIUM_EFFORT_UC.starts_with("lowres, artistic error, film grain"));
+        assert!(MEDIUM_EFFORT_UC.contains("bad quality, jpeg artifacts"));
+        assert!(MEDIUM_EFFORT_UC.ends_with("negative space, blank page"));
+
+        // A prompt that asks for nsfw keeps it out of the negative.
+        let nsfw = build_generation_request(
+            &config(json!({"prompt": "1girl, NSFW", "model": "nai-diffusion-5-full-medium", "seed": 1})),
+            || unreachable!("seed given"),
+        )
+        .unwrap();
+        assert_eq!(nsfw.body["parameters"]["uc"], MEDIUM_EFFORT_UC);
+    }
+
+    #[test]
+    fn high_effort_keeps_the_users_settings() {
+        let request = build_generation_request(
+            &config(json!({
+                "prompt": "1girl", "negativePrompt": "hat", "model": "nai-diffusion-5-full",
+                "sampler": "k_dpmpp_2m_sde", "steps": 28, "seed": 1
+            })),
+            || unreachable!("seed given"),
+        )
+        .unwrap();
+        let p = &request.body["parameters"];
+        assert_eq!(p["steps"], 28);
+        assert_eq!(p["sampler"], "k_dpmpp_2m_sde");
+        assert_eq!(p["uc"], "hat");
     }
 
     /// Port of tests/SeedValidationTest.java.

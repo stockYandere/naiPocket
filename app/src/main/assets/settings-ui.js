@@ -76,6 +76,7 @@
 
   function normalizeSettingsState() {
     if (MODELS.indexOf(state.model) < 0) state.model = 'NovelAI V5 Full';
+    state.effort = state.effort === 'medium' ? 'medium' : 'high';
     state.sampler = supportedSampler(state.sampler);
     if (!validResolution(state.width, state.height)) {
       state.width = 832;
@@ -101,11 +102,27 @@
       resolutionItems.push({ value: resolution, label: state.width + ' × ' + state.height });
     }
     var modelItems = MODELS.map(function (model) { return { value: model, label: model }; });
-    return '<div class="generation-settings"><h1>3. 생성 설정</h1>' +
-      '<div class="field-pair"><div class="field"><label for="modelSelect">모델</label>' +
+    // V5 Full only: Medium runs a distilled checkpoint whose sampling NovelAI pins.
+    var effortAvailable = state.model === 'NovelAI V5 Full';
+    var medium = effortAvailable && state.effort === 'medium';
+    var steps = medium ? 14 : state.steps;
+    var effortToggle = effortAvailable
+      ? '<div class="effort-toggle" role="group" aria-label="생성 효과">' +
+        ['high', 'medium'].map(function (effort) {
+          var on = (effort === 'medium') === medium;
+          return '<button type="button" data-effort="' + effort + '" aria-pressed="' + on + '"' +
+            (on ? ' class="active"' : '') + '>' + (effort === 'medium' ? 'Medium' : 'High') + '</button>';
+        }).join('') + '</div>'
+      : '';
+    return '<div class="generation-settings' + (medium ? ' medium-effort' : '') + '"><h1>3. 생성 설정</h1>' +
+      '<div class="field-pair"><div class="field"><div class="model-label-row"><label for="modelSelect">모델</label>' +
+      effortToggle + '</div>' +
       '<select id="modelSelect">' + optionsHtml(modelItems, state.model) + '</select></div>' +
       '<div class="field"><label for="samplerSelect">샘플러</label>' +
-      '<select id="samplerSelect">' + optionsHtml(SAMPLERS, state.sampler) + '</select></div></div>' +
+      '<select id="samplerSelect"' + (medium ? ' disabled' : '') + '>' +
+      optionsHtml(SAMPLERS, medium ? 'k_euler_ancestral' : state.sampler) + '</select></div></div>' +
+      (medium ? '<p class="effort-note"><strong>Medium</strong> 약 40% 저렴 · Steps·샘플러·부정 프롬프트는 ' +
+        'NovelAI 고정값 · 뺄 태그는 긍정에 <code>-2::태그::</code></p>' : '') +
       '<div class="field"><label for="resolutionSelect">해상도</label>' +
       '<select id="resolutionSelect">' + optionsHtml(resolutionItems, resolution) + '</select></div>' +
       '<div class="generation-seed-row"><label for="seedFixed"><input id="seedFixed" type="checkbox"' +
@@ -116,9 +133,9 @@
       '<div class="tuning-field"><div class="tuning-label-row">' +
       '<label for="stepsRange">Steps</label>' +
       '<input id="stepsNumber" class="tuning-number" type="number" min="1" max="50" step="1" value="' +
-      state.steps + '" inputmode="numeric" aria-label="Steps 값"></div>' +
+      steps + '" inputmode="numeric" aria-label="Steps 값"' + (medium ? ' disabled' : '') + '></div>' +
       '<input id="stepsRange" class="tuning-range" type="range" min="1" max="50" step="1" value="' +
-      state.steps + '"></div>' +
+      steps + '"' + (medium ? ' disabled' : '') + '></div>' +
       '<div class="tuning-field"><div class="tuning-label-row">' +
       '<label for="guidanceRange">Prompt Guidance</label>' +
       '<input id="guidanceNumber" class="tuning-number" type="number" min="0" max="' + MAX_GUIDANCE + '" step="0.1" value="' +
@@ -199,6 +216,7 @@
       NAISeed.commit();
     };
     model.onchange = function () {
+      var hadEffort = state.model === 'NovelAI V5 Full';
       state.model = model.value;
       if (window.updateAnlasEstimate) window.updateAnlasEstimate();
       if (state.characters.length > (state.model.indexOf('V4.5') >= 0 ? 6 : 32)) {
@@ -206,7 +224,21 @@
       }
       markDraftChanged();
       flushDraft();
+      // The effort toggle and the pinned fields only exist on V5 Full.
+      if (hadEffort !== (state.model === 'NovelAI V5 Full')) openPanel(3);
     };
+    Array.prototype.forEach.call(panelContent.querySelectorAll('[data-effort]'), function (button) {
+      button.onclick = function () {
+        if (state.effort === button.dataset.effort) return;
+        state.effort = button.dataset.effort === 'medium' ? 'medium' : 'high';
+        markDraftChanged();
+        flushDraft();
+        openPanel(3);
+        toast(state.effort === 'medium'
+          ? 'Medium 켬: 약 40% 저렴, Steps·샘플러·부정 프롬프트 고정'
+          : 'High 켬: 지금까지와 같은 V5 Full 생성');
+      };
+    });
     sampler.onchange = function () {
       state.sampler = supportedSampler(sampler.value);
       markDraftChanged();
@@ -295,6 +327,7 @@
       }),
       positionMode: state.positionMode === 'custom' ? 'custom' : 'ai',
       model: state.model,
+      effort: state.effort === 'medium' ? 'medium' : 'high',
       sampler: state.sampler,
       width: state.width,
       height: state.height,
@@ -354,6 +387,7 @@
         });
       }
       if (MODELS.indexOf(draft.model) >= 0) state.model = draft.model;
+      state.effort = draft.effort === 'medium' ? 'medium' : 'high';
       state.sampler = supportedSampler(draft.sampler || state.sampler);
       if (validResolution(draft.width, draft.height)) {
         state.width = Number(draft.width);

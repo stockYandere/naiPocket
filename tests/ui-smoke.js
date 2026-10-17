@@ -687,11 +687,21 @@ evaluate(runtime, 'state.model="NovelAI V4.5 Full"; state.width=1216; state.heig
 assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 0,
   'normal V4.5 Opus generation should show zero Anlas');
 evaluate(runtime, 'state.model="NovelAI V5 Full"; state.account.subscription.usage.percent=0; updateAnlasEstimate()');
-assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 29,
+assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 30,
   'V5 should show fallback Anlas when its usage allowance is empty');
 evaluate(runtime, 'state.model="NovelAI V4.5 Full"; state.account.subscription.tier=2; updateAnlasEstimate()');
-assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 29,
+assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 30,
   'non-Opus V4.5 generation should not be shown as free');
+// V5 Full effort: NovelAI's quoted 832×1216 prices are 26 (High, 23 steps) and 17 (Medium).
+evaluate(runtime, 'state.model="NovelAI V5 Full"; state.width=832; state.height=1216; state.steps=23; state.effort="high"');
+assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 26, 'V5 Full High estimate mismatch');
+assert.strictEqual(evaluate(runtime, 'modelWireId("NovelAI V5 Full")'), 'nai-diffusion-5-full');
+evaluate(runtime, 'state.effort="medium"; state.steps=40');
+assert.strictEqual(evaluate(runtime, 'estimateAnlas()'), 17, 'Medium bills its pinned 14 steps');
+assert.strictEqual(evaluate(runtime, 'modelWireId("NovelAI V5 Full")'), 'nai-diffusion-5-full-medium');
+assert.strictEqual(evaluate(runtime, 'modelWireId("NovelAI V5 Curated")'), 'nai-diffusion-5-curated',
+  'effort only applies to V5 Full');
+evaluate(runtime, 'state.effort="high"; state.steps=28');
 
 const rawMapped = evaluate(runtime, `mapNovelAIRawParameters({
   prompt:'base', uc:'negative', sampler:'k_dpmpp_sde', width:832, height:1216,

@@ -534,3 +534,83 @@
 .empty-preview small.follow-guide strong {
   color: #f2f5f8;
 }
+
+/* ---- panel 3: V5 Full effort (High / Medium) --------------------------- */
+
+.generation-settings .model-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.generation-settings .model-label-row label {
+  margin: 0;
+}
+
+.effort-toggle {
+  display: flex;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.effort-toggle button {
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: #8994a1;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.effort-toggle button.active {
+  background: #e8edf3;
+  color: #0b0f14;
+}
+
+.generation-settings .effort-note {
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid #3c4a5c;
+  border-radius: 8px;
+  background: #121a24;
+  color: #b6c0cc;
+  font-size: 11.5px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.generation-settings .effort-note strong {
+  color: #f2f5f8;
+}
+
+.generation-settings .effort-note code {
+  color: #f2f5f8;
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.generation-settings select:disabled,
+.generation-settings .tuning-field input:disabled {
+  opacity: .55;
+}
+
+/* Short screens: the Medium note's row comes out of the gaps. */
+@media (max-height: 700px) {
+  .generation-settings.medium-effort {
+    gap: 6px;
+  }
+
+  .generation-settings.medium-effort .tuning-field {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .generation-settings.medium-effort .generation-auto-save {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+}
