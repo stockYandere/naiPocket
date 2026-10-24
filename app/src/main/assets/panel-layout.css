@@ -92,7 +92,7 @@
   opacity: .3;
 }
 
-/* Position, preset save and delete share one row; narrow screens wrap. */
+/* Position and delete share one row; narrow screens wrap. */
 .character-tools {
   flex: 0 0 auto;
   display: flex;

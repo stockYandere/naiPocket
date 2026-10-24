@@ -4,7 +4,8 @@
  * anything the user already has.
  *
  * Merged: random library groups and entries, built-in group edits/toggles,
- * tag and character favorites, cleanup rules, presets and frequent words.
+ * tag and character favorites, cleanup rules and frequent words.
+ * Presets in old backups are skipped: the preset feature was removed.
  */
 (function () {
   'use strict';
@@ -107,17 +108,6 @@
     settings.cleanupRules = rules.list;
   }
 
-  function mergePresets(presets, report) {
-    if (!isObject(presets)) return;
-    if (!isObject(state.presets)) state.presets = {characters: [], styles: [], custom: []};
-    ['characters', 'styles', 'custom'].forEach(function (type) {
-      var merged = unionBy(state.presets[type], presets[type],
-        function (p) { return p && p.id ? 'id:' + p.id : 'name:' + key(p && p.name); }, LIST_LIMIT);
-      state.presets[type] = merged.list;
-      report.presets += merged.added;
-    });
-  }
-
   function mergeWords(words, report) {
     if (!isObject(words) || !isObject(state.frequentWords)) return;
     ['main', 'characters'].forEach(function (scope) {
@@ -133,7 +123,6 @@
     if (report.groups) parts.push('그룹 ' + report.groups + '개');
     if (report.entries) parts.push('항목 ' + report.entries + '개');
     if (report.favorites) parts.push('즐겨찾기 ' + report.favorites + '개');
-    if (report.presets) parts.push('프리셋 ' + report.presets + '개');
     if (report.words) parts.push('문구 ' + report.words + '개');
     return parts.length ? parts.join(' · ') + ' 가져옴' : '새로 추가할 항목이 없습니다 (이미 모두 있음)';
   }
@@ -145,12 +134,11 @@
     if (!isObject(data) || data.format !== FORMAT) throw new Error('NAI Pocket 백업 파일이 아닙니다.');
     NAIAutoUI.ensureState();
     var before = clone({autoLibrary: state.autoLibrary, autoSettings: state.autoSettings,
-      presets: state.presets, frequentWords: state.frequentWords});
-    var report = {groups: 0, entries: 0, favorites: 0, presets: 0, words: 0, skippedGroups: 0};
+      frequentWords: state.frequentWords});
+    var report = {groups: 0, entries: 0, favorites: 0, words: 0, skippedGroups: 0};
     try {
       mergeLibrary(data.autoLibrary, report);
       mergePreferences(data.randomPreferences, report);
-      mergePresets(data.presets, report);
       mergeWords(data.frequentWords, report);
       NAIAutoUI.ensureState();
       NAIDraft.mark();

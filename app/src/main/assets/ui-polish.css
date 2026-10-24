@@ -23,32 +23,16 @@ footer button {
   border-radius: var(--control-radius);
 }
 
-.preset-panel-title,
 .character-title-row {
   min-height: var(--control-height);
 }
 
-.preset-panel-title h1,
 .character-title-row h1 {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.preset-title-actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 72px;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.preset-panel-title .preset-title-actions {
-  grid-auto-columns: 84px;
-}
-
-.preset-panel-title .preset-mini-button,
-.character-title-row .preset-mini-button,
 .character-title-row .character-add {
   height: var(--control-height);
   min-width: 0;
@@ -58,18 +42,6 @@ footer button {
   background: var(--control-bg);
   font-size: 10px;
   white-space: nowrap;
-}
-
-.preset-title-actions .preset-mini-button,
-.character-title-row .preset-title-actions .character-add {
-  width: 100%;
-}
-
-/* Panel 3 has a single button, so it must size to its label instead of 100%. */
-.preset-panel-title > .preset-mini-button {
-  width: auto;
-  max-width: 104px;
-  flex: 0 1 auto;
 }
 
 /* Panel 2 gets deliberate breathing room below the app header. */
@@ -98,10 +70,6 @@ footer button {
   border-color: var(--control-border);
   border-radius: var(--control-radius);
   background: var(--control-bg);
-}
-
-#saveCharacterPreset {
-  min-width: 76px;
 }
 
 #moveCharacterUp:disabled,
@@ -183,8 +151,6 @@ footer button {
   white-space: nowrap;
 }
 
-.lyric-character-preset,
-.lyric-character-clear-preset,
 .lyric-character-delete {
   height: 28px;
   border-radius: 7px;
@@ -290,16 +256,6 @@ footer button {
 }
 
 @media (max-width: 380px) {
-  .character-title-row .preset-title-actions {
-    grid-auto-columns: 66px;
-  }
-
-  .preset-panel-title .preset-title-actions {
-    grid-auto-columns: 82px;
-  }
-
-  .preset-panel-title .preset-mini-button,
-  .character-title-row .preset-mini-button,
   .character-title-row .character-add {
     padding: 0 6px;
     font-size: 9px;

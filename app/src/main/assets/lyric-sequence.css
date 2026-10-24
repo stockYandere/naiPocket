@@ -265,7 +265,7 @@
 .lyric-character-card {
   min-width: 0;
   display: grid;
-  grid-template-rows: auto auto auto 92px;
+  grid-template-rows: auto auto 92px;
   gap: 6px;
   padding: 9px;
   border: 1px solid #303a47;
@@ -291,49 +291,10 @@
   gap: 7px;
 }
 
-.lyric-character-identity span {
-  min-width: 0;
-  max-width: 120px;
-  overflow: hidden;
-  color: #aeb9c6;
-  font-size: 10px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lyric-character-head-actions {
   flex: 0 0 auto;
   display: flex;
   gap: 4px;
-}
-
-.lyric-character-preset,
-.lyric-character-clear-preset {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid #46576a;
-  border-radius: 6px;
-  background: #18222e;
-  color: #e4ebf3;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.lyric-character-clear-preset {
-  padding: 0 6px;
-  color: #aeb9c6;
-}
-
-.lyric-character-preset-summary {
-  min-width: 0;
-  padding: 5px 7px;
-  overflow: hidden;
-  border-left: 2px solid #52677f;
-  background: #0b1118;
-  color: #8f9cab;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .lyric-character-delete {
@@ -390,8 +351,6 @@
 
 .lyric-add-character:disabled,
 .lyric-character-delete:disabled,
-.lyric-character-preset:disabled,
-.lyric-character-clear-preset:disabled,
 .lyric-character-tabs button:disabled {
   opacity: .38;
 }
@@ -596,7 +555,7 @@
   .lyric-project { gap: 6px; padding-top: 6px; }
   .lyric-line-card { padding: 7px 8px; gap: 5px; }
   .lyric-text { max-height: 42px; padding: 6px 8px; }
-  .lyric-character-card { grid-template-rows: auto auto auto 76px; padding: 7px; }
+  .lyric-character-card { grid-template-rows: auto auto 76px; padding: 7px; }
   .lyric-character-prompt { height: 76px; }
   .lyric-run-bar button { height: 36px; }
   .lyric-review-modal { gap: 6px; padding: 8px 10px; }

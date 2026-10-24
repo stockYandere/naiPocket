@@ -22,7 +22,6 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
 </style>
 <link rel="stylesheet" href="character-ui.css">
 <link rel="stylesheet" href="settings-ui.css">
-<link rel="stylesheet" href="preset-ui.css">
 <link rel="stylesheet" href="auto-ui.css">
 <link rel="stylesheet" href="lyric-sequence.css">
 <link rel="stylesheet" href="prompt-set.css">
@@ -75,7 +74,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <div><strong>백그라운드 실행 준비</strong><small id="backgroundExecutionStatus">확인 중…</small></div>
       <button id="openBackgroundExecutionSettings" class="action">설정</button>
     </div>
-    <div class="settings-extra-actions"><button id="openPresetsFromSettings" class="action preset-settings-entry">프리셋 관리</button><button id="openArchiveFromSettings" class="action">이전 그림 보기</button></div>
+    <div class="settings-extra-actions"><button id="openArchiveFromSettings" class="action">이전 그림 보기</button></div>
     <button id="clearToken" class="action danger" style="width:100%;margin-top:9px">토큰 삭제</button>
   </div>
 </div>
@@ -91,16 +90,6 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
     <div class="settings-head"><div><h2 id="archivePreviewTitle">이전 그림</h2><small id="archivePreviewInfo">원본을 불러오는 중…</small></div><button id="closeArchivePreview" class="modal-close" aria-label="닫기">×</button></div>
     <div class="archive-preview-image"><img id="archivePreviewImage" alt="이전 생성 그림 크게 보기"></div>
     <div class="archive-preview-actions"><button id="archivePreviewPrev" class="action" aria-label="이전 그림">이전</button><button id="saveArchiveImage" class="action primary">저장하기</button><button id="archivePreviewNext" class="action" aria-label="다음 그림">다음</button></div>
-  </div>
-</div>
-<div id="presetModal" class="modal-backdrop hidden">
-  <div class="preset-card" role="dialog" aria-modal="true" aria-labelledby="presetModalTitle">
-    <div class="settings-head"><div><h2 id="presetModalTitle">프리셋</h2><small id="presetModalHint">자주 쓰는 설정을 저장합니다.</small></div><button id="closePresetModal" class="modal-close" aria-label="닫기">×</button></div>
-    <div id="presetTabs" class="preset-tabs">
-      <button data-preset-tab="characters">캐릭터</button><button data-preset-tab="styles">그림체·설정</button><button data-preset-tab="custom">사용자</button>
-    </div>
-    <input id="presetListSearch" type="search" placeholder="프리셋 검색" aria-label="프리셋 검색"><div id="presetBody" class="preset-body"></div>
-    <div id="presetFooter" class="preset-footer"><button id="newPreset" class="action primary">새 프리셋</button></div>
   </div>
 </div>
 <div id="backgroundSetupModal" class="modal-backdrop background-setup-backdrop hidden">
@@ -237,7 +226,7 @@ const state={
   account:null,loading:false,generating:false,activePanel:0,currentMainTab:'positive',currentCharTab:'positive',currentCharacterIndex:0,
   positionMode:'ai',positionsInitialized:false,positionEditorIndex:0,
   history:[],selectedHistoryId:null,historyOffset:0,historyVisible:true,historyFollowScroll:true,pendingImport:null,pendingImportFile:null,pendingImportUrl:'',pendingGenerationRequest:null,pendingHistoryCharacterPrompt:'',pendingHistoryRequest:null,pendingHistoryItemId:'',
-  autoSettings:null,autoLibrary:null,lyricSequence:null,promptSet:null,presets:{characters:[],styles:[],custom:[]}
+  autoSettings:null,autoLibrary:null,lyricSequence:null,promptSet:null
 };
 let pendingLegacySaveId='';
 const HISTORY_PAGE=4,HISTORY_LIMIT=500;
@@ -415,7 +404,6 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="settings-ui.js"></script>
 <script src="auto-ui.js"></script>
 <script src="system-ui.js"></script>
-<script src="preset-ui.js"></script>
 <script src="lyric-sequence.js"></script>
 <script src="prompt-set.js"></script>
 <script src="archive-ui.js"></script>
@@ -452,7 +440,7 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 
 <div id="uxToolsModal" class="modal-backdrop ux-modal hidden"><div class="ux-card" role="dialog" aria-modal="true" aria-labelledby="uxToolsTitle">
 <div class="settings-head"><h2 id="uxToolsTitle">태그·문구</h2><button id="closeUXTools" class="modal-close" aria-label="닫기">×</button></div>
-<div id="uxToolsScope"></div><div id="uxToolTabs" class="ux-tabs"><button data-ux-tab="all">전체</button><button data-ux-tab="favorites">즐겨찾기</button><button data-ux-tab="words">문구</button><button data-ux-tab="presets">프리셋</button><button data-ux-tab="manage">관리</button></div>
+<div id="uxToolsScope"></div><div id="uxToolTabs" class="ux-tabs"><button data-ux-tab="all">전체</button><button data-ux-tab="favorites">즐겨찾기</button><button data-ux-tab="words">문구</button><button data-ux-tab="manage">관리</button></div>
 <input id="uxTagSearch" type="search" placeholder="이름·태그 검색" aria-label="즐겨찾기와 문구 검색"><div id="uxToolsBody" class="ux-scroll"></div><button id="uxToolUndo">작업 되돌리기</button>
 </div></div>
 <div id="uxBatchModal" class="modal-backdrop ux-modal hidden"><div class="ux-card" role="dialog" aria-modal="true" aria-labelledby="uxBatchTitle">

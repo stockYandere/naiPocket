@@ -57,21 +57,15 @@
     }
     var characters = source.slice(0, 32).map(function (character, characterIndex) {
       var value = character && typeof character === 'object' ? character : { positive: character };
+      // Presets were removed; text from a formerly linked preset joins the line's own prompt.
       return {
         id: String(value.id || characterId(lineIndex, characterIndex)),
-        presetId: String(value.presetId || '').slice(0, 100),
-        presetName: String(value.presetName || '').slice(0, 80),
-        presetPositive: String(value.presetPositive || '').slice(0, MAX_PROMPT_LENGTH),
-        presetNegative: String(value.presetNegative || '').slice(0, MAX_PROMPT_LENGTH),
-        positive: String(value.positive || '').slice(0, MAX_PROMPT_LENGTH),
-        negative: String(value.negative || '').slice(0, MAX_PROMPT_LENGTH)
+        positive: String(value.presetPositive ? combinePrompt(value.presetPositive, value.positive) : value.positive || '').slice(0, MAX_PROMPT_LENGTH),
+        negative: String(value.presetNegative ? combinePrompt(value.presetNegative, value.negative) : value.negative || '').slice(0, MAX_PROMPT_LENGTH)
       };
     });
     if (!characters.length) {
-      characters.push({
-        id: characterId(lineIndex, 0), presetId: '', presetName: '',
-        presetPositive: '', presetNegative: '', positive: '', negative: ''
-      });
+      characters.push({ id: characterId(lineIndex, 0), positive: '', negative: '' });
     }
     return characters;
   }
@@ -155,30 +149,16 @@
     return String(state.model || '').indexOf('V4.5') >= 0 ? 6 : 32;
   }
 
-  function presetPart(character) {
-    if (window.NAIPresets && NAIPresets.resolveCharacter) {
-      return NAIPresets.resolveCharacter(character);
-    }
-    return {
-      id: String(character && character.presetId || ''),
-      name: String(character && character.presetName || ''),
-      positive: String(character && character.presetPositive || ''),
-      negative: String(character && character.presetNegative || '')
-    };
-  }
-
   function combinePrompt(base, extra) {
-    if (window.NAIPresets && NAIPresets.combine) return NAIPresets.combine(base, extra);
     base = String(base || '').trim().replace(/,\s*$/, '');
     extra = String(extra || '').trim().replace(/^\s*,\s*/, '');
     return base && extra ? base + ', ' + extra : (base || extra);
   }
 
   function composedCharacter(character) {
-    var preset = presetPart(character || {});
     return {
-      positive: combinePrompt(preset.positive, character && character.positive),
-      negative: combinePrompt(preset.negative, character && character.negative)
+      positive: String(character && character.positive || '').trim(),
+      negative: String(character && character.negative || '').trim()
     };
   }
 
@@ -186,10 +166,6 @@
     return (line && Array.isArray(line.characters) ? line.characters : []).map(function (character) {
       return {
         id: String(character.id || ''),
-        presetId: String(character.presetId || ''),
-        presetName: String(character.presetName || ''),
-        presetPositive: String(character.presetPositive || ''),
-        presetNegative: String(character.presetNegative || ''),
         positive: String(character.positive || ''),
         negative: String(character.negative || '')
       };
@@ -200,7 +176,6 @@
     return JSON.stringify((line && Array.isArray(line.characters) ? line.characters : []).map(function (character) {
       var composed = composedCharacter(character);
       return {
-        presetId: String(character.presetId || ''),
         positive: composed.positive,
         negative: composed.negative
       };
@@ -220,22 +195,12 @@
       if(Math.floor(characterIndex/2)!==characterPage)return '';
       var tab = editorTabs[character.id] === 'negative' ? 'negative' : 'positive';
       var value = tab === 'negative' ? character.negative : character.positive;
-      var preset = presetPart(character);
-      var presetName = preset.name || '프리셋 없음';
-      var presetSummary = preset.name
-        ? presetName + ' · 특징은 자동 결합'
-        : '직접 입력 모드 · 긍정 칸에 전체 캐릭터 프롬프트 입력';
       return '<section class="lyric-character-card" data-lyric-character-card="' + characterIndex + '">' +
         '<div class="lyric-character-head"><div class="lyric-character-identity"><strong>C' +
-        (characterIndex + 1) + '</strong><span>' + escapeHtml(presetName) + '</span></div><div class="lyric-character-head-actions">' +
-        '<button class="lyric-character-preset" data-select-lyric-preset="' + characterIndex + '"' +
-        (disabled ? ' disabled' : '') + '>프리셋</button>' +
-        (character.presetId ? '<button class="lyric-character-clear-preset" data-clear-lyric-preset="' +
-          characterIndex + '"' + (disabled ? ' disabled' : '') + '>해제</button>' : '') +
+        (characterIndex + 1) + '</strong></div><div class="lyric-character-head-actions">' +
         (line.characters.length > 1
           ? '<button class="lyric-character-delete" data-delete-lyric-character="' + characterIndex +
             '"' + (disabled ? ' disabled' : '') + '>삭제</button>' : '') + '</div></div>' +
-        '<div class="lyric-character-preset-summary">' + escapeHtml(presetSummary) + '</div>' +
         '<div class="lyric-character-tabs"><button class="' + (tab === 'positive' ? 'active' : '') +
         '" data-lyric-character-tab="positive" data-lyric-character-index="' + characterIndex + '">장면·행동</button>' +
         '<button class="' + (tab === 'negative' ? 'active' : '') +
@@ -244,7 +209,7 @@
         '" data-lyric-character-field="' + tab + '" maxlength="' + MAX_PROMPT_LENGTH + '"' +
         (disabled ? ' disabled' : '') + ' placeholder="C' + (characterIndex + 1) + ' ' +
         (tab === 'negative' ? '이 줄에서 추가할 부정 프롬프트' :
-          (preset.name ? '이 줄의 장면·행동·표정·의상 변화' : '캐릭터 외형·행동·표정·의상·위치')) + '">' +
+          '캐릭터 외형·행동·표정·의상·위치') + '">' +
         escapeHtml(value) + '</textarea></section>';
     }).join('');
   }
@@ -345,44 +310,6 @@
       };
       input.onblur = function () { persist(true); };
     });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-select-lyric-preset]'), function (button) {
-      button.onclick = function () {
-        if (!window.NAIPresets || !NAIPresets.pickCharacter) {
-          toast('캐릭터 프리셋을 불러오지 못했습니다.');
-          return;
-        }
-        var characterIndex = Number(button.dataset.selectLyricPreset);
-        NAIPresets.pickCharacter(function (preset) {
-          var p = project();
-          var line = p.lines[p.currentIndex];
-          var character = line && line.characters[characterIndex];
-          if (!character || !preset) return;
-          character.presetId = String(preset.id || '');
-          character.presetName = String(preset.name || '');
-          character.presetPositive = String(preset.positive || '');
-          character.presetNegative = String(preset.negative || '');
-          markLinePending(line);
-          persist(true);
-          render();
-          toast(preset.name + ' 프리셋을 이 줄 C' + (characterIndex + 1) + '에 연결했습니다.');
-        });
-      };
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-clear-lyric-preset]'), function (button) {
-      button.onclick = function () {
-        var p = project();
-        var line = p.lines[p.currentIndex];
-        var character = line && line.characters[Number(button.dataset.clearLyricPreset)];
-        if (!character) return;
-        character.presetId = '';
-        character.presetName = '';
-        character.presetPositive = '';
-        character.presetNegative = '';
-        markLinePending(line);
-        persist(true);
-        render();
-      };
-    });
     Array.prototype.forEach.call(document.querySelectorAll('[data-delete-lyric-character]'), function (button) {
       button.onclick = function () {
         var p = project();
@@ -401,7 +328,6 @@
       if (!line || line.characters.length >= characterLimit()) return;
       line.characters.push({
         id: characterId(p.currentIndex, line.characters.length),
-        presetId: '', presetName: '', presetPositive: '', presetNegative: '',
         positive: '', negative: ''
       });
       markLinePending(line);
@@ -418,10 +344,6 @@
       current.characters = p.lines[p.currentIndex - 1].characters.map(function (character, characterIndex) {
         return {
           id: characterId(p.currentIndex, characterIndex),
-          presetId: character.presetId,
-          presetName: character.presetName,
-          presetPositive: character.presetPositive,
-          presetNegative: character.presetNegative,
           positive: character.positive,
           negative: character.negative
         };
@@ -438,17 +360,10 @@
       current.characters = source.length ? source.map(function (character, characterIndex) {
         return {
           id: characterId(p.currentIndex, characterIndex),
-          presetId: '',
-          presetName: '',
-          presetPositive: '',
-          presetNegative: '',
           positive: String(character.positive || ''),
           negative: String(character.negative || '')
         };
-      }) : [{
-        id: characterId(p.currentIndex, 0), presetId: '', presetName: '',
-        presetPositive: '', presetNegative: '', positive: '', negative: ''
-      }];
+      }) : [{ id: characterId(p.currentIndex, 0), positive: '', negative: '' }];
       markLinePending(current);
       persist(true);
       render();
@@ -477,10 +392,7 @@
       output.push({
         id: 'lyric_' + output.length + '_' + Date.now().toString(36),
         lyric: lyric.slice(0, MAX_LYRIC_LENGTH),
-        characters: [{
-          id: characterId(output.length, 0), presetId: '', presetName: '',
-          presetPositive: '', presetNegative: '', positive: '', negative: ''
-        }],
+        characters: [{ id: characterId(output.length, 0), positive: '', negative: '' }],
         status: 'pending',
         cacheId: '',
         fileName: '',
@@ -648,7 +560,6 @@
       ? meta.lyricCharacters : (Array.isArray(meta.request && meta.request.characters)
         ? meta.request.characters.map(function (character) {
             return {
-              presetId: '', presetName: '', presetPositive: '', presetNegative: '',
               positive: String(character && character.positive || ''),
               negative: String(character && character.negative || '')
             };
@@ -1096,24 +1007,6 @@
     });
   };
 
-  function onPresetChange(type, presetId) {
-    if (type !== 'characters' || !presetId) return;
-    var p = project();
-    var changed = false;
-    p.lines.forEach(function (line) {
-      var usesPreset = line.characters.some(function (character) {
-        return String(character.presetId || '') === String(presetId);
-      });
-      if (usesPreset) {
-        markLinePending(line);
-        changed = true;
-      }
-    });
-    if (!changed) return;
-    persist(true);
-    if (isOpen()) render();
-  }
-
   window.NAILyricSequence = {
     open: open,
     close: close,
@@ -1133,7 +1026,6 @@
     startIncomplete: startIncomplete,
     stop: stopRun,
     isRunning: function () { return run.active; },
-    onPresetChange: onPresetChange,
     onSuccess: handleSuccess,
     onError: handleError
   };

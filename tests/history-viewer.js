@@ -15,7 +15,7 @@ function visible(app, id) { return !app.document.querySelector(id).classList.con
 function index(app) { return evaluate(app,'state.history.findIndex(item=>item.id===state.selectedHistoryId)'); }
 function popupSource(app) { return app.document.querySelector('#historyViewerImage').getAttribute('src'); }
 function closeOthers(app) {
-  ['#importModal','#archiveModal','#archivePreviewModal','#settingsModal','#historyPromptModal','#historyReuseModal','#backgroundSetupModal','#positionModal','#presetModal','#lyricSequenceModal','#lyricReviewModal','#promptSetModal','#promptSetReviewModal','#promptSetPromptModal','#promptSetSourcePreviewModal','#characterRandomModal','#autoGroupActionModal','#autoEditModal','#autoFullListModal','#autoPreviewModal','#autoDataModal','#copyrightModal'].forEach(id=>app.document.querySelector(id).classList.add('hidden'));
+  ['#importModal','#archiveModal','#archivePreviewModal','#settingsModal','#historyPromptModal','#historyReuseModal','#backgroundSetupModal','#positionModal','#lyricSequenceModal','#lyricReviewModal','#promptSetModal','#promptSetReviewModal','#promptSetPromptModal','#promptSetSourcePreviewModal','#characterRandomModal','#autoGroupActionModal','#autoEditModal','#autoFullListModal','#autoPreviewModal','#autoDataModal','#copyrightModal'].forEach(id=>app.document.querySelector(id).classList.add('hidden'));
 }
 async function run() {
   const empty = createContext(); closeOthers(empty);

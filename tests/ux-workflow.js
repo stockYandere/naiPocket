@@ -74,14 +74,6 @@ const before=data(inline,'state.promptSet');inline.bridge.saveDraft=()=>false;
 input.value='failed edit';input.oninput();assert.deepStrictEqual(data(inline,'state.promptSet'),before);
 assert(!evaluate(inline,"NAIUX.batchReplace('set','cafe','garden','positive')"));
 assert.deepStrictEqual(data(inline,'state.promptSet'),before);
-// Single-choice presets use the same scope and Undo restores both prompts and settings.
-const preset=fresh();evaluate(preset,"NAIUX.setScope('selected')");
-const style={mainPositive:'painting, castle',mainNegative:'bad quality',model:'NovelAI V4.5 Full',sampler:'k_euler',width:1024,height:1024,steps:18,scale:6};
-assert(evaluate(preset,"NAIUX.applyPreset('set','styles',"+JSON.stringify(style)+",NAIUX.reference())"));
-assert.strictEqual(evaluate(preset,'NAIPromptSet.buildRequest(0).steps'),18);
-assert.strictEqual(evaluate(preset,'NAIPromptSet.buildRequest(2).prompt'),'painting, castle');
-assert.strictEqual(evaluate(preset,'NAIPromptSet.buildRequest(1).prompt'),set.items[1].mainPositive);
-assert(evaluate(preset,"NAIUX.undo('set')"));assert.strictEqual(evaluate(preset,'NAIPromptSet.buildRequest(0).steps'),28);
 // Frequent words remain literal and follow the caret when used through the shared tool.
 const words=createContext();evaluate(words,"state.mainPositive='abcDEF';openPanel(1)");
 const caret=words.document.querySelector('#mainPrompt');caret.id='mainPrompt';caret.value='abcDEF';caret.selectionEnd=3;
@@ -107,6 +99,6 @@ evaluate(app,`NAIApp.onGenerationSuccess(JSON.stringify({cacheId:'scope_a',thumb
 setTimeout(()=>{try{assert.strictEqual(app.generatedRequest.prompt,set.items[2].mainPositive,'selected queue must skip the unselected middle image');
 const running=data(app,'state.promptSet');assert(!evaluate(app,"NAIUX.batchReplace('set','cafe','garden','positive')"));assert.deepStrictEqual(data(app,'state.promptSet'),running);
 evaluate(app,'NAIPromptSet.stop()');
-console.log('UX workflow passed: shared current/selected/all scope, actual one-click replacement, weighted exact replacement, persistent rules/labels/pins, direct editing/undo/restart, failed-save rollback, preset prompts/settings, caret insertion, import control isolation, group search and selected generation payload.');
+console.log('UX workflow passed: shared current/selected/all scope, actual one-click replacement, weighted exact replacement, persistent rules/labels/pins, direct editing/undo/restart, failed-save rollback, caret insertion, import control isolation, group search and selected generation payload.');
 
 }catch(error){console.error(error);process.exitCode=1;}},700);

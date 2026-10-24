@@ -90,19 +90,12 @@
 .ux-entry-search input[type="checkbox"]{width:18px;height:18px;padding:0;}
 #autoGroupList,#autoFullGroupList{overflow-y:auto;overscroll-behavior:contain;min-height:0;}
 #autoFullGroupList{max-height:160px;}
-#presetListSearch{flex:0 0 auto;}
-.preset-list{overflow-y:auto;min-height:0;}
-.preset-footer{flex-wrap:wrap;}
-.preset-footer .ux-pages{width:100%;}
 .lyric-project{grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto auto;}
 .lyric-character-scroll{overflow-y:auto;overscroll-behavior:contain;}
 .ux-lyric-tools span{font-size:10px;color:#aeb8c5;}
 .ux-result-tools{position:absolute;left:8px;top:8px;z-index:2;display:flex;gap:5px;flex-wrap:wrap;max-width:calc(100% - 16px);}
 /* Only text inputs and lists scroll; the screen and actions stay fixed. */
 @media(max-height:650px){.prompt-set-project{gap:6px;}.ux-card{height:100%;}}
-.preset-card{display:flex;flex-direction:column;}
-.preset-body{flex:1;min-height:0;}
-.preset-tabs,.preset-footer,.preset-card>.settings-head{flex:0 0 auto;}
 /* Preview, collection and prompt text retain an internal scrollbar when needed. */
 .prompt-set-review-pages{overflow-x:auto;}
 #importModal{z-index:180;}
@@ -115,8 +108,6 @@
 .ux-character-options-body>.character-random-block{min-height:150px;}
 .ux-character-options-body>.character-tools{flex-wrap:wrap;}
 .ux-character-options-body>#uxCloseCharacterOptions{align-self:flex-end;}
-.preset-panel-title:has(.ux-quick){display:flex;flex-wrap:wrap;}
-.preset-panel-title>.ux-quick{order:3;flex:1 0 100%;}
 
 #selectedRandomModal{z-index:660;}
 #selectedRandomAction{z-index:661;}

@@ -13,7 +13,6 @@ const lyricCss = fs.readFileSync(path.join(root, 'app/src/main/assets/lyric-sequ
 const promptSetCss = fs.readFileSync(path.join(root, 'app/src/main/assets/prompt-set.css'), 'utf8');
 const archiveCss = fs.readFileSync(path.join(root, 'app/src/main/assets/archive-ui.css'), 'utf8');
 const archiveScript = fs.readFileSync(path.join(root, 'app/src/main/assets/archive-ui.js'), 'utf8');
-const presetCss = fs.readFileSync(path.join(root, 'app/src/main/assets/preset-ui.css'), 'utf8');
 const polishCss = fs.readFileSync(path.join(root, 'app/src/main/assets/ui-polish.css'), 'utf8');
 const manifest = fs.readFileSync(path.join(root, 'app/src/main/AndroidManifest.xml'), 'utf8');
 const mainActivity = fs.readFileSync(path.join(root, 'app/src/main/java/com/example/novelaiaccount/MainActivity.java'), 'utf8');
@@ -35,7 +34,6 @@ const scripts = [
   { name: 'settings-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/settings-ui.js'), 'utf8') },
   { name: 'auto-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/auto-ui.js'), 'utf8') },
   { name: 'system-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/system-ui.js'), 'utf8') },
-  { name: 'preset-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/preset-ui.js'), 'utf8') },
   { name: 'lyric-sequence.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/lyric-sequence.js'), 'utf8') },
   { name: 'prompt-set.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/prompt-set.js'), 'utf8') }
   ,{ name: 'archive-ui.js', source: archiveScript }
@@ -367,8 +365,6 @@ assert(!html.includes('>캐릭터로 추가</button>'),
   'ambiguous history character action label remains');
 assert(scripts.find(script => script.name === 'lyric-sequence.js').source.includes('>현재값 복사</button>'),
   'compact lyric copy label is missing');
-assert(/\.preset-panel-title\s*>\s*\.preset-mini-button\s*\{[^}]*width:\s*auto[^}]*max-width:\s*104px/.test(polishCss),
-  'single settings preset button can still overflow horizontally');
 assert(!html.includes('id="historyPrev"') && !html.includes('id="historyNext"'), 'history arrow buttons were not removed');
 assert(/\.history-slots\{[^}]*overflow-y:auto[^}]*-webkit-overflow-scrolling:touch/.test(html), 'native momentum history scrolling is missing');
 assert(/\.history-slots\{[^}]*scroll-behavior:auto/.test(html), 'history click still uses smooth scroll animation');
@@ -745,16 +741,10 @@ const autoPanelHtml = evaluate(runtime, 'renderPanel(4)');
   .forEach(value => assert(autoPanelHtml.includes(value), 'missing auto UI value: ' + value));
 assert(autoPanelHtml.includes('id="openLyricSequence"'), 'lyric sequence entry is missing from panel 4');
 assert(html.includes('id="lyricSequenceModal"'), 'lyric sequence full-screen editor is missing');
-assert(html.includes('id="presetModal"'), 'preset manager modal is missing');
-assert(html.includes('data-preset-tab="characters"'), 'character preset category is missing');
-assert(html.includes('data-preset-tab="styles"'), 'style/settings preset category is missing');
-assert(html.includes('data-preset-tab="custom"'), 'custom preset category is missing');
-assert(/\.preset-body\s*\{[\s\S]*?overflow-y: auto;/.test(presetCss),
-  'preset manager does not contain its list with internal scrolling');
-const presetLayer = Number((presetCss.match(/#presetModal\s*\{[\s\S]*?z-index:\s*(\d+)/) || [])[1]);
-const lyricLayer = Number((lyricCss.match(/\.lyric-sequence-modal\s*\{[\s\S]*?z-index:\s*(\d+)/) || [])[1]);
-assert(Number.isFinite(presetLayer) && Number.isFinite(lyricLayer) && presetLayer > lyricLayer,
-  'character preset picker is hidden behind the lyric sequence editor');
+// Presets were removed (never used); no modal, buttons or saved data remain.
+assert(!html.includes('presetModal') && !html.includes('preset-ui') && !html.includes('openPresetsFromSettings'),
+  'removed preset manager is still in the page');
+assert(!html.includes('data-ux-tab="presets"'), 'removed preset tab is still in the tag tools');
 assert(html.includes('accept=".txt,text/plain"'), 'lyric TXT picker is missing');
 assert(/\.lyric-sequence-modal\s*\{[\s\S]*?position: fixed;[\s\S]*?overflow: hidden;/.test(lyricCss),
   'lyric sequence editor is not a contained full-screen view');
@@ -780,34 +770,15 @@ assert(html.includes('실제 캐릭터별 랜덤 설정에는 영향을 주지 �
   'preview-only category guidance is missing');
 const characterPanelHtml = evaluate(runtime, 'renderPanel(2)');
 const mainPanelHtml = evaluate(runtime, 'renderPanel(1)');
-assert(mainPanelHtml.includes('id="saveMainPreset"'),
-  'main prompt current-value preset save button is missing');
-assert(mainPanelHtml.includes('>프리셋 저장</button>'),
-  'main prompt preset save label is incorrect');
-assert(mainPanelHtml.includes('id="loadMainPreset"') &&
-  mainPanelHtml.includes('>프리셋 불러오기</button>'),
-  'main prompt preset load button is missing');
-assert(!mainPanelHtml.includes('id="openCustomPreset"'),
-  'obsolete main custom-preset shortcut remains');
-const mainPresetRuntime = createContext(JSON.stringify({
-  presets: {
-    characters: [],
-    styles: [{
-      id: 'main_style', name: '메인 테스트 스타일', mainPositive: 'ink style', mainNegative: '',
-      model: 'NovelAI V5 Full', sampler: 'k_euler_ancestral', width: 832, height: 1216,
-      steps: 28, scale: 5
-    }],
-    custom: [{ id: 'custom_only', name: '사용자 전용', target: 'mainPositive', prompt: 'custom' }]
-  }
+assert(!/Preset/.test(mainPanelHtml) && !/Preset/.test(characterPanelHtml) && !/Preset/.test(evaluate(runtime, 'renderPanel(3)')),
+  'removed preset buttons are still rendered in panels 1-3');
+assert.strictEqual(evaluate(runtime, 'typeof window.NAIPresets'), 'undefined', 'preset module still loaded');
+const leftoverPresetDraft = createContext(JSON.stringify({
+  mainPositive: 'kept', presets: { characters: [{ id: 'old', name: 'old', positive: 'x', negative: '' }], styles: [], custom: [] }
 }));
-evaluate(mainPresetRuntime, 'openPanel(1)');
-mainPresetRuntime.document.querySelector('#loadMainPreset').click();
-assert(mainPresetRuntime.document.querySelector('#presetBody').innerHTML.includes('메인 테스트 스타일'),
-  'main preset load button did not open the style preset list');
-assert(!mainPresetRuntime.document.querySelector('#presetBody').innerHTML.includes('사용자 전용'),
-  'main preset load button opened custom presets instead of style presets');
-assert(characterPanelHtml.includes('id="saveCharacterPreset"'),
-  'character current-value preset save button is missing');
+assert.strictEqual(evaluate(leftoverPresetDraft, 'state.mainPositive'), 'kept', 'draft with old presets did not load');
+evaluate(leftoverPresetDraft, 'NAIDraft.mark(); NAIDraft.flush()');
+assert(!('presets' in JSON.parse(leftoverPresetDraft.savedDraft)), 'old preset data was saved back into the draft');
 assert(characterPanelHtml.includes('고정 프롬프트'), 'fixed character prompt field is missing');
 assert(characterPanelHtml.includes('랜덤 프롬프트'), 'random character prompt field is missing');
 assert(characterPanelHtml.indexOf('id="openCharacterRandomSettings"') <
@@ -835,14 +806,6 @@ assert(randomCategoryHtml.includes('data-character-sequential-category="characte
 assert.strictEqual((randomCategoryHtml.match(/>순차<\/span>/g) || []).length, 7,
   'not every random category received a sequential checkbox');
 runtime.document.querySelector('#closeCharacterRandomModal').click();
-evaluate(runtime, 'state.mainPositive="current style prompt"; state.mainNegative="current style negative"; NAIPresets.createFromCurrent("styles")');
-assert(runtime.document.querySelector('#presetBody').innerHTML.includes('current style prompt'),
-  'main prompt was not prefilled when saving the current style preset');
-runtime.document.querySelector('#closePresetModal').click();
-evaluate(runtime, 'state.currentCharacterIndex=0; state.characters[0].fixedPrompt="current character traits"; state.characters[0].negative="current character negative"; NAICharacters.syncPositive(state.characters[0]); NAIPresets.createFromCurrent("characters")');
-assert(runtime.document.querySelector('#presetBody').innerHTML.includes('current character traits'),
-  'character prompt was not prefilled when saving the current character preset');
-runtime.document.querySelector('#closePresetModal').click();
 assert(html.includes('한 캐릭터에서만 사용하는 것을 권장합니다.'),
   'multi-character scene-category warning is missing');
 assert(html.includes('id="openAutoFullList"'), 'full list popup action is missing');
@@ -1057,11 +1020,6 @@ assert.strictEqual(evaluate(reviewRuntime, 'state.lyricSequence.currentIndex'), 
   'lyric review did not open the selected line');
 const presetLyricRuntime = createContext(JSON.stringify({
   mainPositive: 'cinematic ink style',
-  presets: {
-    characters: [{ id: 'hero', name: '주인공', positive: 'black hair, red eyes', negative: 'blonde hair' }],
-    styles: [],
-    custom: []
-  },
   lyricSequence: {
     version: 3,
     sourceName: 'preset_song.txt',
@@ -1081,19 +1039,16 @@ const presetLyricRequest = JSON.parse(evaluate(presetLyricRuntime,
   'JSON.stringify(NAILyricSequence.buildRequest(0))'));
 assert.strictEqual(presetLyricRequest.prompt, 'cinematic ink style',
   'lyric preset request did not retain the shared main prompt');
+// A line once linked to a (now removed) preset keeps that preset's text in its own prompt.
 assert.strictEqual(presetLyricRequest.characters[0].positive,
-  'black hair, red eyes, running through the rain',
-  'live character preset was not combined with the lyric-line action');
-assert.strictEqual(presetLyricRequest.characters[0].negative,
-  'blonde hair, umbrella',
-  'character preset negative was not combined with the lyric-line negative');
-evaluate(presetLyricRuntime,
-  'state.presets.characters[0].positive="silver hair, blue eyes"; NAILyricSequence.onPresetChange("characters","hero")');
-const updatedPresetRequest = JSON.parse(evaluate(presetLyricRuntime,
-  'JSON.stringify(NAILyricSequence.buildRequest(0))'));
-assert.strictEqual(updatedPresetRequest.characters[0].positive,
-  'silver hair, blue eyes, running through the rain',
-  'edited character preset was not reflected in the next lyric generation');
+  'old snapshot, running through the rain',
+  'linked preset text was lost from the lyric-line prompt');
+assert.strictEqual(presetLyricRequest.characters[0].negative, 'umbrella',
+  'lyric-line negative changed without a linked preset negative');
+assert.strictEqual(evaluate(presetLyricRuntime, 'state.lyricSequence.lines[0].characters[0].positive'),
+  'old snapshot, running through the rain', 'linked preset text was not folded into the editable line prompt');
+assert(!('presetId' in JSON.parse(evaluate(presetLyricRuntime, 'JSON.stringify(state.lyricSequence.lines[0].characters[0])'))),
+  'removed preset link fields remain on lyric characters');
 const livePromptRuntime = createContext();
 livePromptRuntime.bridge.isBackgroundExecutionAllowed = () => true;
 evaluate(livePromptRuntime, `
@@ -1314,7 +1269,7 @@ assert.deepStrictEqual(JSON.parse(evaluate(reopened,
 evaluate(reopened, 'window.NAIAutoUI.clearCopyrightFilter()');
 assert.strictEqual(evaluate(reopened, 'window.NAIAutoUI.characterPool().length'), 454);
 
-['#presetModal', '#lyricSequenceModal', '#lyricReviewModal', '#promptSetModal', '#promptSetReviewModal', '#promptSetPromptModal', '#promptSetSourcePreviewModal', '#characterRandomModal', '#autoGroupActionModal', '#autoEditModal', '#autoFullListModal', '#autoPreviewModal', '#autoDataModal', '#copyrightModal', '#backgroundSetupModal', '#positionModal', '#historyReuseModal', '#historyPromptModal', '#importModal', '#settingsModal', '#archiveModal', '#archivePreviewModal'].forEach(selector => {
+['#lyricSequenceModal', '#lyricReviewModal', '#promptSetModal', '#promptSetReviewModal', '#promptSetPromptModal', '#promptSetSourcePreviewModal', '#characterRandomModal', '#autoGroupActionModal', '#autoEditModal', '#autoFullListModal', '#autoPreviewModal', '#autoDataModal', '#copyrightModal', '#backgroundSetupModal', '#positionModal', '#historyReuseModal', '#historyPromptModal', '#importModal', '#settingsModal', '#archiveModal', '#archivePreviewModal'].forEach(selector => {
   runtime.document.querySelector(selector).classList.add('hidden');
 });
 assert.strictEqual(evaluate(runtime, 'window.NAIApp.handleSystemBack()'), false);

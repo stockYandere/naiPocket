@@ -340,9 +340,6 @@
       frequentWords: state.frequentWords || {version:1, main:[], characters:[]},
       autoSettings: state.autoSettings && typeof state.autoSettings === 'object' ? state.autoSettings : null,
       autoLibrary: state.autoLibrary && typeof state.autoLibrary === 'object' ? state.autoLibrary : null,
-      presets: state.presets && typeof state.presets === 'object' ? state.presets : {
-        characters: [], styles: [], custom: []
-      },
       lyricSequence: state.lyricSequence && typeof state.lyricSequence === 'object'
         ? state.lyricSequence : null,
       promptSet: state.promptSet && typeof state.promptSet === 'object'
@@ -401,7 +398,6 @@
       if (draft.seedPreferences) NAISeed.restore(draft.seedPreferences);
       if (draft.autoSettings && typeof draft.autoSettings === 'object') state.autoSettings = draft.autoSettings;
       if (draft.autoLibrary && typeof draft.autoLibrary === 'object') state.autoLibrary = draft.autoLibrary;
-      if (draft.presets && typeof draft.presets === 'object') state.presets = draft.presets;
       if (draft.lyricSequence && typeof draft.lyricSequence === 'object') {
         state.lyricSequence = draft.lyricSequence;
       }
