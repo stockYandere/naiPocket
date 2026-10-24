@@ -1,0 +1,347 @@
+/*
+ * Tag autocomplete: a row of suggestions right above the keyboard for every
+ * prompt textarea. Tapping one replaces the tag being typed and adds ", ".
+ *
+ * Sources, in order: tags learned when 생성 is pressed (state.tagMemory,
+ * saved with the random preferences), then the bundled Danbooru list
+ * (tag-data.js, loaded on first focus). Characters always carry their work:
+ * "hatsune miku (vocaloid)". Long press hides a suggestion for good.
+ * The row stays up while a prompt field is focused and takes its own space
+ * (--tag-suggest-space), so it never covers buttons or jumps while typing.
+ */
+(function () {
+  'use strict';
+  var MAX_SUGGESTIONS = 20, MAX_LEARNED = 3000, MAX_HIDDEN = 2000, MIN_QUERY = 2, LONG_PRESS_MS = 550;
+  var SEPARATOR = /[,\n{}\[\]|]/;
+  var bundled = null, bundledLoading = false;
+  var activeInput = null, current = null, pressTimer = null, longPressed = false;
+  var lastState = null; // input, value and caret of the last lookup; one keystroke fires several events
+
+  function q(selector) { return document.querySelector(selector); }
+  function key(text) {
+    return String(text || '').normalize('NFC').toLowerCase().replace(/\\([()])/g, '$1')
+      .replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // ---- learned tags -------------------------------------------------------
+
+  function memory() {
+    var value = state.tagMemory && typeof state.tagMemory === 'object' ? state.tagMemory : {};
+    if (!Array.isArray(value.tags)) value.tags = [];
+    if (!Array.isArray(value.hidden)) value.hidden = [];
+    value.version = 1;
+    state.tagMemory = value;
+    return value;
+  }
+  function hiddenSet() {
+    var set = Object.create(null);
+    memory().hidden.forEach(function (k) { set[k] = true; });
+    return set;
+  }
+
+  /** Splits a prompt into plain tags: weights, braces and artist tags are dropped. */
+  function promptTags(text) {
+    return String(text || '').split(/::|[,\n{}\[\]|]/).map(function (part) {
+      return part.replace(/^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*$/, '').replace(/\s+/g, ' ').trim();
+    }).filter(function (tag) {
+      return tag.length >= 2 && tag.length <= 80 && !/^artist\s*:/i.test(tag) &&
+        (tag.match(/ /g) || []).length <= 5 && !/^[\d.\s:+-]+$/.test(tag);
+    });
+  }
+
+  /** Called once per 생성 press with the prompts that were sent. */
+  function learn(texts) {
+    var store = memory(), hidden = hiddenSet(), byKey = Object.create(null), now = Date.now(), seen = Object.create(null);
+    store.tags.forEach(function (entry) { byKey[key(entry[0])] = entry; });
+    (Array.isArray(texts) ? texts : [texts]).forEach(function (text) {
+      promptTags(text).forEach(function (tag) {
+        var k = key(tag);
+        if (!k || hidden[k] || seen[k]) return;
+        seen[k] = true;
+        var entry = byKey[k];
+        if (entry) { entry[0] = tag; entry[1] += 1; entry[2] = now; }
+        else { entry = [tag, 1, now]; byKey[k] = entry; store.tags.push(entry); }
+      });
+    });
+    if (store.tags.length > MAX_LEARNED) {
+      store.tags.sort(function (a, b) { return b[1] - a[1] || b[2] - a[2]; });
+      store.tags.length = MAX_LEARNED;
+    }
+    if (window.NAIRandomPreferences) NAIRandomPreferences.flush();
+    return Object.keys(seen).length;
+  }
+
+  function hide(text) {
+    var store = memory(), k = key(text);
+    if (!k) return;
+    store.tags = store.tags.filter(function (entry) { return key(entry[0]) !== k; });
+    if (store.hidden.indexOf(k) < 0) store.hidden.push(k);
+    if (store.hidden.length > MAX_HIDDEN) store.hidden = store.hidden.slice(-MAX_HIDDEN);
+    if (window.NAIRandomPreferences) NAIRandomPreferences.flush();
+  }
+
+  // ---- bundled Danbooru list ----------------------------------------------
+
+  /** tag-data.js lines, most used first: <kind><tag>[\t<work>]; kind g/c/h/m. */
+  function parseBundled(raw) {
+    var list = [];
+    String(raw || '').split('\n').forEach(function (line, rank) {
+      if (line.length < 2) return;
+      var kind = line.charAt(0), parts = line.slice(1).split('\t'), name = parts[0].replace(/_/g, ' ');
+      var work = (parts[1] || '').replace(/_/g, ' ');
+      var text = kind === 'h' && work && !/\([^()]+\)$/.test(name) ? name + ' (' + work + ')' : name;
+      list.push({ text: text, key: key(text), kind: kind, rank: rank });
+    });
+    return list;
+  }
+  function loadBundled() {
+    if (bundled || bundledLoading) return;
+    if (typeof window.NAITagData === 'string') { bundled = parseBundled(window.NAITagData); return; }
+    bundledLoading = true;
+    var script = document.createElement('script');
+    script.src = 'tag-data.js';
+    script.onload = function () {
+      bundledLoading = false;
+      bundled = parseBundled(window.NAITagData);
+      window.NAITagData = null;
+      lastState = null;
+      if (activeInput) update(activeInput);
+    };
+    script.onerror = function () { bundledLoading = false; bundled = []; };
+    document.head.appendChild(script);
+  }
+
+  // ---- matching -------------------------------------------------------------
+
+  function score(candidateKey, query) {
+    if (candidateKey.indexOf(query) === 0) return 0;
+    if (candidateKey.indexOf(' ' + query) >= 0 || candidateKey.indexOf('(' + query) >= 0) return 1;
+    return candidateKey.indexOf(query) >= 0 ? 2 : -1;
+  }
+
+  /** Learned tags first, then bundled ones; tags already in the field are skipped. */
+  function suggest(query, present) {
+    query = key(query);
+    if (query.length < MIN_QUERY) return [];
+    var hidden = hiddenSet(), seen = Object.create(null), learned = [], others = [];
+    Object.keys(present || {}).forEach(function (k) { seen[k] = true; });
+    memory().tags.forEach(function (entry) {
+      var k = key(entry[0]), s = score(k, query);
+      if (s < 0 || hidden[k] || seen[k]) return;
+      seen[k] = true;
+      learned.push({ text: entry[0], key: k, learned: true, score: s, count: entry[1], at: entry[2] });
+    });
+    learned.sort(function (a, b) { return a.score - b.score || b.count - a.count || b.at - a.at; });
+    (bundled || []).some(function (entry) {
+      if (seen[entry.key] || hidden[entry.key]) return false;
+      var s = score(entry.key, query);
+      if (s < 0) return false;
+      seen[entry.key] = true;
+      others.push({ text: entry.text, key: entry.key, kind: entry.kind, score: s, rank: entry.rank });
+      return others.length >= MAX_SUGGESTIONS * 6;
+    });
+    others.sort(function (a, b) { return a.score - b.score || a.rank - b.rank; });
+    return learned.concat(others).slice(0, MAX_SUGGESTIONS);
+  }
+
+  /** The tag around the caret: between separators (comma, newline, braces, "::"). */
+  function tokenAt(value, caret) {
+    var start = caret, end = caret;
+    while (start > 0 && !SEPARATOR.test(value.charAt(start - 1))) start -= 1;
+    var head = value.slice(start, caret), weight = head.lastIndexOf('::');
+    if (weight >= 0) start += weight + 2;
+    while (start < caret && /\s/.test(value.charAt(start))) start += 1;
+    while (end < value.length && !SEPARATOR.test(value.charAt(end)) && value.slice(end, end + 2) !== '::') end += 1;
+    while (end > caret && /\s/.test(value.charAt(end - 1))) end -= 1;
+    return { start: start, end: end, query: value.slice(start, caret) };
+  }
+
+  function insert(input, token, text) {
+    var value = input.value, after = value.slice(token.end);
+    var joined = /^\s*(?:,|::|[}\]])/.test(after) ? text : text + ', ';
+    var caret = token.start + joined.length;
+    if (joined === text) {
+      var comma = after.match(/^\s*,\s?/);
+      if (comma) caret += comma[0].length;
+    }
+    input.value = value.slice(0, token.start) + joined + after;
+    if (input.setSelectionRange) input.setSelectionRange(caret, caret);
+    // The field's own input handler stores the text, as if it had been typed.
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // ---- suggestion row -------------------------------------------------------
+
+  function bar() {
+    var element = q('#tagSuggest');
+    if (element) return element;
+    element = document.createElement('div');
+    element.id = 'tagSuggest';
+    element.className = 'tag-suggest hidden';
+    element.setAttribute('role', 'listbox');
+    element.setAttribute('aria-label', '태그 자동완성');
+    // Keeps the textarea focused (and the keyboard up) while a chip is tapped.
+    element.addEventListener('mousedown', function (event) { event.preventDefault(); });
+    element.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+    document.body.appendChild(element);
+    return element;
+  }
+  function position() {
+    var element = q('#tagSuggest');
+    if (!element || element.classList.contains('hidden')) return;
+    var viewport = window.visualViewport;
+    var bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    element.style.top = Math.max(0, bottom - element.offsetHeight) + 'px';
+  }
+  // Panels re-render with innerHTML; a removed textarea loses focus without a focusout.
+  var observer = window.MutationObserver ? new MutationObserver(function () { sync(); }) : null;
+  function show() {
+    var element = bar();
+    if (!element.classList.contains('hidden')) return;
+    element.classList.remove('hidden');
+    document.documentElement.style.setProperty('--tag-suggest-space', element.offsetHeight + 'px');
+    if (observer) observer.observe(document.body, { childList: true, subtree: true });
+    position();
+  }
+  function close() {
+    current = null;
+    lastState = null;
+    var element = q('#tagSuggest');
+    if (!element || element.classList.contains('hidden')) return;
+    element.classList.add('hidden');
+    document.documentElement.style.setProperty('--tag-suggest-space', '0px');
+    if (observer) observer.disconnect();
+  }
+  function sync() {
+    var focused = document.activeElement;
+    if (focused === activeInput && activeInput && activeInput.isConnected) return;
+    if (isPromptField(focused)) { activeInput = focused; update(focused); return; }
+    activeInput = null;
+    close();
+  }
+  function bindChip(button, item) {
+    button.onpointerdown = function () {
+      longPressed = false;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(function () {
+        longPressed = true;
+        if (confirm("'" + item.text + "'을(를) 자동완성에서 숨길까요?\n다시 생성해도 배우지 않습니다.")) {
+          hide(item.text);
+          toast('자동완성에서 숨겼습니다.');
+        }
+        lastState = null;
+        if (activeInput && activeInput.focus) activeInput.focus();
+        if (activeInput) update(activeInput);
+      }, LONG_PRESS_MS);
+    };
+    button.onpointerup = button.onpointercancel = button.onpointerleave = function () { clearTimeout(pressTimer); };
+    button.onclick = function () {
+      clearTimeout(pressTimer);
+      if (longPressed) { longPressed = false; return; }
+      if (!activeInput || !current) return;
+      insert(activeInput, current, item.text);
+      if (activeInput.focus) activeInput.focus();
+      update(activeInput);
+    };
+  }
+  function render(items) {
+    var element = bar();
+    element.innerHTML = '';
+    if (!items.length) {
+      var hint = document.createElement('span');
+      hint.className = 'tag-suggest-hint';
+      hint.textContent = '두 글자 이상 치면 태그 후보가 여기에 나와요 · 길게 누르면 숨김';
+      element.appendChild(hint);
+    }
+    items.forEach(function (item) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tag-suggest-chip' + (item.learned ? ' learned' : '') + (item.kind === 'h' ? ' character' : '');
+      button.textContent = item.text;
+      button.setAttribute('role', 'option');
+      bindChip(button, item);
+      element.appendChild(button);
+    });
+    element.scrollLeft = 0;
+    show();
+  }
+
+  // On phones the row follows the keyboard: Back can hide it while the field keeps focus.
+  // The keyboard either shrinks the WebView (IME insets) or only the visual viewport.
+  var touch = 'ontouchstart' in window, fullHeight = { width: window.innerWidth, height: window.innerHeight };
+  function keyboardOpen() {
+    if (window.innerWidth !== fullHeight.width || window.innerHeight > fullHeight.height) {
+      fullHeight = { width: window.innerWidth, height: window.innerHeight };
+    }
+    var viewport = window.visualViewport;
+    return !touch || window.innerHeight < fullHeight.height - 120 ||
+      !!viewport && viewport.height < window.innerHeight - 120;
+  }
+
+  function update(input) {
+    if (!input || input !== document.activeElement || typeof input.selectionEnd !== 'number' || !keyboardOpen()) { close(); return; }
+    var stateNow = { input: input, value: input.value, caret: input.selectionEnd, collapsed: input.selectionStart === input.selectionEnd };
+    if (lastState && lastState.input === input && lastState.value === stateNow.value && lastState.caret === stateNow.caret &&
+        lastState.collapsed === stateNow.collapsed && !bar().classList.contains('hidden')) return;
+    lastState = stateNow;
+    if (!stateNow.collapsed) { current = null; render([]); return; }
+    var token = tokenAt(input.value, input.selectionEnd);
+    if (/^artist\s*:/i.test(token.query)) { current = null; render([]); return; }
+    var present = Object.create(null);
+    promptTags(input.value.slice(0, token.start) + ',' + input.value.slice(token.end)).forEach(function (tag) { present[key(tag)] = true; });
+    var items = suggest(token.query, present);
+    current = items.length ? token : null;
+    render(items);
+  }
+
+  function isPromptField(element) {
+    return !!element && element.tagName === 'TEXTAREA' && !element.disabled && !element.readOnly;
+  }
+  document.addEventListener('focusin', function (event) {
+    if (!isPromptField(event.target)) return;
+    activeInput = event.target;
+    loadBundled();
+    update(activeInput);
+  });
+  document.addEventListener('focusout', function (event) {
+    if (event.target !== activeInput) return;
+    // A re-rendered panel may focus its new textarea right after; the delay also lets a tap
+    // on a button finish before the layout gets the row's space back.
+    setTimeout(sync, 200);
+  });
+  ['input', 'keyup', 'click'].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      if (event.target === activeInput) update(activeInput);
+    });
+  });
+  document.addEventListener('selectionchange', function () {
+    if (activeInput && document.activeElement === activeInput) update(activeInput);
+  });
+  window.addEventListener('resize', function () { if (activeInput) update(activeInput); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function () { if (activeInput) update(activeInput); position(); });
+    window.visualViewport.addEventListener('scroll', position);
+  }
+
+  // Learn from what the user wrote (not from random picks) when 생성 starts:
+  // capture sees the state before the button's handler, bubble sees it after.
+  var generatingBeforeClick = true;
+  function isGenerate(event) { return !!(event.target && event.target.closest && event.target.closest('#gen')); }
+  document.addEventListener('click', function (event) {
+    if (isGenerate(event)) generatingBeforeClick = !!state.generating;
+  }, true);
+  document.addEventListener('click', function (event) {
+    if (!isGenerate(event) || generatingBeforeClick || !state.generating) return;
+    generatingBeforeClick = true;
+    var texts = [state.mainPositive, state.mainNegative];
+    (state.characters || []).forEach(function (character) {
+      texts.push(character.fixedPrompt, character.negative);
+    });
+    learn(texts);
+  });
+
+  window.NAITagAutocomplete = {
+    learn: learn, hide: hide, suggest: suggest, tokenAt: tokenAt, promptTags: promptTags,
+    parseBundled: parseBundled, update: update, close: close
+  };
+}());

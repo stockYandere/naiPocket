@@ -35,6 +35,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
 <link rel="stylesheet" href="favorite-characters.css">
 <link rel="stylesheet" href="ux-tools.css">
 <link rel="stylesheet" href="panel-layout.css">
+<link rel="stylesheet" href="tag-autocomplete.css">
 </head>
 <body>
 <div class="app">
@@ -226,7 +227,7 @@ const state={
   account:null,loading:false,generating:false,activePanel:0,currentMainTab:'positive',currentCharTab:'positive',currentCharacterIndex:0,
   positionMode:'ai',positionsInitialized:false,positionEditorIndex:0,
   history:[],selectedHistoryId:null,historyOffset:0,historyVisible:true,historyFollowScroll:true,pendingImport:null,pendingImportFile:null,pendingImportUrl:'',pendingGenerationRequest:null,pendingHistoryCharacterPrompt:'',pendingHistoryRequest:null,pendingHistoryItemId:'',
-  autoSettings:null,autoLibrary:null,lyricSequence:null,promptSet:null
+  autoSettings:null,autoLibrary:null,lyricSequence:null,promptSet:null,tagMemory:null
 };
 let pendingLegacySaveId='';
 const HISTORY_PAGE=4,HISTORY_LIMIT=500;
@@ -456,5 +457,6 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="ux-tools.js"></script>
 <script src="shared-image-import.js"></script>
 <script src="backup-import.js"></script>
+<script src="tag-autocomplete.js"></script>
 </body>
 </html>

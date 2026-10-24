@@ -42,7 +42,8 @@
       builtinGroupAdded: settings.builtinGroupAdded || {},
       entryDisabled: settings.entryDisabled || {},
       characterFavorites: Array.isArray(settings.characterFavorites) ? settings.characterFavorites.slice(0,300) : [],
-      tagFavorites: Array.isArray(settings.tagFavorites) ? settings.tagFavorites.slice(0,300) : null
+      tagFavorites: Array.isArray(settings.tagFavorites) ? settings.tagFavorites.slice(0,300) : null,
+      tagMemory: state.tagMemory && typeof state.tagMemory === 'object' ? state.tagMemory : null
     };
   }
 
@@ -81,6 +82,7 @@
       if(Array.isArray(saved.cleanupRules))state.autoSettings.cleanupRules=saved.cleanupRules.slice(0,300);
       if(saved.uxPreferences&&typeof saved.uxPreferences==='object')state.autoSettings.uxPreferences=saved.uxPreferences;
       if (Array.isArray(saved.tagFavorites)) state.autoSettings.tagFavorites = saved.tagFavorites.slice(0,300);
+      if (saved.tagMemory && typeof saved.tagMemory === 'object') state.tagMemory = saved.tagMemory;
       ['builtinEnabled', 'builtin2Enabled', 'builtinRemoved', 'builtinEdits', 'builtinGroupNames', 'builtinGroupRemoved', 'builtinGroupAdded', 'entryDisabled'].forEach(function (key) {
         if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) {
           state.autoSettings[key] = saved[key];

@@ -1,0 +1,13 @@
+/* Suggestion row right above the keyboard while a prompt field is focused (adjustResize keeps the
+   viewport bottom there). The page and full-screen popups give up its height so nothing is covered. */
+:root { --tag-suggest-space:0px; }
+body { position:relative; height:calc(100% - var(--tag-suggest-space)); }
+.lyric-sequence-modal, .lyric-review-modal, .prompt-set-modal, .prompt-set-review-modal,
+.prompt-set-prompt-modal, .prompt-set-source-preview-modal { bottom:var(--tag-suggest-space); }
+.tag-suggest { position:fixed; left:0; right:0; top:0; z-index:700; height:44px; box-sizing:border-box; display:flex; gap:6px; align-items:center; padding:5px 8px; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; scrollbar-width:none; border-top:1px solid #3b4654; background:#0d131c; }
+.tag-suggest::-webkit-scrollbar { display:none; }
+.tag-suggest.hidden { display:none; }
+.tag-suggest-hint { flex:0 0 auto; color:#6f7b8a; font-size:11px; white-space:nowrap; }
+.tag-suggest-chip { flex:0 0 auto; max-width:78vw; height:34px; padding:0 11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:1px solid #3b4654; border-radius:8px; background:#171e28; color:#e8edf3; font-size:13px; font-weight:600; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.tag-suggest-chip.learned { border-color:#5b7da6; background:#1a2a3d; color:#f2f7ff; }
+.tag-suggest-chip.character { color:#ffe1b0; }

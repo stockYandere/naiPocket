@@ -561,9 +561,11 @@ public class MainActivity extends Activity {
             window.setDecorFitsSystemWindows(false);
         }
 
+        // Includes the keyboard: edge-to-edge windows no longer get adjustResize, so the
+        // WebView is shrunk here and its bottom (tag suggestions, footer) stays above the keyboard.
         static int[] read(WindowInsets windowInsets) {
             android.graphics.Insets safe = windowInsets.getInsets(
-                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
             return new int[]{safe.left, safe.top, safe.right, safe.bottom};
         }
     }

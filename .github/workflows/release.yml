@@ -137,6 +137,7 @@ jobs:
           node tests/browser-ux.js
           node tests/browser-random.js
           node tests/medium-import.js
+          node tests/tag-autocomplete.js
 
       - name: Publish to myapps
         if: steps.check.outputs.skip != 'true'
