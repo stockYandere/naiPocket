@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {createContext, evaluate} = require('./ui-smoke');
 const app = createContext();
-const rows = Array.from({length:64},(_,i)=>({order:i+1,prompt:'scene '+(i+1)}));
+const rows = Array.from({length:64},(_,i)=>({order:i+1,characters:Array.from({length:i%3+1},(_,j)=>'scene '+(i+1)+' C'+(j+1))}));
 const receive = list => app.context.NAIPromptSet.importStoryboard(JSON.stringify(list));
 evaluate(app,'state.mainPositive="common style";state.mainNegative="blur";state.width=832;state.height=1216;state.seedFixed=true;state.seedValue=123;state.characters[0].fixedPrompt="main character";');
 const before = evaluate(app,'JSON.stringify(NAIAutoUI.buildRequest())');
@@ -10,15 +10,22 @@ const get = (ctx,expr)=>JSON.parse(evaluate(ctx,'JSON.stringify('+expr+')'));
 const base=JSON.parse(before);
 for(const [index,row] of rows.entries()){
  const r=get(app,'NAIPromptSet.buildRequest('+index+')');
- assert.equal(r.prompt,'common style, '+row.prompt);
- for(const key of ['width','height','negativePrompt','seed','characters','positionMode','model','steps','sampler','scale'])assert.deepEqual(r[key],base[key],key);
+ assert.equal(r.prompt,'common style');
+ assert.deepEqual(r.characters.map(c=>c.positive),row.characters);
+ assert(r.characters.every(c=>c.negative===''));
+ for(const key of ['width','height','negativePrompt','seed','positionMode','model','steps','sampler','scale'])assert.deepEqual(r[key],base[key],key);
 }
 assert.equal(evaluate(app,'JSON.stringify(NAIAutoUI.buildRequest())'),before);
 assert.equal(evaluate(app,'NAIPromptSet.isRunning()'),false);
 const restored=createContext(app.savedDraft);
 assert.equal(get(restored,'state.promptSet.items').length,64);
-assert.equal(get(restored,'NAIPromptSet.buildRequest(63)').prompt,'common style, scene 64');
+assert.deepEqual(get(restored,'NAIPromptSet.buildRequest(63)').characters.map(c=>c.positive), ['scene 64 C1']);
 for(const bad of [[{order:1,prompt:''}],[{order:2,prompt:'a'}],[]])assert.equal(receive(bad),false);
+app.context.confirm=()=>true;
+assert.equal(receive([{order:1,prompt:'old sender C1'}]),true);
+assert.deepEqual(get(app,'NAIPromptSet.buildRequest(0)').characters.map(c=>c.positive),['old sender C1']);
+assert.equal(receive(rows),true);
+assert.equal(receive([{order:1,characters:['A','']}]),false);
 app.context.confirm=()=>false;assert.equal(receive(rows.slice(0,1)),false);
 evaluate(app,'state.generating=true');assert.equal(receive(rows),false);
 assert.equal(get(app,'state.promptSet.items').length,64);

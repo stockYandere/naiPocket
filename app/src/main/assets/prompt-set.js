@@ -762,25 +762,34 @@
     }
     var rows;
     try { rows = JSON.parse(raw); } catch (error) { rows = null; }
-    if (!Array.isArray(rows) || !rows.length || rows.length > MAX_ITEMS ||
-        rows.some(function (row, index) {
-          return !row || row.order !== index + 1 || typeof row.prompt !== 'string' ||
-            !row.prompt.trim() || row.prompt.length > MAX_PROMPT;
-        })) { toast('스토리보드 순번과 프롬프트를 확인하세요.'); return false; }
-
+    if (!Array.isArray(rows) || !rows.length || rows.length > MAX_ITEMS) {
+      toast('스토리보드 컷 수를 확인하세요.'); return false;
+    }
     var base = NAIAutoUI.buildRequest();
-    var items = rows.map(function (row, index) {
-      var positive = [String(base.prompt || '').trim(), row.prompt.trim()].filter(Boolean).join(', ');
-      if (positive.length > MAX_PROMPT) return null;
-      return normalizeItem({
+    var limit = String(state.model).indexOf('V4.5') >= 0 ? 6 : 32;
+    var items = [];
+    for (var index = 0; index < rows.length; index++) {
+      var row = rows[index];
+      // Old senders provide one prompt, which represents C1.
+      var slots = row && (row.characters === undefined ? [row.prompt] : row.characters);
+      if (!row || row.order !== index + 1 || !Array.isArray(slots) || !slots.length ||
+          slots.length > limit || slots.some(function (text) {
+            return typeof text !== 'string' || !text.trim() || text.length > MAX_PROMPT;
+          })) {
+        toast((index + 1) + '번 컷의 순번 또는 캐릭터 프롬프트를 확인하세요 (최대 ' + limit + '명).'); return false;
+      }
+      var characters = slots.map(function (text, slot) {
+        var position = base.characters[slot] || {};
+        return {positive: text.trim(), negative: '', x: position.x, y: position.y};
+      });
+      items.push(normalizeItem({
         sourceName: String(row.order).padStart(3, '0') + '.png', storyboard: true,
-        mainPositive: positive, mainNegative: base.negativePrompt, characters: base.characters,
+        mainPositive: base.prompt, mainNegative: base.negativePrompt, characters: characters,
         model: state.model, effort: state.effort, sampler: base.sampler, seed: base.seed,
         positionMode: base.positionMode, width: base.width, height: base.height, steps: base.steps,
         scale: base.scale, detectedSummary: 'MV Storyboard'
-      }, index);
-    });
-    if (items.some(function (item) { return !item; })) { toast('공통 태그를 포함한 프롬프트가 너무 깁니다.'); return false; }
+      }, index));
+    }
     if (promptSet().items.length && !confirm('현재 프롬프트 세트를 스토리보드 ' + rows.length + '컷으로 교체할까요?')) return false;
     ++importSerial;
     var previous = state.promptSet;
