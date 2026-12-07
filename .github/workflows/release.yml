@@ -138,6 +138,7 @@ jobs:
           node tests/browser-random.js
           node tests/medium-import.js
           node tests/tag-autocomplete.js
+          node tests/storyboard-receive.js
 
       - name: Publish to myapps
         if: steps.check.outputs.skip != 'true'

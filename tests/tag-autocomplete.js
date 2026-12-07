@@ -27,7 +27,8 @@ async function typeInto(page,selector,text){await page.locator(selector).click()
 
   await page.evaluate(()=>{state.mainPositive='';openPanel(1);});
   await typeInto(page,'#mainPrompt','hatsune mi');
-  await page.waitForFunction(()=>!document.querySelector('#tagSuggest').classList.contains('hidden'));
+  // The bar appears on focus, before the bundled dictionary finishes loading.
+  await page.locator('#tagSuggest .tag-suggest-chip').first().waitFor({state:'visible'});
   assert.strictEqual((await chips(page))[0],'hatsune miku (vocaloid)','characters carry their work');
   const bar=await page.locator('#tagSuggest').boundingBox();
   assert(Math.abs(bar.y+bar.height-640)<=1&&bar.x===0&&bar.width===360,'row sits at the viewport bottom: '+JSON.stringify(bar));
