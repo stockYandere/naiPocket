@@ -98,6 +98,7 @@
       steps: Math.max(1, Math.min(50, Number(value.steps) || Number(state.steps) || 23)),
       scale: Math.max(0, Math.min(10, Number.isFinite(Number(value.scale)) ? Number(value.scale) : (Number(state.scale) || 7))),
       seed: NAISeed.parse(value.seed),
+      storyboard: value.storyboard === true,
       positionMode:value.positionMode==='custom'?'custom':'ai',
       detectedSummary: String(value.detectedSummary || '값 없음').slice(0, 240),
       sourcePreview: sourcePreview.length <= MAX_PREVIEW_LENGTH &&
@@ -754,6 +755,42 @@
     toast(files.length + '개 프롬프트 세트 생성' + (failures ? ' · 분석 실패 ' + failures + '개' : ''));
   }
 
+  function importStoryboard(raw) {
+    if (run.active || state.generating || (window.NAIAutoUI && NAIAutoUI.isRunning()) ||
+        (window.NAILyricSequence && NAILyricSequence.isRunning())) {
+      toast('진행 중인 생성을 마친 뒤 다시 보내 주세요.'); return false;
+    }
+    var rows;
+    try { rows = JSON.parse(raw); } catch (error) { rows = null; }
+    if (!Array.isArray(rows) || !rows.length || rows.length > MAX_ITEMS ||
+        rows.some(function (row, index) {
+          return !row || row.order !== index + 1 || typeof row.prompt !== 'string' ||
+            !row.prompt.trim() || row.prompt.length > MAX_PROMPT;
+        })) { toast('스토리보드 순번과 프롬프트를 확인하세요.'); return false; }
+
+    var base = NAIAutoUI.buildRequest();
+    var items = rows.map(function (row, index) {
+      var positive = [String(base.prompt || '').trim(), row.prompt.trim()].filter(Boolean).join(', ');
+      if (positive.length > MAX_PROMPT) return null;
+      return normalizeItem({
+        sourceName: String(row.order).padStart(3, '0') + '.png', storyboard: true,
+        mainPositive: positive, mainNegative: base.negativePrompt, characters: base.characters,
+        model: state.model, effort: state.effort, sampler: base.sampler, seed: base.seed,
+        positionMode: base.positionMode, width: base.width, height: base.height, steps: base.steps,
+        scale: base.scale, detectedSummary: 'MV Storyboard'
+      }, index);
+    });
+    if (items.some(function (item) { return !item; })) { toast('공통 태그를 포함한 프롬프트가 너무 깁니다.'); return false; }
+    if (promptSet().items.length && !confirm('현재 프롬프트 세트를 스토리보드 ' + rows.length + '컷으로 교체할까요?')) return false;
+    ++importSerial;
+    var previous = state.promptSet;
+    state.promptSet = {version: 2, title: 'MV Storyboard', currentIndex: 0, items: items, updatedAt: new Date().toISOString()};
+    NAIDraft.mark();
+    if (!NAIDraft.flush()) { state.promptSet = previous; NAIDraft.mark(); toast('스토리보드 저장 실패'); return false; }
+    if (window.NAIUX && NAIUX.scopeValue() === 'selected') NAIUX.setScope('current');
+    closeImport(); open(); toast(rows.length + '컷을 대기열에 담았습니다.'); return true;
+  }
+
   function itemSignature(item) {
     return JSON.stringify({
       p: item.mainPositive, n: item.mainNegative,
@@ -767,7 +804,7 @@
     var item = promptSet().items[index];
     if (!item) return null;
     var count = item.characters.length;
-    return {
+    var request = {
       prompt: String(item.mainPositive || '').trim(),
       negativePrompt: String(item.mainNegative || '').trim(),
       characters: item.characters.map(function (character, characterIndex) {
@@ -782,6 +819,11 @@
       model: itemWireId(item), sampler: item.sampler,
       width: item.width, height: item.height, steps: item.steps, scale: item.scale
     };
+    if (item.storyboard) {
+      request.positionMode = item.positionMode;
+      if (item.seed !== null) request.seed = item.seed;
+    }
+    return request;
   }
 
   function start(indices) {
@@ -1128,6 +1170,7 @@
     inlineTarget:inlineTarget,
     undoInline:undoInline,
     importFiles: importFiles,
+    importStoryboard: importStoryboard,
     normalize: normalizeSet,
     buildRequest: buildRequest,
     startAll: function () { start(promptSet().items.map(function (_, index) { return index; })); },

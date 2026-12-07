@@ -62,6 +62,8 @@ public class MainActivity extends Activity {
     private BroadcastReceiver autoGenerationReceiver;
     private boolean exitRequested;
     private boolean importPageReady;
+    private String pendingStoryboard;
+    private int storyboardTicket;
     private String pendingSharedImage;
     private boolean pendingSharedSet;
     private SecureTokenStore tokenStore;
@@ -117,6 +119,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 if ("file:///android_asset/v01139.html".equals(url)) {
                     importPageReady = true;
+                    deliverStoryboard();
                     deliverSharedImage();
                 }
             }
@@ -304,9 +307,49 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    private void deliverStoryboard() {
+        if (!importPageReady || webView == null || pendingStoryboard == null) return;
+        String quoted = org.json.JSONObject.quote(pendingStoryboard);
+        pendingStoryboard = null;
+        webView.evaluateJavascript("window.NAIPromptSet.importStoryboard(" + quoted + ")", null);
+    }
+
+    private void readStoryboard(Intent intent) {
+        Uri uri = intent.getData();
+        intent.setAction(null);
+        if (uri == null || !"content".equals(uri.getScheme()) ||
+                !"com.stockyandere.mvstoryboard.transfer".equals(uri.getAuthority())) return;
+        final int ticket = ++storyboardTicket;
+        pendingStoryboard = null;
+        new Thread(() -> {
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri);
+                 java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+                if (in == null) throw new java.io.IOException();
+                byte[] block = new byte[8192];
+                int n;
+                while ((n = in.read(block)) != -1) {
+                    if (bytes.size() + n > 12 * 1024 * 1024) throw new java.io.IOException();
+                    bytes.write(block, 0, n);
+                }
+                String json = bytes.toString("UTF-8");
+                runOnUiThread(() -> {
+                    if (isDestroyed() || ticket != storyboardTicket) return;
+                    pendingStoryboard = json;
+                    deliverStoryboard();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "스토리보드 전송 파일을 읽을 수 없습니다.", Toast.LENGTH_LONG).show());
+            }
+        }, "StoryboardImport").start();
+    }
+
     @SuppressWarnings("deprecation")
     private void receiveSharedImage(Intent intent) {
         if (intent == null) return;
+        if ("com.stockyandere.mvstoryboard.IMPORT_PROMPTS".equals(intent.getAction())) {
+            readStoryboard(intent);
+            return;
+        }
         final boolean multiple = Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction());
         if (!multiple && !Intent.ACTION_SEND.equals(intent.getAction())) return;
         final java.util.ArrayList<Uri> sources = new java.util.ArrayList<>();
