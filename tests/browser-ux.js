@@ -108,6 +108,18 @@ const oneImage=Buffer.concat([imageBase.subarray(0,imageBase.length-12),chunk('t
    const last=await page.evaluate(()=>JSON.parse(window._savedDraft));assert.strictEqual(last.mainPositive,'set main two');assert.strictEqual(last.characters[0].fixedPrompt,'character two, blue coat');
    await page.locator('#closePromptSet').click();await page.evaluate(()=>openPanel(1));assert.strictEqual(await page.locator('#mainPrompt').inputValue(),'set main two');await page.evaluate(()=>openPanel(2));assert.strictEqual(await page.locator('#charFixedPrompt').inputValue(),'character two, blue coat');
    await page.evaluate(()=>{state.characters=[];openPanel(2);});assert(await page.locator('#cleanupCurrentPrompts').isVisible());await page.locator('#cleanupCurrentPrompts').click();await page.locator('#cleanupFavoriteRows button[title="vila_(reverse:1999)"]').click();assert.strictEqual(await page.evaluate(()=>state.characters.length),1);assert.strictEqual(await page.evaluate(()=>state.characters[0].fixedPrompt),'vila_(reverse:1999)');assert.strictEqual(await page.evaluate(()=>state.mainPositive),'set main two');await page.locator('#closeCleanup').click();assert.strictEqual(await page.locator('#charFixedPrompt').inputValue(),'vila_(reverse:1999)');
+   await page.evaluate(()=>NAIPromptSet.open());
+   const deleteButton=page.locator('#clearPromptSet');assert(await deleteButton.isVisible());
+   assert(await deleteButton.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'delete label must fit');
+   const retained=await page.evaluate(()=>({main:state.mainPositive,characters:JSON.stringify(state.characters),history:JSON.stringify(state.history)}));
+   page.removeAllListeners('dialog');page.once('dialog',async d=>{assert(d.message().includes('2개'));await d.dismiss();});
+   await deleteButton.click();assert.strictEqual(await page.evaluate(()=>state.promptSet.items.length),2);
+   page.once('dialog',d=>d.accept());await deleteButton.click();
+   assert.strictEqual(await page.evaluate(()=>state.promptSet.items.length),0);
+   assert.strictEqual(await page.locator('#promptSetModal').isVisible(),false);
+   assert(await page.locator('#openPromptSet').isDisabled());
+   assert.strictEqual(await page.evaluate(()=>JSON.parse(window._savedDraft).promptSet.items.length),0);
+   assert.deepStrictEqual(await page.evaluate(()=>({main:state.mainPositive,characters:JSON.stringify(state.characters),history:JSON.stringify(state.history)})),retained);
    assert.deepStrictEqual(errors,[]);await context.close();
   }
   console.log('Browser UX passed at 360×740, 360×500 and 412×915: full-width wrapped random group names, list-only scrolling with 30 extra groups, generation/account status confined to app-name area with visible balance and settings, timed title restore, removed import and main/character favorite rows, styled bounded favorites inside cleanup, main/current character additions without deleting, removed result buttons, immediate image menu and bottom popup action, contained layouts, imports, set result preview and last-success prompt synchronization.');

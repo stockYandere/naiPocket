@@ -1,6 +1,6 @@
 /* Keep the existing typography, palette and controls. Overflow stays inside each panel. */
 .prompt-set-project,.prompt-set-project:has(.set-tag-favorites){grid-template-rows:auto auto minmax(0,1fr) auto auto;overflow:hidden;}
-.prompt-set-project-bar{display:grid;grid-template-columns:1fr 1.25fr 1fr;}
+.prompt-set-project-bar{display:grid;grid-template-columns:1fr 1.25fr 1fr 1fr;}
 .prompt-set-project-bar #cleanupPromptSet{height:32px;}
 .prompt-set-head-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto;}
 #previewPromptSetResult:disabled{opacity:.35;}

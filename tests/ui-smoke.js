@@ -981,11 +981,24 @@ assert.strictEqual(evaluate(reopenedPromptSet, 'state.promptSet.items[0].mainPos
   'prompt-set edits were not restored after reopening');
 assert.strictEqual(evaluate(reopenedPromptSet, 'state.promptSet.items[0].status'), 'done',
   'prompt-set progress was not restored after reopening');
-evaluate(reopenedPromptSet, 'NAIPromptSet.deleteSet()');
+evaluate(reopenedPromptSet, 'NAIPromptSet.open()');
+const preservedHistory = evaluate(reopenedPromptSet, 'JSON.stringify(state.history)');
+reopenedPromptSet.context.confirm = () => false;
+reopenedPromptSet.document.querySelector('#clearPromptSet').click();
+assert(evaluate(reopenedPromptSet, 'state.promptSet.items.length') > 0,
+  'cancelling whole-set deletion removed the set');
+reopenedPromptSet.context.confirm = () => true;
+reopenedPromptSet.document.querySelector('#clearPromptSet').click();
 assert.strictEqual(evaluate(reopenedPromptSet, 'state.promptSet.items.length'), 0,
   'prompt-set delete did not clear the saved set');
 assert.strictEqual(reopenedPromptSet.document.querySelector('#openPromptSet').disabled, true,
   'prompt-set entry remained enabled after deleting the set');
+assert.strictEqual(JSON.parse(reopenedPromptSet.savedDraft).promptSet.items.length, 0,
+  'deleted set remained in the saved draft');
+assert.strictEqual(evaluate(reopenedPromptSet, 'JSON.stringify(state.history)'), preservedHistory,
+  'whole-set deletion changed image history');
+assert.strictEqual(reopenedPromptSet.cachedDeleteCount, 0,
+  'whole-set deletion removed a generated image');
 evaluate(lyricRuntime, 'state.lyricSequence.lines[0].characters[0].positive="changed after generation"');
 lyricRuntime.document.querySelector('#imagePaneImport').click();
 lyricRuntime.document.querySelector('#reuseHistoryPrompt').click();

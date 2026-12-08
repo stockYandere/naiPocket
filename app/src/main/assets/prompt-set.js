@@ -212,7 +212,9 @@
       '<div class="prompt-set-project-bar">' +
       '<button id="collectPromptSetCharacters" class="prompt-set-compact prompt-set-collect">그룹에 추가</button>' +
       '<button id="cleanupPromptSet" class="prompt-set-compact">프롬프트 정리</button>' +
-      '<button id="replacePromptSet" class="prompt-set-compact">새 이미지</button></div>' +
+      '<button id="replacePromptSet" class="prompt-set-compact">새 이미지</button>' +
+      '<button id="clearPromptSet" class="prompt-set-compact prompt-set-delete"' +
+      (run.active ? ' disabled' : '') + '>전체 삭제</button></div>' +
       '<div class="prompt-set-page-bar">' + pageBar(set) + '</div>' +
       '<div class="prompt-set-editor-grid">' + inlineCard(item,'main') + inlineCard(item,'character') + '</div>' +
       '<div id="setCharacterFavorites" class="character-favorite-picker set-tag-favorites"></div>' +
@@ -235,6 +237,7 @@
     });
     q('#cleanupPromptSet').onclick = function () { if (window.NAIPromptCleanup) NAIPromptCleanup.open('set'); };
     q('#collectPromptSetCharacters').onclick = openCharacterCollector;
+    q('#clearPromptSet').onclick = deleteSet;
     q('#replacePromptSet').onclick = function () {
       if (run.active) { toast('연속 생성을 중단한 뒤 새 이미지를 선택해 주세요.'); return; }
       q('#imageFileInput').click();
@@ -541,6 +544,11 @@
       return;
     }
     if (!confirm('현재 프롬프트 세트 ' + set.items.length + '개를 삭제할까요?\n생성 결과와 갤러리 파일은 삭제되지 않습니다.')) return;
+    pendingStart = null;
+    awaitingNotification = false;
+    inlineUndo = null;
+    inlineCharacter = 0;
+    reviewPage = 0;
     closeSourcePreview();
     closeReview();
     closePromptEditor();
