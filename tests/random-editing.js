@@ -84,6 +84,27 @@ async function run() {
   assert(evaluate(userRestart,`NAIAutoUI.removeLibraryEntry("outfits",${JSON.stringify(added.id)})`));
   assert(!pool(createContext(userRestart.savedDraft,[],userRestart.savedPreferences),'outfits').some(e=>e.prompt==='second dress'));
 
+  // Direct additions to both bundled character groups use the same persistent overlay.
+  const direct=createContext();
+  for (const groupId of ['builtin','builtin2']) {
+    select(direct,'characters',groupId);
+    const button=direct.document.querySelector('#saveAutoData');
+    assert.strictEqual(button.disabled,false);
+    const getGroup=app=>JSON.parse(evaluate(app,'JSON.stringify(NAIAutoUI.libraryGroups("characters"))')).find(g=>g.id===groupId);
+    const before=getGroup(direct).entries.length;
+    const tag='test_new_'+groupId+'_(reverse:1999)';
+    direct.document.querySelector('#autoDataPrompt').value=tag;
+    direct.document.querySelector('#autoDataCopyright').value='Reverse:1999';
+    button.click();
+    assert.strictEqual(getGroup(direct).entries.length,before+1);
+    assert(getGroup(direct).entries.some(e=>e.prompt===tag&&e.copyright==='Reverse:1999'));
+    assert(direct.document.querySelector('#autoDataList').innerHTML.includes(tag));
+    assert.strictEqual(edit(direct,'characters',tag,'Reverse:1999',''),null);
+    assert.strictEqual(getGroup(direct).entries.length,before+1);
+    const restored=createContext('',[],direct.savedPreferences);
+    assert(getGroup(restored).entries.some(e=>e.prompt===tag));
+  }
+
   // Invalid edits retain the original and a failed large draft cannot lose the builtin override.
   const safe = createContext(); select(safe,'weather','builtin');
   const target = firstRowId(safe), before = JSON.stringify(pool(safe,'weather'));
