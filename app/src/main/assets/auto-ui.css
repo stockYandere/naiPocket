@@ -497,3 +497,16 @@
   .auto-preview-modal-scroll { padding-top: 8px; padding-bottom: 8px; }
   .auto-preview-modal-actions { padding-top: 7px; padding-bottom: 7px; }
 }
+
+.auto-work-field { display:flex; min-width:0; gap:4px; }
+.auto-work-field input { flex:1; width:0; }
+.auto-work-field button { flex:0 0 34px; padding:0; font-size:10px; }
+#autoWorkPickerModal { z-index:170; }
+.auto-work-picker-card { width:min(calc(100% - 28px),400px); max-height:75dvh; min-height:0; display:flex; flex-direction:column; gap:9px; padding:14px; border:1px solid #333d49; border-radius:13px; background:#111720; }
+.auto-work-picker-card h2 { margin:0; font-size:16px; }
+.auto-work-picker-card > input { flex-shrink:0; min-width:0; height:36px; padding:0 9px; }
+.auto-work-choices { display:grid; gap:5px; overflow-y:auto; min-height:0; overscroll-behavior:contain; }
+.auto-work-choices button { min-width:0; min-height:36px; height:auto; padding:7px 9px; text-align:left; font-size:12px; overflow-wrap:anywhere; }
+
+.auto-work-choice-row { display:grid; grid-template-columns:minmax(0,1fr) repeat(3,30px); gap:4px; }
+.auto-work-choice-row > button:not(:first-child) { padding:0; text-align:center; }

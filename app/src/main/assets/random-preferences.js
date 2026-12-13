@@ -40,6 +40,7 @@
       builtinGroupNames: settings.builtinGroupNames || {},
       builtinGroupRemoved: settings.builtinGroupRemoved || {},
       builtinGroupAdded: settings.builtinGroupAdded || {},
+      workPickerOrder: Array.isArray(settings.workPickerOrder)?settings.workPickerOrder:[],
       entryDisabled: settings.entryDisabled || {},
       characterFavorites: Array.isArray(settings.characterFavorites) ? settings.characterFavorites.slice(0,300) : [],
       tagFavorites: Array.isArray(settings.tagFavorites) ? settings.tagFavorites.slice(0,300) : null,
@@ -78,6 +79,7 @@
         if (stored) Object.assign(character, config(stored));
       });
       if (!state.autoSettings || typeof state.autoSettings !== 'object') state.autoSettings = {};
+      if (Array.isArray(saved.workPickerOrder)) state.autoSettings.workPickerOrder=saved.workPickerOrder.filter(function(value){return typeof value==='string'});
       if (Array.isArray(saved.characterFavorites)) state.autoSettings.characterFavorites = saved.characterFavorites.slice(0,300);
       if(Array.isArray(saved.cleanupRules))state.autoSettings.cleanupRules=saved.cleanupRules.slice(0,300);
       if(saved.uxPreferences&&typeof saved.uxPreferences==='object')state.autoSettings.uxPreferences=saved.uxPreferences;

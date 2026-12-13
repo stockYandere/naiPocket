@@ -1282,7 +1282,7 @@ assert.deepStrictEqual(JSON.parse(evaluate(reopened,
 evaluate(reopened, 'window.NAIAutoUI.clearCopyrightFilter()');
 assert.strictEqual(evaluate(reopened, 'window.NAIAutoUI.characterPool().length'), 454);
 
-['#lyricSequenceModal', '#lyricReviewModal', '#promptSetModal', '#promptSetReviewModal', '#promptSetPromptModal', '#promptSetSourcePreviewModal', '#characterRandomModal', '#autoGroupActionModal', '#autoEditModal', '#autoFullListModal', '#autoPreviewModal', '#autoDataModal', '#copyrightModal', '#backgroundSetupModal', '#positionModal', '#historyReuseModal', '#historyPromptModal', '#importModal', '#settingsModal', '#archiveModal', '#archivePreviewModal'].forEach(selector => {
+['#lyricSequenceModal', '#lyricReviewModal', '#promptSetModal', '#promptSetReviewModal', '#promptSetPromptModal', '#promptSetSourcePreviewModal', '#characterRandomModal', '#autoGroupActionModal', '#autoWorkPickerModal', '#autoEditModal', '#autoFullListModal', '#autoPreviewModal', '#autoDataModal', '#copyrightModal', '#backgroundSetupModal', '#positionModal', '#historyReuseModal', '#historyPromptModal', '#importModal', '#settingsModal', '#archiveModal', '#archivePreviewModal'].forEach(selector => {
   runtime.document.querySelector(selector).classList.add('hidden');
 });
 assert.strictEqual(evaluate(runtime, 'window.NAIApp.handleSystemBack()'), false);
