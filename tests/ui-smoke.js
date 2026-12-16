@@ -32,6 +32,7 @@ const scripts = [
   { name: 'character-exclusions.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/character-exclusions.js'), 'utf8') },
   { name: 'seed-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/seed-ui.js'), 'utf8') },
   { name: 'settings-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/settings-ui.js'), 'utf8') },
+  { name: 'outfit-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/outfit-catalog.js'), 'utf8') },
   { name: 'auto-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/auto-ui.js'), 'utf8') },
   { name: 'system-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/system-ui.js'), 'utf8') },
   { name: 'lyric-sequence.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/lyric-sequence.js'), 'utf8') },
@@ -1111,6 +1112,7 @@ const sequentialRuntime = createContext();
 sequentialRuntime.bridge.isBackgroundExecutionAllowed = () => true;
 evaluate(sequentialRuntime, `
   NAIAutoUI.setGroupEnabled('outfits','builtin',false);
+  NAIAutoUI.setGroupEnabled('outfits','outfitCatalog',false);
   NAIAutoUI.addGroup('outfits','순차 테스트');
   NAIAutoUI.saveLibraryEntry('outfits','outfit first','','');
   NAIAutoUI.saveLibraryEntry('outfits','outfit second','','');
@@ -1160,7 +1162,7 @@ assert(!autoPanelHtml.includes('id="autoPreviewText"'), 'random preview still co
 const copyrightGroups = JSON.parse(evaluate(runtime, 'JSON.stringify(window.NAIAutoUI.copyrightGroups())'));
 assert.strictEqual(copyrightGroups.find(group => group.label === 'Blue Archive').count, 71);
 assert.strictEqual(evaluate(runtime, 'window.NAIAutoUI.activePool("characters").length'), 454);
-assert.strictEqual(evaluate(runtime, 'window.NAIAutoUI.activePool("outfits").length'), 72);
+assert.strictEqual(evaluate(runtime, 'window.NAIAutoUI.activePool("outfits").length'), 72+90);
 evaluate(runtime, 'window.NAIAutoUI.addGroup("outfits", "테스트 그룹")');
 const addedOutfitId = evaluate(runtime,
   'window.NAIAutoUI.saveLibraryEntry("outfits", "prototype jacket", "", "").id');

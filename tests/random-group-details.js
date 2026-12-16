@@ -88,3 +88,39 @@ async function run(){
  console.log('Random group/detail tests passed: visible builtin management, list/rename/delete, persistent group removal/names, empty-group recovery, all categories ON/OFF/editing, disabled-tag edit stability, and character detail return/apply/Back without resetting choices.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
+
+// The catalog is a single built-in group. Only the English prompt is sent.
+{
+ const a=createContext();
+ const catalog=groups(a,'outfits').filter(g=>g.id==='outfitCatalog');
+ assert.strictEqual(catalog.length,1);
+ const rows=catalog[0].entries;
+ assert.strictEqual(rows.length,90);
+ assert.strictEqual(new Set(rows.map(e=>e.prompt)).size,90);
+ assert.deepStrictEqual(rows.map(e=>[e.label,e.prompt]),JSON.parse(evaluate(a,'JSON.stringify(NAIOutfits.catalog.map(x=>[x.name,x.text]))')));
+ call(a,'openData','outfits');
+ call(a,'openFullList','outfitCatalog');
+ assert(a.document.querySelector('#autoFullListSummary').textContent.includes('한글 의상 도감 · 90개'));
+ for(const term of ['ㅁㅂㅅㄴ','마법 소녀','magical girl']){
+   call(a,'searchEntries',term,false);
+   assert(a.document.querySelector('#autoDataList').innerHTML.includes('마법소녀'));
+ }
+ for (const group of groups(a,'outfits')) call(a,'setGroupEnabled','outfits',group.id,group.id==='outfitCatalog');
+ assert.strictEqual(call(a,'activePool','outfits').length,90);
+ evaluate(a,'state.characters[0].fixedPrompt="hero";state.characters[0].randomEnabled=true;NAIAutoUI.setCharacterRandomCategories(0,["outfits"],["outfits"]);');
+ for (let i=0;i<91;i++){
+   const expected=rows[i%90].prompt;
+   assert.strictEqual(a.context.NAIAutoUI.generateRandom(()=>.8,i).prompt,expected);
+   assert.strictEqual(a.context.NAIAutoUI.buildRequest().characters[0].positive,'hero, '+expected);
+ }
+ call(a,'setCharacterRandomCategories',0,['outfits'],[]);
+ for(let i=0;i<90;i++)assert.strictEqual(a.context.NAIAutoUI.generateRandom(()=>(i+.5)/90,0).prompt,rows[i].prompt);
+ call(a,'setEntryEnabled','outfits','outfitCatalog',rows[0].id,false);
+ const restored=createContext(a.savedDraft,[],a.savedPreferences);
+ assert.strictEqual(call(restored,'activePool','outfits').length,89);
+ assert(!call(restored,'activePool','outfits').some(e=>e.prompt===rows[0].prompt));
+ call(restored,'setGroupEnabled','outfits','outfitCatalog',false);
+ assert.strictEqual(call(createContext(restored.savedDraft,[],restored.savedPreferences),'activePool','outfits').length,0);
+ assert.strictEqual(evaluate(restored,'NAIOutfits.catalog.length'),90);
+ console.log('Outfit group tests passed: all 90 random and sequential draws, lookup, settings and restart.');
+}

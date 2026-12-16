@@ -61,6 +61,18 @@ const random = Object.fromEntries(fs.readdirSync(path.join(assets, 'random')).ma
     });
     assert(layout.x>=0&&layout.y>=0&&layout.right<=layout.w&&layout.bottom<=layout.h,JSON.stringify(layout));
     assert(layout.scrollWidth<=layout.w);
+    await page.locator('#cancelCharacterRandom').click();
+    await page.evaluate(()=>NAIAutoUI.openData('outfits'));
+    const catalog=page.locator('[data-group="outfitCatalog"]');
+    assert((await catalog.innerText()).includes('90개'));
+    await catalog.click();
+    await page.locator('#autoEntrySearch').fill('ㅁㅂㅅㄴ');
+    const entry=page.locator('#autoDataList [data-entry]');
+    assert.strictEqual(await entry.count(),1);
+    assert.strictEqual(await entry.locator('span').innerText(),'마법소녀');
+    await entry.click();
+    assert((await page.locator('#autoEditPrompt').inputValue()).startsWith('magical girl, '));
+    await page.locator('#cancelAutoEdit').click();
     assert.deepStrictEqual(errors,[]);
     console.log('Browser UI passed: default-2 pagination, single-tap edit/delete, permanent exclusion, category Apply, activation commit and 360px modal bounds.');
   } finally {await browser.close();}
