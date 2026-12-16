@@ -316,6 +316,7 @@
           fixedPrompt: fixedPrompt,
           randomPrompt: randomPrompt,
           randomEnabled: !!(character && character.randomEnabled),
+          randomCosplay: !!(character && character.randomCosplay),
           randomCategories: Array.isArray(character && character.randomCategories)
             ? character.randomCategories.slice(0, 7) : [],
           randomSequentialCategories: Array.isArray(character && character.randomSequentialCategories)
@@ -373,6 +374,7 @@
             fixedPrompt: typeof item.fixedPrompt === 'string' ? item.fixedPrompt : legacyPositive,
             randomPrompt: typeof item.randomPrompt === 'string' ? item.randomPrompt : '',
             randomEnabled: item.randomEnabled === true,
+            randomCosplay: item.randomCosplay === true,
             randomCategories: Array.isArray(item.randomCategories)
               ? item.randomCategories.slice(0, 7) : [],
             randomSequentialCategories: Array.isArray(item.randomSequentialCategories)

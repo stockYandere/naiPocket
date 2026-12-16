@@ -66,6 +66,7 @@
       fixedPrompt: typeof value.fixedPrompt === 'string' ? value.fixedPrompt : legacyPositive,
       randomPrompt: typeof value.randomPrompt === 'string' ? value.randomPrompt : '',
       randomEnabled: value.randomEnabled === true,
+      randomCosplay: value.randomCosplay === true,
       randomCategories: categories,
       randomSequentialCategories: sequentialCategories,
       negative: String(value.negative || ''),
@@ -141,14 +142,17 @@
     var gridDisabled = state.positionMode === 'custom' ? '' : ' disabled';
     var positiveActive = state.currentCharTab === 'positive' ? ' active' : '';
     var negativeActive = state.currentCharTab === 'negative' ? ' active' : '';
-    var randomCount = character.randomCategories.length;
+    var randomCount = character.randomCategories.filter(function (category) {
+      return !character.randomCosplay || category !== 'outfits';
+    }).length;
     var promptArea = state.currentCharTab === 'positive'
       ? '<div class="character-positive-fields">' +
         '<label class="character-prompt-block"><span>고정 프롬프트</span>' +
         '<textarea id="charFixedPrompt" aria-label="캐릭터 ' + (index + 1) +
         ' 고정 프롬프트">' + characterEsc(character.fixedPrompt) + '</textarea></label>' +
         '<div class="character-random-block' + (character.randomEnabled ? '' : ' random-off') + '"><div class="character-random-controls">' +
-        '<button id="openCharacterRandomSettings" class="character-random-settings">랜덤 분류 설정' +
+        '<button id="openCharacterRandomSettings" class="character-random-settings">' +
+        (character.randomCosplay ? '랜덤 · 코스프레' : '랜덤 분류 설정') +
         '<small>' + randomCount + '개</small></button>' +
         '<label class="character-random-toggle"><input id="characterRandomEnabled" type="checkbox"' +
         (character.randomEnabled ? ' checked' : '') + '><span>랜덤 프롬프트 활성화</span></label></div>' +

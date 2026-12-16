@@ -495,6 +495,7 @@
     q('#promptSetNegative').classList.toggle('active', editor.tab === 'negative');
     q('.prompt-set-prompt-card').classList.toggle('character-mode', editor.mode === 'character');
     renderCharacterNav();
+    q('#promptSetPromptEditor').dataset.outfitTarget = (editor.mode === 'main' ? 'main' : 'C' + editor.characterIndex) + ':' + editor.tab;
     q('#promptSetPromptEditor').value = editorValue();
   }
 

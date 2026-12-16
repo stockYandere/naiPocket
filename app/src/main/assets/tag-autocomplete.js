@@ -122,6 +122,11 @@
   /** Learned tags first, then bundled ones; tags already in the field are skipped. */
   function suggest(query, present) {
     query = key(query);
+    if (window.NAIOutfits && /^[ㄱ-ㅎᄀ-ᄒ가-힣 ]+$/.test(query)) {
+      return NAIOutfits.search(query).map(function (item) {
+        return { kind: 'outfit', label: item.name, text: item.text };
+      });
+    }
     if (query.length < MIN_QUERY) return [];
     var hidden = hiddenSet(), seen = Object.create(null), learned = [], others = [];
     Object.keys(present || {}).forEach(function (k) { seen[k] = true; });
@@ -168,6 +173,94 @@
     if (input.setSelectionRange) input.setSelectionRange(caret, caret);
     // The field's own input handler stores the text, as if it had been typed.
     input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Scope replacement to the same logical field, even after a tab redraw.
+  function outfitTarget(input) {
+    var id = input.id, data = input.dataset;
+    if (id === 'mainPrompt') return 'main:' + state.currentMainTab;
+    if (/^char(Fixed|Random|Negative)Prompt$/.test(id)) {
+      var character = state.characters[state.currentCharacterIndex];
+      return id + ':' + (character ? character.randomSettingsId : state.currentCharacterIndex);
+    }
+    if (id === 'setInlineMain' || id === 'setInlineCharacter' || id === 'promptSetPromptEditor') {
+      var set = state.promptSet, item = set.items[set.currentIndex], target = data.outfitTarget;
+      if (id !== 'promptSetPromptEditor') {
+        var part = NAIPromptSet.inlineTarget(id);
+        target = part.character ? 'C' + part.index + ':' + part.key :
+          'main:' + (part.key === 'mainNegative' ? 'negative' : 'positive');
+      }
+      return 'set:' + item.id + ':' + target;
+    }
+    if (data.lyricCharacterInput != null) {
+      var song = state.lyricSequence, line = song.lines[song.currentIndex];
+      return 'lyric:' + line.id + ':' + line.characters[Number(data.lyricCharacterInput)].id + ':' + data.lyricCharacterField;
+    }
+    return id || 'other';
+  }
+
+  function insertOutfit(input, token, item) {
+    var value = input.value, field = outfitTarget(input);
+    var settings = state.autoSettings, history = Array.isArray(settings.outfitHistory) ? settings.outfitHistory : [];
+    // Only replace a complete, previously inserted group. Never delete a tag
+    // merely because it is a garment, or guess which of two copies is ours.
+    var at = -1, previous;
+    history.some(function (record) {
+      if (!record || record.field !== field) return false;
+      var found = NAIOutfits.catalog.find(function (row) { return row.name === record.name; });
+      if (!found) return false;
+      var start = value.indexOf(found.text), end = start + found.text.length;
+      if (start < 0 || start !== value.lastIndexOf(found.text) ||
+          !(end <= token.start || start >= token.end) ||
+          !/(?:^|[,\n{\[|]|::)\s*$/.test(value.slice(0, start)) ||
+          !/^\s*(?:$|[,\n}\]|]|::)/.test(value.slice(end))) return false;
+      at = start;
+      previous = found.text;
+      return true;
+    });
+    var before = value.slice(0, token.start), after = value.slice(token.end), result, caret;
+    if (at < 0) {
+      var prefix = /(?:^|[,\n{\[|]|::)\s*$/.test(before) ? '' : ', ';
+      var suffix = /^\s*(?:,|::|[}\]\n|])/.test(after) ? '' : ', ';
+      result = before + prefix + item.text + suffix + after;
+      caret = result.length - after.length;
+      if (!suffix) caret += (after.match(/^[ \t]*,[ \t]*/) || [''])[0].length;
+    } else {
+      if (at < token.start) before = before.slice(0, at) + item.text + before.slice(at + previous.length);
+      else {
+        var offset = at - token.end;
+        after = after.slice(0, offset) + item.text + after.slice(offset + previous.length);
+      }
+      // Drop the search fragment and its extra separator, keeping a trailing
+      // comma ready for the next tag. Keep weights around the original outfit.
+      before = before.replace(/(?:[-+]?\d*\.?\d+::|[{\[])+\s*$/, function (open) {
+        var rest = after;
+        var markers = open.match(/::|[{\[]/g) || [];
+        for (var i = markers.length - 1; i >= 0; i--) {
+          var close = markers[i] === '::' ? '::' : markers[i] === '{' ? '}' : ']';
+          if (!rest.startsWith(close)) return open;
+          rest = rest.slice(close.length);
+        }
+        after = rest;
+        return '';
+      });
+      if (/^[ \t]*,/.test(after) && /(?:^|[,\n])[ \t]*$/.test(before)) after = after.replace(/^[ \t]*,[ \t]*/, '');
+      result = before + after;
+      caret = before.length;
+    }
+    if (input.maxLength >= 0 && result.length > input.maxLength) {
+      toast('의상을 넣을 공간이 부족합니다.');
+      return;
+    }
+    var next = history.filter(function (r) { return r && !(r.field === field && r.name === item.label); });
+    // A short history also covers undo and cancelled expanded editors.
+    next.unshift({field: field, name: item.label});
+    settings.outfitHistory = next.slice(0, 512);
+    input.value = result;
+    input.setSelectionRange(caret, caret);
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+    if (input.value !== result) settings.outfitHistory = history;
+    if (window.NAIDraft) NAIDraft.mark();
   }
 
   // ---- suggestion row -------------------------------------------------------
@@ -223,6 +316,7 @@
     button.onpointerdown = function () {
       longPressed = false;
       clearTimeout(pressTimer);
+      if (item.kind === 'outfit') return;
       pressTimer = setTimeout(function () {
         longPressed = true;
         if (confirm("'" + item.text + "'을(를) 자동완성에서 숨길까요?\n다시 생성해도 배우지 않습니다.")) {
@@ -239,7 +333,8 @@
       clearTimeout(pressTimer);
       if (longPressed) { longPressed = false; return; }
       if (!activeInput || !current) return;
-      insert(activeInput, current, item.text);
+      if (item.kind === 'outfit') insertOutfit(activeInput, current, item);
+      else insert(activeInput, current, item.text);
       if (activeInput.focus) activeInput.focus();
       update(activeInput);
     };
@@ -250,14 +345,18 @@
     if (!items.length) {
       var hint = document.createElement('span');
       hint.className = 'tag-suggest-hint';
-      hint.textContent = '두 글자 이상 치면 태그 후보가 여기에 나와요 · 길게 누르면 숨김';
+      hint.textContent = '의상은 ㄱ·ㅁ·메이드 등으로 검색 · 영문은 두 글자부터';
       element.appendChild(hint);
     }
     items.forEach(function (item) {
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'tag-suggest-chip' + (item.learned ? ' learned' : '') + (item.kind === 'h' ? ' character' : '');
-      button.textContent = item.text;
+      button.textContent = item.label || item.text;
+      if (item.kind === 'outfit') {
+        button.classList.add('outfit');
+        button.title = item.text;
+      }
       button.setAttribute('role', 'option');
       bindChip(button, item);
       element.appendChild(button);
@@ -286,6 +385,13 @@
     lastState = stateNow;
     if (!stateNow.collapsed) { current = null; render([]); return; }
     var token = tokenAt(input.value, input.selectionEnd);
+    // A Hangul query may be typed directly after an existing English tag.
+    var korean = token.query.match(/[ㄱ-ㅎᄀ-ᄒ가-힣][ㄱ-ㅎᄀ-ᄒ가-힣 ]*$/);
+    if (korean) {
+      token.start += korean.index;
+      token.end = input.selectionEnd + (input.value.slice(input.selectionEnd).match(/^[ㄱ-ㅎᄀ-ᄒ가-힣]*/) || [''])[0].length;
+      token.query = korean[0];
+    }
     if (/^artist\s*:/i.test(token.query)) { current = null; render([]); return; }
     var present = Object.create(null);
     promptTags(input.value.slice(0, token.start) + ',' + input.value.slice(token.end)).forEach(function (tag) { present[key(tag)] = true; });

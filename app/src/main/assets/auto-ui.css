@@ -510,3 +510,13 @@
 
 .auto-work-choice-row { display:grid; grid-template-columns:minmax(0,1fr) repeat(3,30px); gap:4px; }
 .auto-work-choice-row > button:not(:first-child) { padding:0; text-align:center; }
+
+.character-cosplay {
+  display:flex; align-items:center; gap:7px; min-height:36px; margin-bottom:6px;
+  padding:0 8px; border:1px solid #354554; border-radius:8px; background:#101924;
+  color:#e7ebf0; font-size:12px;
+}
+.character-cosplay input { width:16px; height:16px; margin:0; accent-color:#8adbc6; }
+.character-cosplay small { font-size:10px; color:#a7b6c8; }
+.character-cosplay input:checked + strong,
+.character-random-category-option.cosplay-paused small { color:#8adbc6; }

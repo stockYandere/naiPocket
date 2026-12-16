@@ -12,6 +12,7 @@
     return {
       randomSettingsId: String(c.randomSettingsId || ''),
       randomEnabled: c.randomEnabled === true,
+      randomCosplay: c.randomCosplay === true,
       randomCategories: categories,
       randomSequentialCategories: Array.isArray(c.randomSequentialCategories)
         ? c.randomSequentialCategories.filter(function (key, i, all) {

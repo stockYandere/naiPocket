@@ -16,9 +16,80 @@ async function open(browser,preferences,options){
 const chips=page=>page.locator('#tagSuggest .tag-suggest-chip').allTextContents();
 async function typeInto(page,selector,text){await page.locator(selector).click();await page.keyboard.press('Control+A');await page.keyboard.press('Delete');await page.keyboard.type(text);}
 
+function checkWardrobe() {
+  const checks = [];
+  function ok(pass, message) {
+    if (!pass) throw new Error(message);
+    checks.push(message);
+  }
+  const q = s => document.querySelector(s);
+  const rows = NAIOutfits.catalog;
+  const tags = new Set(window.NAITagData.split('\n').filter(s=>s[0]==='g').map(s=>s.slice(1).replaceAll('_',' ')));
+  ok(rows.length>=80 && new Set(rows.map(r=>r.name)).size===rows.length && new Set(rows.map(r=>r.text)).size===rows.length,'unique outfits');
+  ok(rows.every(r=>r.text.split(', ').every(t=>tags.has(t))), 'bundled tags');
+  for(const c of 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ') {
+    const hits = NAITagAutocomplete.suggest(c);
+    ok(hits.length && hits.every(h=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((h.label.charCodeAt(0)-44032)/588)]===c),c);
+  }
+  for(const s of ['ㅁㅂㅅㄴ','마법','마ㅂ','마법 소녀','ᄆᄇ'])ok(NAIOutfits.search(s).some(x=>x.name==='마법소녀'),s);
+  ok(NAIOutfits.search('치파오')[0].name==='차이나 드레스','alias');
+  const pick=(field,value,label,caret=value.length)=>{
+    field.focus();field.value=value;field.setSelectionRange(caret,caret);
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    const b=Array.from(document.querySelectorAll('#tagSuggest .outfit')).find(e=>e.textContent===label);
+    if(!b)throw Error('no option '+label+' in '+field.id);
+    b.click();
+    return field.value;
+  };
+  const maid=NAIOutfits.search('메이드')[0].text, witch=NAIOutfits.search('마녀')[0].text;
+  state.mainPositive='';state.currentMainTab='positive';openPanel(1);
+  const m=q('#mainPrompt');
+  ok(pick(m,'smile, ㅁ, dress','메이드',8)==='smile, '+maid+', dress','preserve suffix');
+  ok(pick(m,m.value+', 마녀','마녀')==='smile, '+witch+', dress, ','swap not stack');
+  ok(pick(m,'ㅁ, '+m.value,'메이드',1)==='smile, '+maid+', dress, ','swap before old');
+  state.characters=[0,1,2].map(i=>NAICharacters.normalizeCharacter({fixedPrompt:'1.4::hero'+i+'::'}));
+  state.currentCharacterIndex=0;state.currentCharTab='positive';openPanel(2);
+  let c=q('#charFixedPrompt');
+  ok(pick(c,'1.4::hero0::, {메}','메이드',16)==='1.4::hero0::, {'+maid+'}','weighted insert');
+  state.currentCharacterIndex=1;openPanel(2);c=q('#charFixedPrompt');
+  ok(pick(c,maid+', 마녀','마녀')===maid+', '+witch+', ','manually typed tags in other field');
+  state.currentCharacterIndex=0;openPanel(2);c=q('#charFixedPrompt');
+  ok(pick(c,c.value+', 마녀','마녀')==='1.4::hero0::, {'+witch+'}, ','redraw + preserve emphasis');
+  const fixed = c.value;
+  NAIAutoUI.applyCopyrightSearch('touhou');
+  const pool=NAIAutoUI.characterPool().map(e=>e.prompt);
+  ok(pool.length>1 && pool.every(t=>!t.includes('(cosplay)')),'filtered pool');
+  NAIAutoUI.openCharacterRandomSettings(0);
+  const cat=k=>q('[data-character-random-category="'+k+'"]');
+  const seq=k=>q('[data-character-sequential-category="'+k+'"]');
+  cat('outfits').click();seq('outfits').click();cat('weather').click();q('#characterCosplay').click();
+  ok(cat('characters').checked && cat('outfits').disabled && seq('outfits').checked && !seq('characters').disabled,'mode restores choices');
+  seq('characters').click();
+  q('#applyCharacterRandom').click();
+  q('#characterRandomEnabled').click();
+  NAIAutoUI.setCharacterRandomCategories(1,['characters','outfits'],['characters'],false);
+  state.characters[1].randomEnabled=true;
+  const result=NAIAutoUI.generateRandom(()=>0,1).characters;
+  ok(result[0].selections.characters===pool[1]+' (cosplay)' && result[0].selections.weather && !result[0].selections.outfits,'C1 cosplay + weather');
+  ok(result[1].selections.characters===pool[1] && result[1].selections.outfits,'C2 ordinary outfit');
+  ok(NAIAutoUI.characterPool()[1].prompt===pool[1] && NAIAutoUI.buildRequest().characters[0].positive.startsWith(fixed+pool[1]+' (cosplay)'),'fixed unchanged');
+  ok(JSON.parse(window._savedPreferences).characters[0].randomCosplay,'persisted');
+  NAIAutoUI.openCharacterRandomSettings(0);
+  q('#characterCosplay').click();
+  ok(cat('outfits').checked && seq('outfits').checked && !cat('outfits').disabled && !seq('outfits').disabled,'resume original choices');
+  q('#applyCharacterRandom').click();
+  ok(NAIAutoUI.generateRandom(()=>0,0).characters[0].selections.outfits,'resume outfit');
+  return checks.length;
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
+  const wardrobe=await open(browser,'');
+  await wardrobe.page.addScriptTag({path:path.join(assets,'tag-data.js')});
+  assert((await wardrobe.page.evaluate(checkWardrobe))>30);
+  assert.deepStrictEqual(wardrobe.errors,[]);
+  await wardrobe.context.close();
   const {page,errors,context}=await open(browser,'');
   // Pure helpers.
   assert.deepStrictEqual(await page.evaluate(()=>NAITagAutocomplete.tokenAt('1girl, {{blue ey}}, x',16)),{start:9,end:16,query:'blue ey'});

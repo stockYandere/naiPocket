@@ -97,3 +97,36 @@ assert.deepStrictEqual(json(userList, 'state.autoLibrary.groups.characters[0].en
 evaluate(migrated, 'state.characters[0].randomEnabled=false; NAIAutoUI.setCharacterRandomCategories(0,[],[])');
 assert.deepStrictEqual(controls(createContext(migrated.savedDraft, [], migrated.savedPreferences)), controls(migrated));
 console.log('Permanent preference tests passed: upgrade, 4 cold-launch scenarios, temporary navigation, archive isolation, stale/corrupt drafts, imports, save failure, builtin deletion, OFF/empty selections.');
+
+// Cosplay is a per-character transformation of an individual draw.
+{
+  const app = createContext();
+  evaluate(app, "state.characters=[0,1,2].map(i=>NAICharacters.normalizeCharacter({fixedPrompt:'1.4::hero'+i+'::',randomEnabled:true}))");
+  const api=app.context.NAIAutoUI;
+  assert(api.applyCopyrightSearch('touhou').ok);
+  const pool=api.characterPool().map(e=>e.prompt);
+  assert(pool.length>1);
+  api.setCharacterRandomCategories(0,['characters','outfits','weather'],['characters','outfits'],true);
+  api.setCharacterRandomCategories(1,['characters','outfits'],['characters'],false);
+  api.setCharacterRandomCategories(2,['characters'],[],true);
+  const res=api.generateRandom(()=>0,1).characters;
+  assert.strictEqual(res[0].selections.characters,pool[1]+' (cosplay)');
+  assert(res[0].selections.weather && !res[0].selections.outfits);
+  assert.strictEqual(res[1].selections.characters,pool[1]);
+  assert(res[1].selections.outfits);
+  assert.strictEqual(res[2].prompt,pool[0]+' (cosplay)');
+  assert.strictEqual(api.characterPool()[1].prompt,pool[1]);
+  assert(api.buildRequest().characters[0].positive.startsWith('1.4::hero0::, '+pool[1]+' (cosplay)'));
+  const restart=createContext(app.savedDraft,[],app.savedPreferences);
+  assert(evaluate(restart,'state.characters[0].randomCosplay && !state.characters[1].randomCosplay && state.characters[2].randomCosplay'));
+  assert(evaluate(restart,"state.characters[0].randomSequentialCategories.includes('outfits')"));
+  api.setCharacterRandomCategories(0,['characters','outfits','weather'],['characters','outfits'],false);
+  assert(api.generateRandom(()=>0,1).characters[0].selections.outfits);
+  const custom=api.addGroup('characters','Cosplay test');
+  api.appendRandomPrompt('characters',custom.id,'1girl, 1.2::hero (test)::, ribbon','Test Heroes');
+  api.appendRandomPrompt('characters',custom.id,'guest_(cosplay)','Test Heroes');
+  assert(api.applyCopyrightSearch('Test Heroes').ok);
+  api.setCharacterRandomCategories(0,['characters'],['characters'],true);
+  assert.strictEqual(api.generateRandom(()=>0,0).characters[0].prompt,'1girl, 1.2::hero (test) (cosplay)::, ribbon');
+  assert.strictEqual(api.generateRandom(()=>0,1).characters[0].prompt,'guest_(cosplay)');
+}
