@@ -39,16 +39,28 @@ function catalogEntries(prefix, source) {
     return { id:id, builtinKey:id, label:item.name, prompt:item.text };
   });
 }
-var outfitCatalog = catalogEntries('outfitCatalog', NAIOutfits);
+// Preserve the existing outfit group id, enabled flag and per-row overrides.
+var catalogs = Object.create(null);
+function registerCatalog(category, groupId, name, source, defaultEnabled) {
+  catalogs[category] = { id:groupId, name:name, source:source, defaultEnabled:defaultEnabled,
+    entries:catalogEntries(groupId, source) };
+}
+registerCatalog('outfits', 'outfitCatalog', '한글 의상 도감', NAIOutfits, true);
+Object.keys(NAISceneCatalogs).forEach(function (category) {
+  var group = NAISceneCatalogs[category];
+  registerCatalog(category, category+'Catalog', group.name, group.source, false);
+});
 BUILTIN2.actions = catalogEntries('poseCatalog', NAIPoseCatalog);
 function groups(category){
  ensure();var a=state.autoSettings,names=a.builtinGroupNames[category]||{},removed=a.builtinGroupRemoved[category]||{},result=[];
  if(removed.builtin!==true)result.push({id:'builtin',name:String(names.builtin||'기본 제공'),enabled:a.builtinEnabled[category],builtin:true,entries:builtinEntries(category,'builtin',BUILTIN[category])});
  if(BUILTIN2[category]&&removed.builtin2!==true)result.push({id:'builtin2',name:String(names.builtin2||({characters:'기본 2',outfits:'의상 코디 모음',actions:'캐릭터 포즈',locations:'데이트·명소·풍경 모음'})[category]),enabled:a.builtin2Enabled[category],builtin:true,entries:builtinEntries(category,'builtin2',BUILTIN2[category])});
- if(category==='outfits' && removed.outfitCatalog!==true) {
-   result.push({id:'outfitCatalog',name:String(names.outfitCatalog||'한글 의상 도감'),
-     enabled:a.builtinEnabled.outfitCatalog!==false,builtin:true,
-     entries:builtinEntries(category,'outfitCatalog',outfitCatalog)});
+ var catalog = catalogs[category];
+ if(catalog && removed[catalog.id]!==true) {
+   var flag = a.builtinEnabled[catalog.id];
+   result.push({id:catalog.id, name:String(names[catalog.id]||catalog.name), builtin:true,
+     enabled:typeof flag==='boolean' ? flag : catalog.defaultEnabled,
+     entries:builtinEntries(category,catalog.id,catalog.entries)});
  }
  state.autoLibrary.groups[category].forEach(function(g){g.entries.forEach(function(e){e.enabled=!entryIsDisabled(category,g.id,e.id)});result.push(g)});return result;
 }
@@ -205,7 +217,7 @@ function openGroupActions(c,g){if(!g||!g.id)return;actionGroup={category:c,id:g.
 function closeGroupActions(){q('#autoGroupActionModal').classList.add('hidden');actionGroup=null}
 function actionGroupValue(){if(!actionGroup)return null;return groups(actionGroup.category).find(function(g){return g.id===actionGroup.id})||null}
 function deleteActionGroup(){var g=actionGroupValue();if(!g)return closeGroupActions();if(!confirm(g.name+' 그룹과 안의 모든 항목을 삭제할까요?'))return;deleteLibraryGroup(actionGroup.category,g.id);closeGroupActions();renderGroups();if(!q('#autoFullListModal').classList.contains('hidden'))renderFullList();refresh();toast('그룹을 삭제했습니다.')}
-function setGroupEnabled(c,groupId,enabled){ensure();if(groupId==='builtin'){state.autoSettings.builtinEnabled[c]=enabled===true}else if(c==='outfits'&&groupId==='outfitCatalog'){state.autoSettings.builtinEnabled.outfitCatalog=enabled===true}else if(groupId==='builtin2'&&BUILTIN2[c]){state.autoSettings.builtin2Enabled[c]=enabled===true}else{var target=state.autoLibrary.groups[c].find(function(x){return x.id===groupId});if(!target)return false;target.enabled=enabled===true}persist();return true}
+function setGroupEnabled(c,groupId,enabled){ensure();if(groupId==='builtin'){state.autoSettings.builtinEnabled[c]=enabled===true}else if(catalogs[c]&&groupId===catalogs[c].id){state.autoSettings.builtinEnabled[groupId]=enabled===true}else if(groupId==='builtin2'&&BUILTIN2[c]){state.autoSettings.builtin2Enabled[c]=enabled===true}else{var target=state.autoLibrary.groups[c].find(function(x){return x.id===groupId});if(!target)return false;target.enabled=enabled===true}persist();return true}
 function toggleGroup(c,g){var current=groups(c).find(function(x){return x.id===g.id});if(!current||!setGroupEnabled(c,g.id,!current.enabled))return;renderGroups();refresh()}
 function renderGroups(){var c=selectedCategory(),list=q('#autoGroupList');list.innerHTML=groups(c).map(function(g){return '<div class="ux-group-row '+(g.enabled?'enabled':'disabled')+'"><input type="checkbox" data-group-enable="'+esc(g.id)+'" aria-label="'+esc(g.name)+' 랜덤 사용"'+(g.enabled?' checked':'')+'><button class="auto-group-row" data-group="'+esc(g.id)+'"><span>'+esc(g.name)+'</span><small>'+g.entries.length+'개'+(g.builtin?' · 기본':'')+'</small></button><button class="ux-group-manage" data-group-manage="'+esc(g.id)+'">관리</button></div>';}).join('');Array.prototype.forEach.call(list.querySelectorAll('[data-group]'),function(b){b.onclick=function(){openFullList(b.dataset.group)}});Array.prototype.forEach.call(list.querySelectorAll('[data-group-enable]'),function(input){input.onchange=function(){setGroupEnabled(c,input.dataset.groupEnable,input.checked);renderGroups();refresh()}});Array.prototype.forEach.call(list.querySelectorAll('[data-group-manage]'),function(b){b.onclick=function(){var g=groups(c).find(function(x){return x.id===b.dataset.groupManage});openGroupActions(c,g)}});q('#autoDataCount').textContent=activePool(c).length+'개 활성'}
 function bindEntryGesture(el,e,g,c){
@@ -224,7 +236,7 @@ function renderFullList(){
  Array.prototype.forEach.call(groupList.querySelectorAll('[data-full-group]'),function(b){b.onclick=function(){selectedGroups[c]=b.dataset.fullGroup;editingId='';fullPage=0;renderFullList()}});
  Array.prototype.forEach.call(groupList.querySelectorAll('[data-full-manage]'),function(b){b.onclick=function(){openGroupActions(c,gs.find(function(x){return x.id===b.dataset.fullManage}))}});
  var matchingNames = Object.create(null);
- var catalog = c==='outfits' ? NAIOutfits : c==='actions' ? NAIPoseCatalog : null;
+ var catalog = c==='actions' ? NAIPoseCatalog : catalogs[c] && catalogs[c].source;
  if(catalog && entrySearch) {
    catalog.search(entrySearch).forEach(function (item) { matchingNames[item.name]=true; });
  }

@@ -95,34 +95,34 @@ run().catch(error=>{console.error(error);process.exitCode=1});
  const catalog=groups(a,'outfits').filter(g=>g.id==='outfitCatalog');
  assert.strictEqual(catalog.length,1);
  const rows=catalog[0].entries;
- assert.strictEqual(rows.length,90);
- assert.strictEqual(new Set(rows.map(e=>e.prompt)).size,90);
+ assert.strictEqual(rows.length,160);
+ assert.strictEqual(new Set(rows.map(e=>e.prompt)).size,160);
  assert.deepStrictEqual(rows.map(e=>[e.label,e.prompt]),JSON.parse(evaluate(a,'JSON.stringify(NAIOutfits.catalog.map(x=>[x.name,x.text]))')));
  call(a,'openData','outfits');
  call(a,'openFullList','outfitCatalog');
- assert(a.document.querySelector('#autoFullListSummary').textContent.includes('한글 의상 도감 · 90개'));
+ assert(a.document.querySelector('#autoFullListSummary').textContent.includes('한글 의상 도감 · 160개'));
  for(const term of ['ㅁㅂㅅㄴ','마법 소녀','magical girl']){
    call(a,'searchEntries',term,false);
    assert(a.document.querySelector('#autoDataList').innerHTML.includes('마법소녀'));
  }
  for (const group of groups(a,'outfits')) call(a,'setGroupEnabled','outfits',group.id,group.id==='outfitCatalog');
- assert.strictEqual(call(a,'activePool','outfits').length,90);
+ assert.strictEqual(call(a,'activePool','outfits').length,160);
  evaluate(a,'state.characters[0].fixedPrompt="hero";state.characters[0].randomEnabled=true;NAIAutoUI.setCharacterRandomCategories(0,["outfits"],["outfits"]);');
- for (let i=0;i<91;i++){
-   const expected=rows[i%90].prompt;
+ for (let i=0;i<161;i++){
+   const expected=rows[i%160].prompt;
    assert.strictEqual(a.context.NAIAutoUI.generateRandom(()=>.8,i).prompt,expected);
    assert.strictEqual(a.context.NAIAutoUI.buildRequest().characters[0].positive,'hero, '+expected);
  }
  call(a,'setCharacterRandomCategories',0,['outfits'],[]);
- for(let i=0;i<90;i++)assert.strictEqual(a.context.NAIAutoUI.generateRandom(()=>(i+.5)/90,0).prompt,rows[i].prompt);
+ for(let i=0;i<160;i++)assert.strictEqual(a.context.NAIAutoUI.generateRandom(()=>(i+.5)/160,0).prompt,rows[i].prompt);
  call(a,'setEntryEnabled','outfits','outfitCatalog',rows[0].id,false);
  const restored=createContext(a.savedDraft,[],a.savedPreferences);
- assert.strictEqual(call(restored,'activePool','outfits').length,89);
+ assert.strictEqual(call(restored,'activePool','outfits').length,159);
  assert(!call(restored,'activePool','outfits').some(e=>e.prompt===rows[0].prompt));
  call(restored,'setGroupEnabled','outfits','outfitCatalog',false);
  assert.strictEqual(call(createContext(restored.savedDraft,[],restored.savedPreferences),'activePool','outfits').length,0);
- assert.strictEqual(evaluate(restored,'NAIOutfits.catalog.length'),90);
- console.log('Outfit group tests passed: all 90 random and sequential draws, lookup, settings and restart.');
+ assert.strictEqual(evaluate(restored,'NAIOutfits.catalog.length'),160);
+ console.log('Outfit group tests passed: all 160 random and sequential draws, lookup, settings and restart.');
 }
 
 // Adding the optional pose group must not change an existing action pool.
@@ -173,4 +173,68 @@ run().catch(error=>{console.error(error);process.exitCode=1});
  assert.deepStrictEqual(Array.from(call(legacy,'activePool','actions'),e=>e.prompt),['my pose']);
  assert(groups(legacy,'outfits').find(g=>g.id==='builtin2').enabled);
  console.log('Pose group passed: opt-in upgrade, general tags, Korean lookup, 80 sequential/random prompts, persistence.');
+}
+
+// A 0.11.58 profile with an edited outfit and two enabled location groups.
+{
+ const old=JSON.stringify({version:1,characters:[],builtinEnabled:{outfitCatalog:false},
+   builtin2Enabled:{locations:true,actions:true},
+   builtinEdits:{outfits:{outfitCatalog:{'outfitCatalog:메이드':{prompt:'my maid'}}}},
+   entryDisabled:{outfits:{outfitCatalog:['outfitCatalog:메이드']}}});
+ const a=createContext('',[],old), api=a.context.NAIAutoUI;
+ const outfit=groups(a,'outfits').find(g=>g.id==='outfitCatalog');
+ const maid=outfit.entries.find(e=>e.label==='메이드');
+ assert(!outfit.enabled && !maid.enabled && maid.prompt==='my maid');
+ assert(groups(a,'actions').find(g=>g.id==='builtin2').enabled);
+ assert(groups(a,'locations').find(g=>g.id==='builtin2').enabled);
+ const fs=require('fs'), path=require('path'), tags={};
+ require('vm').runInNewContext(fs.readFileSync(path.resolve(__dirname,'../app/src/main/assets/tag-data.js'),'utf8'),{window:tags});
+ const dictionary=new Set(tags.NAITagData.split('\n').filter(t=>t[0]==='g').map(t=>t.slice(1).replace(/_/g,' ')));
+ const specs=[
+   ['compositions',40,'ㅅㅅㅈ','vanishing point'],
+   ['locations',60,'철길 건널목','railroad crossing, railroad tracks'],
+   ['emotions',48,'아련한 미소','sad smile'],
+   ['weather',40,'dappled_sunlight','dappled sunlight']
+ ];
+ const rowsByCategory={};
+ evaluate(a,'state.characters[0].fixedPrompt="hero"; state.characters[0].randomEnabled=true;');
+ for(const [c,count,q,prompt] of specs){
+   const id=c+'Catalog', gs=groups(a,c), group=gs.find(g=>g.id===id);
+   assert.strictEqual(group.enabled,false);
+   const rows=rowsByCategory[c]=group.entries;
+   assert.strictEqual(rows.length,count);
+   assert.strictEqual(new Set(rows.map(e=>e.label)).size,count);
+   const keys=new Set(gs.filter(g=>g.id!==id).flatMap(g=>g.entries.map(e=>e.prompt.replace(/_/g,' '))));
+   for(const e of rows){
+     assert(!keys.has(e.prompt),e.prompt);
+     keys.add(e.prompt);
+     assert(e.prompt.split(', ').every(t=>dictionary.has(t)),e.prompt);
+   }
+   api.openData(c);
+   api.openFullList(id);
+   api.searchEntries(q,false);
+   const html=a.document.querySelector('#autoDataList').innerHTML;
+   assert.strictEqual((html.match(/data-entry="/g)||[]).length,1,q);
+   assert(html.includes(prompt),q);
+   for (const g of gs) api.setGroupEnabled(c,g.id,g.id===id);
+   assert.strictEqual(api.activePool(c).length,count);
+   api.setCharacterRandomCategories(0,[c],[c]);
+   rows.forEach((e,i)=>{
+     assert.strictEqual(api.generateRandom(()=>0,i).prompt,e.prompt);
+     assert.strictEqual(api.buildRequest().characters[0].positive,'hero, '+e.prompt);
+   });
+   api.setCharacterRandomCategories(0,[c],[]);
+   rows.forEach((e,i)=>assert.strictEqual(api.generateRandom(()=>(i+.5)/rows.length,0).prompt,e.prompt));
+ }
+ const keys=Object.keys(rowsByCategory);
+ api.setCharacterRandomCategories(0,keys,[]);
+ const req=api.generateRandom(()=>0,0).characters[0];
+ for(const c of keys) assert.strictEqual(req.selections[c],rowsByCategory[c][0].prompt);
+ api.setEntryEnabled('locations','locationsCatalog',rowsByCategory.locations[0].id,false);
+ api.setGroupEnabled('weather','weatherCatalog',false);
+ const restart=createContext(a.savedDraft,[],a.savedPreferences);
+ for(const [c,count] of specs){
+   assert.strictEqual(call(restart,'activePool',c).length,c==='weather'?0:c==='locations'?count-1:count);
+ }
+ console.log('All four optional scene groups passed: upgrade, dictionary, search, random and sequential prompts, restart.');
 }

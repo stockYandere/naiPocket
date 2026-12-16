@@ -64,7 +64,7 @@ const random = Object.fromEntries(fs.readdirSync(path.join(assets, 'random')).ma
     await page.locator('#cancelCharacterRandom').click();
     await page.evaluate(()=>NAIAutoUI.openData('outfits'));
     const catalog=page.locator('[data-group="outfitCatalog"]');
-    assert((await catalog.innerText()).includes('90개'));
+    assert((await catalog.innerText()).includes('160개'));
     await catalog.click();
     await page.locator('#autoEntrySearch').fill('ㅁㅂㅅㄴ');
     const entry=page.locator('#autoDataList [data-entry]');
@@ -86,6 +86,28 @@ const random = Object.fromEntries(fs.readdirSync(path.join(assets, 'random')).ma
     assert.strictEqual(await entry.count(),1);
     await entry.click();
     assert.strictEqual(await page.locator('#autoEditPrompt').inputValue(),'wariza');
+    await page.locator('#cancelAutoEdit').click();
+    for (const [key,count,query,prompt] of [
+      ['compositions',40,'ㅅㅅㅈ','vanishing point'],
+      ['locations',60,'철길 건널목','railroad crossing, railroad tracks'],
+      ['emotions',48,'아련한 미소','sad smile'],
+      ['weather',40,'dappled_sunlight','dappled sunlight']
+    ]) {
+      await page.locator('#closeAutoFullList').click();
+      await page.locator('#autoDataCategory').selectOption(key);
+      const button=page.locator('#autoGroupList [data-group="'+key+'Catalog"]');
+      assert((await button.innerText()).includes(count+'개'));
+      const check=page.locator('#autoGroupList [data-group-enable="'+key+'Catalog"]');
+      assert(!(await check.isChecked()));
+      await check.check();
+      assert(await check.isChecked());
+      await button.click();
+      await page.locator('#autoEntrySearch').fill(query);
+      assert.strictEqual(await entry.count(),1,query);
+      await entry.click();
+      assert.strictEqual(await page.locator('#autoEditPrompt').inputValue(),prompt);
+      await page.locator('#cancelAutoEdit').click();
+    }
     assert.deepStrictEqual(errors,[]);
     console.log('Browser UI passed: default-2 pagination, single-tap edit/delete, permanent exclusion, category Apply, activation commit and 360px modal bounds.');
   } finally {await browser.close();}

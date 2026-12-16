@@ -35,6 +35,7 @@ const scripts = [
   { name: 'korean-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/korean-catalog.js'), 'utf8') },
   { name: 'outfit-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/outfit-catalog.js'), 'utf8') },
   { name: 'pose-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/pose-catalog.js'), 'utf8') },
+  { name: 'scene-catalogs.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/scene-catalogs.js'), 'utf8') },
   { name: 'auto-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/auto-ui.js'), 'utf8') },
   { name: 'system-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/system-ui.js'), 'utf8') },
   { name: 'lyric-sequence.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/lyric-sequence.js'), 'utf8') },
@@ -1164,7 +1165,7 @@ assert(!autoPanelHtml.includes('id="autoPreviewText"'), 'random preview still co
 const copyrightGroups = JSON.parse(evaluate(runtime, 'JSON.stringify(window.NAIAutoUI.copyrightGroups())'));
 assert.strictEqual(copyrightGroups.find(group => group.label === 'Blue Archive').count, 71);
 assert.strictEqual(evaluate(runtime, 'window.NAIAutoUI.activePool("characters").length'), 454);
-assert.strictEqual(evaluate(runtime, 'window.NAIAutoUI.activePool("outfits").length'), 72+90);
+assert.strictEqual(evaluate(runtime, 'window.NAIAutoUI.activePool("outfits").length'), 72+160);
 evaluate(runtime, 'window.NAIAutoUI.addGroup("outfits", "테스트 그룹")');
 const addedOutfitId = evaluate(runtime,
   'window.NAIAutoUI.saveLibraryEntry("outfits", "prototype jacket", "", "").id');
