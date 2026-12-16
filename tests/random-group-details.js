@@ -124,3 +124,53 @@ run().catch(error=>{console.error(error);process.exitCode=1});
  assert.strictEqual(evaluate(restored,'NAIOutfits.catalog.length'),90);
  console.log('Outfit group tests passed: all 90 random and sequential draws, lookup, settings and restart.');
 }
+
+// Adding the optional pose group must not change an existing action pool.
+{
+ const fs=require('fs'), path=require('path');
+ const assets=path.resolve(__dirname,'../app/src/main/assets');
+ const tags={};
+ require('vm').runInNewContext(fs.readFileSync(path.join(assets,'tag-data.js'),'utf8'),{window:tags});
+ const general=new Set(tags.NAITagData.split('\n').filter(t=>t.startsWith('g')).map(t=>t.slice(1).replace(/_/g,' ')));
+ const a=createContext(), api=a.context.NAIAutoUI;
+ const original=fs.readFileSync(path.join(assets,'random/action.txt'),'utf8').trim().split(/\r?\n/);
+ assert.deepStrictEqual(Array.from(api.activePool('actions'),e=>e.prompt),original);
+ const group=groups(a,'actions').find(g=>g.id==='builtin2');
+ assert.strictEqual(group.name,'캐릭터 포즈');
+ assert.strictEqual(group.enabled,false);
+ const rows=group.entries;
+ assert.strictEqual(rows.length,80);
+ assert.strictEqual(new Set(rows.map(e=>e.label)).size,80);
+ assert.strictEqual(new Set(original.concat(rows.map(e=>e.prompt)).map(p=>p.replace(/_/g,' '))).size,original.length+80);
+ assert.strictEqual(rows.filter(e=>!e.prompt.includes(',')).length,72);
+ for(const row of rows){
+   const parts=row.prompt.split(', ');
+   assert(parts.length<=2 && parts.every(t=>general.has(t)),row.prompt);
+ }
+ api.openData('actions');
+ api.openFullList('builtin2');
+ for(const [q,tag] of [['ㅇㄹㅈ','wariza'],['요코즈와리','yokozuwari'],['손가락하트','finger heart'],['finger_heart','finger heart'],['정좌','seiza, hands on lap']]){
+   api.searchEntries(q,false);
+   assert(a.document.querySelector('#autoDataList').innerHTML.includes(tag),q);
+ }
+ api.setGroupEnabled('actions','builtin2',true);
+ assert.strictEqual(api.activePool('actions').length,original.length+80);
+ api.setGroupEnabled('actions','builtin',false);
+ evaluate(a,'state.characters[0].fixedPrompt="hero";state.characters[0].randomEnabled=true;NAIAutoUI.setCharacterRandomCategories(0,["actions"],["actions"]);');
+ rows.forEach((row,i)=>{
+   assert.strictEqual(api.generateRandom(()=>0,i).prompt,row.prompt);
+   assert.strictEqual(api.buildRequest().characters[0].positive,'hero, '+row.prompt);
+ });
+ api.setCharacterRandomCategories(0,['actions'],[]);
+ rows.forEach((row,i)=>assert.strictEqual(api.generateRandom(()=>(i+.5)/80,0).prompt,row.prompt));
+ api.setEntryEnabled('actions','builtin2',rows[0].id,false);
+ const restart=createContext(a.savedDraft,[],a.savedPreferences);
+ assert.strictEqual(call(restart,'activePool','actions').length,79);
+ assert(!call(restart,'activePool','actions').some(e=>e.prompt==='wariza'));
+ // Simulate a saved installation without the new group, using only a custom action.
+ const old=JSON.stringify({version:8,autoLibrary:{version:2,groups:{actions:[{id:'custom',name:'내 행동',enabled:true,entries:['my pose']}]}}});
+ const legacy=createContext(old,[],JSON.stringify({version:1,characters:[],builtinEnabled:{actions:false},builtin2Enabled:{outfits:true}}));
+ assert.deepStrictEqual(Array.from(call(legacy,'activePool','actions'),e=>e.prompt),['my pose']);
+ assert(groups(legacy,'outfits').find(g=>g.id==='builtin2').enabled);
+ console.log('Pose group passed: opt-in upgrade, general tags, Korean lookup, 80 sequential/random prompts, persistence.');
+}

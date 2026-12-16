@@ -73,6 +73,19 @@ const random = Object.fromEntries(fs.readdirSync(path.join(assets, 'random')).ma
     await entry.click();
     assert((await page.locator('#autoEditPrompt').inputValue()).startsWith('magical girl, '));
     await page.locator('#cancelAutoEdit').click();
+    await page.locator('#closeAutoFullList').click();
+    await page.locator('#autoDataCategory').selectOption('actions');
+    const poses=page.locator('#autoGroupList [data-group="builtin2"]');
+    assert((await poses.innerText()).includes('캐릭터 포즈'));
+    const optIn=page.locator('#autoGroupList [data-group-enable="builtin2"]');
+    assert(!(await optIn.isChecked()));
+    await optIn.check();
+    assert.strictEqual(await page.evaluate(()=>NAIAutoUI.activePool('actions').length),140);
+    await poses.click();
+    await page.locator('#autoEntrySearch').fill('ㅇㄹㅈ');
+    assert.strictEqual(await entry.count(),1);
+    await entry.click();
+    assert.strictEqual(await page.locator('#autoEditPrompt').inputValue(),'wariza');
     assert.deepStrictEqual(errors,[]);
     console.log('Browser UI passed: default-2 pagination, single-tap edit/delete, permanent exclusion, category Apply, activation commit and 360px modal bounds.');
   } finally {await browser.close();}
