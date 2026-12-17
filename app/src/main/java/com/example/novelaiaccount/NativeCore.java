@@ -33,6 +33,9 @@ final class NativeCore {
     static native boolean saveSeedPreferences(String preferencesJson);
     static native boolean migrateLegacyPreference(String key, String value);
 
+    static native String archiveIndex();
+    static native String archiveMetadata(String ids, boolean promptsOnly);
+    static native void deleteArchivedImages(String ids);
     static native String listArchivedImages(int page, int pageSize);
     static native void updateArchivedImageMetadata(String cacheId, String metadataJson);
     static native void deleteCachedImage(String cacheId);

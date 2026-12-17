@@ -411,6 +411,22 @@ export!(Java_com_example_novelaiaccount_NativeCore_migrateLegacyPreference(env, 
     to_jboolean(app().map(|a| a.migrate_legacy_preference(&key, &value)).unwrap_or(false))
 });
 
+export!(Java_com_example_novelaiaccount_NativeCore_archiveIndex(env) -> jstring = std::ptr::null_mut(); {
+    let value = app().map(|a| a.archive_index()).unwrap_or_default();
+    new_jstring(&mut env, &value)
+});
+
+export!(Java_com_example_novelaiaccount_NativeCore_archiveMetadata(env, ids: JString<'local>, prompts_only: jboolean) -> jstring = std::ptr::null_mut(); {
+    let ids = string_or_empty(&mut env, &ids);
+    let value = app().map(|a| a.archive_metadata(&ids, prompts_only != JNI_FALSE)).unwrap_or_default();
+    new_jstring(&mut env, &value)
+});
+
+export!(Java_com_example_novelaiaccount_NativeCore_deleteArchivedImages(env, ids: JString<'local>) -> () = (); {
+    let ids = string_or_empty(&mut env, &ids);
+    if let Some(app) = app() { app.delete_archived_images(ids) }
+});
+
 export!(Java_com_example_novelaiaccount_NativeCore_listArchivedImages(env, page: jint, page_size: jint) -> jstring = std::ptr::null_mut(); {
     let value = app().map(|a| a.list_archived_images(page, page_size)).unwrap_or_default();
     new_jstring(&mut env, &value)

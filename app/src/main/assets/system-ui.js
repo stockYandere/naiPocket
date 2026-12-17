@@ -89,6 +89,7 @@
       closeHistoryPrompt();
       return true;
     }
+    if (window.NAIArchive && window.NAIArchive.handleBack()) return true;
     var archivePreviewModal = query('#archivePreviewModal');
     if (archivePreviewModal && !archivePreviewModal.classList.contains('hidden')) {
       if (window.NAIArchive && typeof window.NAIArchive.closePreview === 'function') {
@@ -100,7 +101,8 @@
     }
     var archiveModal = query('#archiveModal');
     if (archiveModal && !archiveModal.classList.contains('hidden')) {
-      archiveModal.classList.add('hidden');
+      if (window.NAIArchive) window.NAIArchive.close();
+      else archiveModal.classList.add('hidden');
       return true;
     }
     if (window.NAIAutoUI && typeof window.NAIAutoUI.closeTopModal === 'function' &&

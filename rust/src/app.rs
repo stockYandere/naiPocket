@@ -333,6 +333,41 @@ impl App {
 
     // ---- archive ---------------------------------------------------------
 
+    pub fn archive_index(&self) -> String {
+        let rows: Vec<_> = self.cache.archive_index().into_iter().map(|(id, time, mime)| {
+            json!({"cacheId": id, "modifiedAt": time, "mimeType": mime})
+        }).collect();
+        Value::Array(rows).to_string()
+    }
+
+    pub fn archive_metadata(&self, ids: &str, prompts_only: bool) -> String {
+        let ids: Vec<String> = serde_json::from_str(ids).unwrap_or_default();
+        let limit = if prompts_only { 24 } else { 1 };
+        let rows = ids.iter().take(limit).map(|id| {
+            let saved: Value = serde_json::from_str(&self.cache.archived_metadata(id)).unwrap_or(Value::Null);
+            if !prompts_only { return saved; }
+            let request = &saved["meta"]["request"];
+            let mut texts = vec![request["prompt"].as_str().unwrap_or("")];
+            if let Some(chars) = request["characters"].as_array() {
+                texts.extend(chars.iter().filter_map(|c| c["positive"].as_str()));
+            }
+            json!(texts)
+        }).collect();
+        Value::Array(rows).to_string()
+    }
+
+    pub fn delete_archived_images(self: &Arc<Self>, ids: String) {
+        let app = self.clone();
+        // Never re-query by position or filter after the user confirms the IDs.
+        self.incoming_worker.execute(move || {
+            let mut ids: Vec<String> = serde_json::from_str(&ids).unwrap_or_default();
+            if ids.len() > cache::MAX_ENTRIES { ids.clear(); }
+            ids.retain(|id| app.cache.delete_archived(id));
+            let removed = json!(ids);
+            app.eval(format!("window.NAIArchive&&window.NAIArchive.onDeleted({removed})"));
+        });
+    }
+
     pub fn list_archived_images(&self, page: i32, page_size: i32) -> String {
         let safe_page_size = page_size.clamp(1, 24) as i64;
         let total = self.cache.count_entries() as i64;
@@ -861,6 +896,26 @@ mod tests {
         let script = platform.scripts.lock().unwrap()[0].clone();
         assert!(script.starts_with("window.NAIApp&&window.NAIApp.onGenerationError(\""));
         assert!(script.contains("저장된 API 키가 없습니다."));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn archive_snapshot_and_selective_deletion() {
+        let (app, platform, root) = setup("archive-delete");
+        let first = app.cache.store(&sample_png(32, 32), "image/png").unwrap().id;
+        let saved = json!({"meta":{"request":{"prompt":"main", "characters":[{"positive":"a","negative":"b"}]}}});
+        app.update_archived_image_metadata(&first, &saved.to_string());
+        let ids = json!([first]).to_string();
+        assert_eq!(serde_json::from_str::<Value>(&app.archive_index()).unwrap()[0]["cacheId"], first.as_str());
+        assert_eq!(app.archive_metadata(&ids, true), json!([["main", "a"]]).to_string());
+        assert_eq!(app.archive_metadata(&ids, false), json!([saved]).to_string());
+        let next = app.cache.store(&sample_png(32, 32), "image/png").unwrap().id;
+        app.delete_archived_images(json!([first, "../bad"]).to_string());
+        wait_until(|| !platform.scripts.lock().unwrap().is_empty());
+        assert!(platform.scripts.lock().unwrap()[0].contains(&format!("onDeleted({ids})")));
+        assert!(app.cache.resolve(&first).is_none());
+        assert!(app.cache.archived_metadata(&first).is_empty());
+        assert!(app.cache.resolve(&next).is_some());
         let _ = std::fs::remove_dir_all(root);
     }
 

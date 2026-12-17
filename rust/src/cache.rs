@@ -114,12 +114,33 @@ impl GeneratedImageCache {
         })
     }
 
-    pub fn delete(&self, id: &str) {
+    // A stable, lightweight snapshot. Only the visible original needs full metadata.
+    pub fn archive_index(&self) -> Vec<(String, i64, &'static str)> {
         let _guard = self.guard();
-        if let Some(cached) = self.resolve_unlocked(id) {
-            let _ = fs::remove_file(cached.path);
+        self.originals_newest_first().into_iter().filter_map(|(path, time)| {
+            let (id, ext) = split_id(path.file_name()?.to_str()?)?;
+            Some((id.to_owned(), time, mime_for_extension(ext)))
+        }).collect()
+    }
+
+    pub fn archived_metadata(&self, id: &str) -> String {
+        let _guard = self.guard();
+        if valid_id(id) { self.read_metadata(id) } else { String::new() }
+    }
+
+    pub fn delete_archived(&self, id: &str) -> bool {
+        if !valid_id(id) { return false; }
+        let _guard = self.guard();
+        if let Some(file) = self.resolve_unlocked(id) {
+            if fs::remove_file(file.path).is_err() { return false; }
         }
+        // Images auto-pruned since selection are also absent from this snapshot.
         self.remove_sidecars(id);
+        true
+    }
+
+    pub fn delete(&self, id: &str) {
+        self.delete_archived(id);
     }
 
     pub fn resolve_thumbnail(&self, id: &str) -> Option<CachedFile> {

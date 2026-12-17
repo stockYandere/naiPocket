@@ -82,13 +82,28 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
 <div id="archiveModal" class="modal-backdrop hidden">
   <div class="archive-card" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
     <div class="settings-head"><div><h2 id="archiveTitle">이전 그림 기록소</h2><small id="archiveSummary">영구 보관 기록을 불러오는 중…</small></div><button id="closeArchive" class="modal-close" aria-label="닫기">×</button></div>
+    <div class="archive-tools">
+      <button id="archiveFilter">캐릭터별 보기 ▾</button>
+      <button id="archiveReset" class="hidden">해제</button>
+      <button id="archiveSelect">선택</button>
+      <button id="archiveDelete" class="archive-danger">모두 지우기</button>
+    </div>
     <div id="archiveGrid" class="archive-grid"></div>
     <div class="archive-pages"><button id="archivePrev" class="action">이전</button><b id="archivePage">0 / 0</b><button id="archiveNext" class="action">다음</button></div>
+  </div>
+</div>
+<div id="archivePicker" class="modal-backdrop hidden">
+  <div class="archive-picker-card" role="dialog" aria-modal="true" aria-labelledby="archivePickerTitle">
+    <div class="settings-head"><h2 id="archivePickerTitle">캐릭터별 보기</h2><button id="archivePickerClose" class="modal-close" aria-label="닫기">×</button></div>
+    <input type="search" id="archiveSearch" placeholder="이름 또는 작품명 검색" aria-label="캐릭터 검색" autocomplete="off">
+    <small id="archiveProgress"></small>
+    <div id="archiveNames"></div>
   </div>
 </div>
 <div id="archivePreviewModal" class="modal-backdrop archive-preview-backdrop hidden">
   <div class="archive-preview-card" role="dialog" aria-modal="true" aria-labelledby="archivePreviewTitle">
     <div class="settings-head"><div><h2 id="archivePreviewTitle">이전 그림</h2><small id="archivePreviewInfo">원본을 불러오는 중…</small></div><button id="closeArchivePreview" class="modal-close" aria-label="닫기">×</button></div>
+    <div id="archiveTags" class="hidden" aria-label="같은 캐릭터 모아보기"></div>
     <button type="button" id="archivePreviewPrompt" class="archive-preview-image" aria-label="이 그림의 프롬프트 확인 및 재사용"><img id="archivePreviewImage" alt="이전 생성 그림"></button>
     <div class="archive-preview-actions"><button id="archivePreviewPrev" class="action" aria-label="이전 그림">이전</button><button id="saveArchiveImage" class="action primary">저장하기</button><button id="archivePreviewNext" class="action" aria-label="다음 그림">다음</button></div>
   </div>

@@ -71,6 +71,68 @@ async function checkArchivePrompts(page) {
   assert.deepStrictEqual(await page.evaluate(()=>[state.selectedHistoryId,state.history,!!window.unexpectedGeneration]),
     [original.selected,original.history,false]);
 }
+async function checkArchiveManagement(page) {
+  const click = selector => page.locator(selector).click();
+  await page.evaluate(() => {
+    openPanel(0);
+    const rows = Array.from({length:31}, (_,i) => ({
+      cacheId:'test_'+i,
+      meta:{request:{prompt:i%2 ? '1.1::crazy_mita_(miside)::, blue dress' : 'garden',
+        characters:[{positive:'solo'}, {positive:'smile'},
+          {positive:i===30 ? 'other (miside)' : 'crazy mita (miside), seiza',negative:'crazy mita (miside)'}]}}
+    }));
+    const byId = new Map(rows.map(r=>[r.cacheId,r]));
+    AndroidNovelAI.archiveIndex = () => JSON.stringify(Array.from(byId.keys(),cacheId=>({cacheId})));
+    AndroidNovelAI.archiveMetadata = (ids,short) => JSON.stringify(JSON.parse(ids).map(id=>{
+      const r = byId.get(id);
+      return short ? [r.meta.request.prompt,...r.meta.request.characters.map(c=>c.positive)] : r;
+    }));
+    window.removals = [];
+    AndroidNovelAI.deleteArchivedImages = data => {
+      const ids = JSON.parse(data);
+      window.removals.push(ids);
+      ids.forEach(id=>byId.delete(id));
+      setTimeout(()=>NAIArchive.onDeleted(ids),0);
+    };
+  });
+  await click('#resultArchive');
+  await click('#archiveFilter');
+  await page.locator('#archiveSearch').fill('crazy mita');
+  const match = page.locator('#archiveNames button').filter({hasText:'crazy mita'});
+  assert((await match.textContent()).includes('30장'));
+  await match.click();
+  assert.strictEqual(await page.locator('#archivePage').textContent(),'1 / 5');
+  await click('[data-archive-index="0"]');
+  await click('#archiveTags button');
+  await page.locator('#archivePicker').waitFor({state:'hidden'});
+  const first = page.locator('[data-archive-index="0"]');
+  await first.click({delay:550});
+  assert.strictEqual(await first.getAttribute('aria-pressed'),'true');
+  for(let i=0;i<3;i++) {
+    await click('#archiveNext');
+    await click('#archiveFilter');
+  }
+  assert.strictEqual(await page.locator('#archiveDelete').textContent(),'19장 삭제');
+  page.once('dialog',d=>d.dismiss());
+  await click('#archiveDelete');
+  assert.strictEqual(await page.evaluate(()=>window.removals.length),0);
+  async function confirmDeletion(count) {
+    page.once('dialog',async d=>{assert(d.message().includes(count+'장'));await d.accept();});
+    await click('#archiveDelete');
+    await page.waitForFunction(()=>!document.querySelector('#archiveSummary').textContent.includes('지우는 중'));
+  }
+  await confirmDeletion(19);
+  await confirmDeletion(11);
+  assert(await page.locator('#archiveDelete').isDisabled());
+  await click('#archiveReset');
+  await confirmDeletion(1);
+  const removals = await page.evaluate(()=>window.removals);
+  assert.deepStrictEqual(removals.map(a=>a.length),[19,11,1]);
+  assert.strictEqual(new Set(removals.flat()).size,31);
+  assert.deepStrictEqual(removals[2],['test_30']);
+  assert.strictEqual(await page.locator('#archivePage').textContent(),'0 / 0');
+  await click('#closeArchive');
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
@@ -185,6 +247,7 @@ async function checkArchivePrompts(page) {
    assert.strictEqual(await page.evaluate(()=>JSON.parse(window._savedDraft).promptSet.items.length),0);
    assert.deepStrictEqual(await page.evaluate(()=>({main:state.mainPositive,characters:JSON.stringify(state.characters),history:JSON.stringify(state.history)})),retained);
    await checkArchivePrompts(page);
+   await checkArchiveManagement(page);
    assert.deepStrictEqual(errors,[]);await context.close();
   }
   console.log('Browser UX passed at 360×740, 360×500 and 412×915: full-width wrapped random group names, list-only scrolling with 30 extra groups, generation/account status confined to app-name area with visible balance and settings, timed title restore, removed import and main/character favorite rows, styled bounded favorites inside cleanup, main/current character additions without deleting, removed result buttons, immediate image menu and bottom popup action, contained layouts, imports, set result preview and last-success prompt synchronization.');

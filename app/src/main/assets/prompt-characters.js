@@ -48,23 +48,30 @@
     var name = prompt.slice(0, start).replace(/_$/, ''), work = prompt.slice(start + 1, end);
     return name && work ? {name: name, work: work} : null;
   }
-  function extract(texts) {
-    var result = [], seen = Object.create(null), catalog = Object.create(null);
+  function buildCatalog() {
+    var catalog = Object.create(null);
     // One local index per operation; every prompt token uses a constant-time lookup.
     NAIAutoUI.characterCatalog().forEach(function (entry) {
       var k = identity(entry.prompt), old = catalog[k], qualified = qualification(canonical(entry.prompt));
       var score = (qualified ? 2 : 0) + (entry.copyright ? 1 : 0);
       if (!old || score > old.score) catalog[k] = {prompt: entry.prompt, copyright: entry.copyright || '', score: score};
     });
+    return catalog;
+  }
+  function extract(texts, archiveCatalog, allTags) {
+    var result = [], seen = Object.create(null), catalog = archiveCatalog || buildCatalog();
     (Array.isArray(texts) ? texts : [texts]).forEach(function (text) {
       tokens(text).forEach(function (token) {
+        var explicit = /^(?:[\[{ ]*)character\s*:/i.test(token);
         token = unwrap(token);
+        if (archiveCatalog) token = token.replace(/[ _]*\(cosplay\)$/i, '').trim();
         if (!token || /^(?:artist|style|lora|embedding|creator|copyright)\s*:/i.test(token)) return;
         var prompt = canonical(token), known = catalog[identity(prompt)], qualified = qualification(prompt);
-        if (!known && (!qualified || /^(?:style|medium|cosplay|cosplayer|artist|place)$/i.test(qualified.work))) return;
+        if (allTags) allTags.add(identity(prompt));
+        if (!known && !(archiveCatalog && explicit) && (!qualified || /^(?:style|medium|cosplay|cosplayer|artist|place)$/i.test(qualified.work))) return;
         if (known) prompt = known.prompt;
-        var work = known ? known.copyright : qualified.work.replace(/_/g, ' ');
-        if (prompt.length > 500 || work.length > 120 || NAICharacterExclusions.isExcluded(prompt)) return;
+        var work = known ? known.copyright : qualified ? qualified.work.replace(/_/g, ' ') : '';
+        if (prompt.length > 500 || work.length > 120 || (!archiveCatalog && NAICharacterExclusions.isExcluded(prompt))) return;
         var k = identity(prompt); if (seen[k]) return; seen[k] = true;
         result.push({prompt: prompt, copyright: work, known: !!known, selected: !!known});
       });
@@ -192,5 +199,5 @@
   q('#addCollectedCharacters').onclick = addSelected;
   q('#collectCharactersModal').addEventListener('click', function (event) { if (event.target.id === 'collectCharactersModal') close(); });
   q('#collectCharactersModal').classList.add('hidden');
-  window.NAIPromptCharacters = {extract: extract, promptTexts: promptTexts, open: open, openPromptSet: openPromptSet, close: close, isOpen: isOpen};
+  window.NAIPromptCharacters = {buildCatalog: buildCatalog, extract: extract, promptTexts: promptTexts, open: open, openPromptSet: openPromptSet, close: close, isOpen: isOpen};
 }());

@@ -6,3 +6,41 @@
 #archivePreviewPrompt { padding: 0; touch-action: manipulation; }
 /* The original stays open behind both dialogs for Cancel and Android Back. */
 #historyPromptModal, #historyReuseModal { z-index: 175; }
+.archive-card { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto; }
+.archive-tools, #archiveTags { display:flex; gap:5px; padding-bottom:7px; min-width:0; }
+.archive-tools button, #archiveTags button, #archiveNames button {
+  color:#dce5ef; background:#1c2430; border:1px solid #394656; border-radius:7px;
+  padding:0 9px; font-size:12px; font-weight:650; min-height:34px; white-space:nowrap;
+}
+.archive-tools #archiveFilter { flex:1; text-overflow:ellipsis; overflow:hidden; min-width:0; text-align:left; }
+.archive-tools .archive-danger { color:#ffb3ad; border-color:#623a41; background:#2d1d25; }
+.archive-tools button:disabled { opacity:.45; }
+.archive-item { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.archive-item img { -webkit-user-drag:none; pointer-events:none; }
+.archive-item[aria-pressed]::before {
+  position:absolute; content:''; top:6px; left:6px; background:#0d1429b5; color:#101927;
+  border:1px solid #e3edff; border-radius:50%; width:20px; line-height:20px; height:20px;
+  font-size:14px; font-weight:900; z-index:1;
+}
+.archive-item[aria-pressed=true] { border-color:#98c7ff; box-shadow:inset 0 0 0 2px #98c7ff; }
+.archive-item[aria-pressed=true]::before { content:'✓'; background:#98c7ff; }
+.archive-item[aria-pressed=true] img { opacity:.7; }
+#archivePicker { z-index:171; }
+.archive-picker-card {
+  width:min(100%,410px); height:min(100%,520px); min-width:0; display:grid;
+  grid-template-rows:auto auto auto minmax(0,1fr); padding:12px; background:#111720;
+  border:1px solid #394656; border-radius:14px;
+}
+#archiveSearch { width:100%; min-width:0; padding:8px; font-size:14px; color:#edf3ff; background:#090d13; border:1px solid #394656; border-radius:7px; }
+#archiveProgress { color:#aeb8c5; padding:8px 0; font-size:11px; }
+#archiveNames { overflow-y:auto; min-height:0; }
+#archiveNames button { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px; text-align:left; min-height:40px; white-space:normal; overflow-wrap:anywhere; }
+#archiveNames small { flex:none; color:#a3caff; }
+#archivePreviewModal .archive-preview-card { grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); }
+#archiveTags { overflow-x:auto; }
+#archiveTags button { min-height:29px; font-size:11px; color:#bedcff; }
+#archivePreviewPrompt { grid-row:3; }
+#archivePreviewModal .archive-preview-actions { grid-row:4; }
+@media(max-width:380px) {
+  .archive-tools button { padding:0 6px; font-size:11px; }
+}

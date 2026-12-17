@@ -851,6 +851,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String archiveIndex() {
+            return NativeCore.archiveIndex();
+        }
+
+        @JavascriptInterface
+        public String archiveMetadata(String ids, boolean promptsOnly) {
+            return NativeCore.archiveMetadata(ids, promptsOnly);
+        }
+
+        @JavascriptInterface
+        public void deleteArchivedImages(String ids) {
+            NativeCore.deleteArchivedImages(ids);
+        }
+
+        @JavascriptInterface
         public String listArchivedImages(int page, int pageSize) {
             return NativeCore.listArchivedImages(page, pageSize);
         }
