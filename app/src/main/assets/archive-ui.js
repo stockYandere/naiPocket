@@ -148,6 +148,9 @@
   q('#archivePreviewModal').addEventListener('click', function (event) {
     if (event.target.id === 'archivePreviewModal') closePreview();
   });
+  q('#archivePreviewPrompt').onclick = function () {
+    if (previewRecord) showImagePrompt(previewRecord, true);
+  };
   q('#saveArchiveImage').onclick = savePreview;
   q('#archivePreviewPrev').onclick = function () { movePreview(-1); };
   q('#archivePreviewNext').onclick = function () { movePreview(1); };

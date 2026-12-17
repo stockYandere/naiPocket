@@ -7,6 +7,70 @@ const executable=process.env.NAI_CHROMIUM_PATH;
 function chunk(type,text){const body=Buffer.from(text),n=Buffer.alloc(4);n.writeUInt32BE(body.length);return Buffer.concat([n,Buffer.from(type),body,Buffer.alloc(4)]);}
 const imageBase=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVb4AAAAASUVORK5CYII=','base64');
 const oneImage=Buffer.concat([imageBase.subarray(0,imageBase.length-12),chunk('tEXt','Software\0NovelAI'),chunk('tEXt','Comment\0'+JSON.stringify({prompt:'single image imported',uc:'bad quality',seed:42,width:640,height:960,steps:19,scale:4.2,sampler:'k_euler',model:'nai-diffusion-5-full',v4_prompt:{caption:{base_caption:'single image imported',char_captions:[{char_caption:'vila_(reverse:1999), dress',centers:[{x:.2,y:.4}]}]}}})),imageBase.subarray(imageBase.length-12)]);
+async function checkArchivePrompts(page) {
+  await page.route('https://nai-pocket.invalid/cache-thumb/**', route =>
+    route.fulfill({contentType:'image/png', body:imageBase}));
+  const click = selector => page.locator(selector).click();
+  const visible = selector => page.locator(selector).isVisible();
+  const original = await page.evaluate(() => {
+    openPanel(0);
+    const records = Array.from({length:7}, (_, i) => ({
+      cacheId:'old-'+i,
+      meta:i === 5 ? {} : {seed:420+i, request:{
+        prompt:'archived '+i, negativePrompt:'archive negative', width:1024, height:1536,
+        characters:[{positive:'old character '+i, negative:'bad hands', x:0.25, y:0.75}]
+      }}
+    }));
+    AndroidNovelAI.listArchivedImages = (page,size) => JSON.stringify({
+      page, total:records.length, items:records.slice(page*size,(page+1)*size)
+    });
+    AndroidNovelAI.generateImage = () => { window.unexpectedGeneration = true; };
+    return {main:state.mainPositive, selected:state.selectedHistoryId, width:state.width, history:state.history};
+  });
+  await click('#resultArchive');
+  await click('[data-archive-index="5"]');
+  await click('#archivePreviewImage');
+  assert(await page.locator('#reuseHistoryPrompt').isDisabled());
+  assert(await page.locator('#addHistoryCharacterPrompt').isDisabled());
+  await click('#closeHistoryPrompt');
+  await click('#archivePreviewNext');
+  await click('#archivePreviewImage');
+  assert.strictEqual(await page.locator('#historyCharacterPrompts').textContent(),'old character 6');
+  assert(!await visible('#openHistoryViewerFromPrompt'));
+  await click('#historyMainDetails summary');
+  assert.strictEqual(await page.locator('#historyMainPositive').textContent(),'archived 6');
+  await click('#reuseHistoryPrompt');
+  assert((await page.locator('#historySeedHint').textContent()).includes('426'));
+  await page.evaluate(()=>NAIApp.handleSystemBack());
+  assert(await visible('#historyPromptModal'));
+  await page.evaluate(()=>NAIApp.handleSystemBack());
+  assert(await visible('#archivePreviewImage'));
+  assert((await page.locator('#archivePreviewImage').getAttribute('src')).endsWith('/old-6'));
+  assert.strictEqual(await page.evaluate(()=>state.mainPositive),original.main);
+  await click('#archivePreviewImage');
+  await click('#reuseHistoryPrompt');
+  await click('#historySeed');
+  await click('#applyHistoryPrompts');
+  assert(!await visible('#archiveModal') && !await visible('#archivePreviewModal'));
+  assert.strictEqual(await page.locator('#mainPrompt').inputValue(),'archived 6');
+  assert.deepStrictEqual(await page.evaluate(()=>[state.width,state.seedFixed,state.seedValue,state.characters[0].negative]),
+    [original.width,true,426,'bad hands']);
+  await page.evaluate(()=>openPanel(0));
+  await click('#imagePaneImport');
+  assert(await visible('#openHistoryViewerFromPrompt'));
+  await click('#closeHistoryPrompt');
+  await click('#resultArchive');
+  await click('[data-archive-index="0"]');
+  await click('#archivePreviewImage');
+  await click('#reuseHistoryPrompt');
+  await click('#cancelHistoryReuse');
+  await click('#reuseHistoryPrompt');
+  await click('#applyHistoryAll');
+  assert.deepStrictEqual(await page.evaluate(()=>[state.mainPositive,state.width,state.height,state.seedValue]),
+    ['archived 0',1024,1536,426]);
+  assert.deepStrictEqual(await page.evaluate(()=>[state.selectedHistoryId,state.history,!!window.unexpectedGeneration]),
+    [original.selected,original.history,false]);
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
@@ -120,6 +184,7 @@ const oneImage=Buffer.concat([imageBase.subarray(0,imageBase.length-12),chunk('t
    assert(await page.locator('#openPromptSet').isDisabled());
    assert.strictEqual(await page.evaluate(()=>JSON.parse(window._savedDraft).promptSet.items.length),0);
    assert.deepStrictEqual(await page.evaluate(()=>({main:state.mainPositive,characters:JSON.stringify(state.characters),history:JSON.stringify(state.history)})),retained);
+   await checkArchivePrompts(page);
    assert.deepStrictEqual(errors,[]);await context.close();
   }
   console.log('Browser UX passed at 360×740, 360×500 and 412×915: full-width wrapped random group names, list-only scrolling with 30 extra groups, generation/account status confined to app-name area with visible balance and settings, timed title restore, removed import and main/character favorite rows, styled bounded favorites inside cleanup, main/current character additions without deleting, removed result buttons, immediate image menu and bottom popup action, contained layouts, imports, set result preview and last-success prompt synchronization.');

@@ -79,6 +79,16 @@
       window.NAIHistoryViewer.close();
       return true;
     }
+    var historyReuseModal = query('#historyReuseModal');
+    if (historyReuseModal && !historyReuseModal.classList.contains('hidden')) {
+      closeHistoryReuse(true);
+      return true;
+    }
+    var historyPromptModal = query('#historyPromptModal');
+    if (historyPromptModal && !historyPromptModal.classList.contains('hidden')) {
+      closeHistoryPrompt();
+      return true;
+    }
     var archivePreviewModal = query('#archivePreviewModal');
     if (archivePreviewModal && !archivePreviewModal.classList.contains('hidden')) {
       if (window.NAIArchive && typeof window.NAIArchive.closePreview === 'function') {
@@ -101,16 +111,6 @@
       return true;
     }
     if (closePositionEditorFromBack()) return true;
-    var historyReuseModal = query('#historyReuseModal');
-    if (historyReuseModal && !historyReuseModal.classList.contains('hidden')) {
-      closeHistoryReuse(true);
-      return true;
-    }
-    var historyPromptModal = query('#historyPromptModal');
-    if (historyPromptModal && !historyPromptModal.classList.contains('hidden')) {
-      closeHistoryPrompt();
-      return true;
-    }
     var importModal = query('#importModal');
     if (importModal && !importModal.classList.contains('hidden')) {
       closeImport();
