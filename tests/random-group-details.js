@@ -238,3 +238,33 @@ run().catch(error=>{console.error(error);process.exitCode=1});
  }
  console.log('All four optional scene groups passed: upgrade, dictionary, search, random and sequential prompts, restart.');
 }
+
+// Exercise all three stock groups. Old names must not return via the bundled fallback.
+{
+ const app=createContext(), api=app.context.NAIAutoUI;
+ const stock=groups(app,'outfits');
+ const all=stock.flatMap(g=>g.entries);
+ assert.strictEqual(all.length,72+292+160);
+ for(const e of all){
+   assert(!/helmet|armor|armour|military uniform|track suit|combat boots|cycling|ski goggles|wetsuit|knee-length cycling shorts|track pants|tactical clothes|snowboard|chest guard|chest protector|breastplate|pauldrons/i.test(e.prompt.replace(/_/g,' ')),e.prompt);
+ }
+ const outfits=stock.find(g=>g.id==='outfitCatalog').entries;
+ const lookup=name=>outfits.find(e=>e.label===name).prompt;
+ for(const name of ['배구 선수','테니스 선수','피겨 스케이터','육상 선수','발레리나','리듬체조 선수','요가복','롤러 디스코']){
+   assert(!/hood|goggles|mask|hat\b|visor|helmet|coat|jacket/.test(lookup(name)));
+ }
+ assert(lookup('배구 선수').includes('tight shirt, short shorts'));
+ assert(lookup('테니스 선수').includes('sleeveless shirt, pleated skirt'));
+ for(const name of ['발레코어','리본 코케트','오프숄더 니트','어깨트임 원피스','프렌치 걸리','페어리코어'])assert(lookup(name));
+ for(const name of ['갑옷','기사 드레스','사이클','스노보더','승마','전술 요원'])assert.strictEqual(app.context.NAIOutfits.search(name).length,0);
+ const saved=JSON.stringify({version:1,characters:[],builtinEdits:{outfits:{outfitCatalog:{
+   'outfitCatalog:기사 드레스':{prompt:'my own gown'},
+   'outfitCatalog:배구 선수':{prompt:'volleyball uniform, shorts, knee pads, sneakers'}
+ }}},entryDisabled:{outfits:{outfitCatalog:['outfitCatalog:기사 드레스']}}});
+ const old=createContext('',[],saved);
+ const upgraded=groups(old,'outfits').find(g=>g.id==='outfitCatalog').entries;
+ assert(upgraded.some(e=>e.prompt==='my own gown'&&!e.enabled));
+ assert.strictEqual(upgraded.find(e=>e.label==='배구 선수').prompt,lookup('배구 선수'));
+ assert(!old.context.NAIAutoUI.activePool('outfits').some(e=>e.prompt==='my own gown'));
+ console.log('Wardrobe refresh passed: catalog, basic, coordinates, light sportswear, old edit preservation.');
+}

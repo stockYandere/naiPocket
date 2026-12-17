@@ -207,16 +207,18 @@
     var at = -1, previous;
     history.some(function (record) {
       if (!record || record.field !== field) return false;
-      var found = NAIOutfits.catalog.find(function (row) { return row.name === record.name; });
-      if (!found) return false;
-      var start = value.indexOf(found.text), end = start + found.text.length;
-      if (start < 0 || start !== value.lastIndexOf(found.text) ||
-          !(end <= token.start || start >= token.end) ||
-          !/(?:^|[,\n{\[|]|::)\s*$/.test(value.slice(0, start)) ||
-          !/^\s*(?:$|[,\n}\]|]|::)/.test(value.slice(end))) return false;
-      at = start;
-      previous = found.text;
-      return true;
+      var current = NAIOutfits.catalog.find(function (row) { return row.name === record.name; });
+      return [current && current.text, NAIOutfits.previousText(record.name)].some(function (text) {
+        if (!text) return false;
+        var start = value.indexOf(text), end = start + text.length;
+        if (start < 0 || start !== value.lastIndexOf(text) ||
+            !(end <= token.start || start >= token.end) ||
+            !/(?:^|[,\n{\[|]|::)\s*$/.test(value.slice(0, start)) ||
+            !/^\s*(?:$|[,\n}\]|]|::)/.test(value.slice(end))) return false;
+        at = start;
+        previous = text;
+        return true;
+      });
     });
     var before = value.slice(0, token.start), after = value.slice(token.end), result, caret;
     if (at < 0) {

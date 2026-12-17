@@ -34,6 +34,7 @@ const scripts = [
   { name: 'settings-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/settings-ui.js'), 'utf8') },
   { name: 'korean-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/korean-catalog.js'), 'utf8') },
   { name: 'outfit-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/outfit-catalog.js'), 'utf8') },
+  { name: 'outfit-upgrade.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/outfit-upgrade.js'), 'utf8') },
   { name: 'pose-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/pose-catalog.js'), 'utf8') },
   { name: 'scene-catalogs.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/scene-catalogs.js'), 'utf8') },
   { name: 'auto-ui.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/auto-ui.js'), 'utf8') },

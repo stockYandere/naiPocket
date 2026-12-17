@@ -53,16 +53,16 @@ off-shoulder shirt, long sleeves, miniskirt, knee boots
 off-shoulder shirt, long sleeves, pants, flats
 hoodie, jeans, sneakers
 hoodie, cargo skirt, sneakers
-hoodie, bike shorts, socks, sneakers
+cropped hoodie, leggings, ankle socks, sneakers
 hoodie, pleated skirt, sneakers
 sweater, loose clothes, jeans, sneakers
 sweater, loose clothes, long skirt, sneakers
 sweater, loose clothes, pants, sneakers
 sweater, loose clothes, miniskirt, socks, loafers
-sportswear, sweatpants, sneakers
-sportswear, long skirt, sneakers
-sportswear, shorts, socks, sneakers
-sportswear, pleated skirt, sneakers
+sports bra, yoga pants, barefoot
+tennis uniform, sleeveless shirt, pleated skirt, sneakers
+volleyball uniform, short shorts, knee pads, sneakers
+cheerleader, crop top, pleated skirt, sneakers
 tank top, lowleg pants, jeans, sneakers
 tank top, miniskirt, knee boots
 tank top, long skirt, flats
@@ -190,26 +190,26 @@ halter top, pleated palazzo pants, sandals
 square-neck top, ribbed knit, button-front midi skirt, loafers
 wrap blouse, bell sleeves, tapered trousers, pumps
 lace blouse, lined bodice, cap sleeves, linen shorts, espadrilles
-graphic t-shirt, parachute pants, high tops
-rugby shirt, color block, denim skirt, sneakers
-mesh-sleeve top, lined torso, cargo pants, combat boots
+print shirt, high-waist shorts, ankle socks, sneakers
+polo shirt, denim skirt, hair ribbon, sneakers
+lace shirt, camisole, high-waist skirt, ankle boots
 asymmetric crop top, one long sleeve, skort, platform sneakers
-baseball jersey, short sleeves, denim bermuda shorts, sneakers
+tied shirt, denim shorts, hair scarf, sandals
 polo shirt, pleated tennis skirt, high tops
 sleeveless denim top, front zipper, cargo shorts, sneakers
 raglan shirt, cropped sleeves, wide-leg jeans, skate shoes
 ribbed tank top, drawstring maxi skirt, platform sandals
-cropped sweatshirt, balloon sleeves, tapered joggers, sneakers
-sportswear, racerback top, flared leggings, running shoes
-sportswear, short-sleeved jersey, track shorts, sneakers
-sportswear, fitted long-sleeve top, tennis skirt, sneakers
-sportswear, tank top, running shorts, sneakers
-sportswear, zip-front fitted top, track pants, sneakers
-sportswear, sleeveless polo shirt, golf skirt, athletic shoes
-sportswear, leotard, opaque tights, ballet slippers
-sportswear, long-sleeved unitard, geometric panels, sneakers
-sportswear, cycling jersey, knee-length cycling shorts, athletic shoes
-sportswear, dance top, harem pants, jazz shoes
+cropped sweater, puffy sleeves, leggings, sneakers
+sports bra, leggings, sneakers
+track uniform, crop top, short shorts, sneakers
+tennis uniform, polo shirt, pleated skirt, wristband, sneakers
+tank top, short shorts, ankle socks, sneakers
+sleeveless hoodie, crop top, leggings, sneakers
+polo shirt, miniskirt, kneehighs, sneakers
+ballet, leotard, tutu, ballet slippers
+figure skating dress, gradient dress, ice skates
+rhythmic gymnastics, sleeveless leotard, hair ribbon, gymnastics ribbon
+dancer, off-shoulder shirt, layered skirt, ankle ribbon
 retro dress, 1950s style, swing skirt, short sleeves, gingham, pumps
 retro dress, 1920s style, dropped waist, fringe hem, sleeveless, t-strap heels
 retro dress, 1960s style, shift dress, sleeveless, color block, go-go boots
@@ -266,20 +266,20 @@ gothic dress, pointed collar, puff sleeves, cross-laced waist, mary janes
 gothic outfit, structured sleeveless top, ruffled high-low skirt, ankle boots
 gothic dress, bell sleeves, damask pattern, fitted waist, tall boots
 gothic outfit, lace-paneled lined blouse, pinstripe trousers, pointed shoes
-gothic dress, sailor collar, long sleeves, flared knee-length skirt, combat boots
+gothic dress, sailor collar, long sleeves, flared knee-length skirt, mary janes
 gothic outfit, asymmetric knitted top, layered tulle midi skirt, platform boots
 gothic dress, sweetheart neckline, puff sleeves, bustled long skirt, pumps
 gothic outfit, ruched velvet top, tiered shorts, opaque tights, lace-up shoes
 maid dress, peter pan collar, short puff sleeves, frilled hem, opaque tights, mary janes
 sailor uniform, short-sleeved sailor top, pleated skirt, knee socks, loafers
 nurse uniform, collared short-sleeved dress, button front, flat shoes
-chef uniform, double-breasted shirt, checked trousers, clogs
+chef hat, frilled apron, gingham dress, flats
 flight attendant uniform, fitted short-sleeved blouse, pencil skirt, pumps
-mechanic uniform, short-sleeved coveralls, front zipper, work boots
-astronaut flight suit, fitted coveralls, ribbed panels, boots
-marching band uniform, fitted high-collar top, decorative buttons, straight trousers, boots
-hotel staff uniform, fitted button-front tunic, short sleeves, tapered trousers, loafers
-laboratory uniform, stand-collar scrub top, matching straight-leg pants, sneakers
+beret, blouse, suspender skirt, ribbon, loafers
+yume kawaii, star print, layered skirt, platform footwear
+idol clothes, corset, frilled skirt, knee boots
+pillbox hat, collared shirt, neck ribbon, pencil skirt, pumps
+lab coat, sleeveless dress, pantyhose, pumps
 loungewear, pajama shirt, contrast piping, matching long pants, slippers
 loungewear, ribbed long-sleeved top, matching knit shorts, slippers
 loungewear, waffle-knit tunic, matching leggings, socks

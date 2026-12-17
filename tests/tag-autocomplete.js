@@ -47,6 +47,13 @@ function checkWardrobe() {
   ok(pick(m,'smile, ㅁ, dress','메이드',8)==='smile, '+maid+', dress','preserve suffix');
   ok(pick(m,m.value+', 마녀','마녀')==='smile, '+witch+', dress, ','swap not stack');
   ok(pick(m,'ㅁ, '+m.value,'메이드',1)==='smile, '+maid+', dress, ','swap before old');
+  const armor='knight, armored dress, pauldrons, gauntlets, cape, brooch';
+  const ballet=NAIOutfits.search('발레코어')[0].text;
+  state.autoSettings.outfitHistory=[{field:'main:positive',name:'기사 드레스'}];
+  ok(pick(m,'smile, '+armor+', 발레코어','발레코어')==='smile, '+ballet+', ','retired outfit replaced in same field');
+  const modified=armor.replace('cape','custom cape');
+  ok(pick(m,modified+', 메이드','메이드')===modified+', '+maid+', ','preserve customized previous outfit');
+  ok(!NAITagAutocomplete.suggest('기사 드레스').length,'retired outfit is not suggested');
   state.characters=[0,1,2].map(i=>NAICharacters.normalizeCharacter({fixedPrompt:'1.4::hero'+i+'::'}));
   state.currentCharacterIndex=0;state.currentCharTab='positive';openPanel(2);
   let c=q('#charFixedPrompt');

@@ -30,7 +30,7 @@ kimono
 vest
 leotard
 apron
-armor
+off-shoulder_sweater
 sweater
 cape
 high_heels
@@ -45,12 +45,12 @@ sundress
 long_dress
 blazer
 suit
-tuxedo
+lace_dress
 scarf
 maid
-military_uniform
-track_suit
-gym_uniform
+sailor_dress
+yoga_pants
+volleyball_uniform
 pajamas
 nightgown
 yukata
@@ -59,7 +59,7 @@ chinese_clothes
 gothic_lolita
 casual
 formal_clothes
-sportswear
+tennis_uniform
 winter_clothes
 streetwear
 overalls
