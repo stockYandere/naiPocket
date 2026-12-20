@@ -1,6 +1,16 @@
 (function () {
   'use strict';
 
+  // Cancel only WebView defaults. Keep the app's own long-press handlers running.
+  function preventNonEditableSelection(event) {
+    var target = event.target;
+    if (target.nodeType === 3) target = target.parentElement;
+    if (target && target.matches && target.matches('input:read-write, textarea:read-write')) return;
+    event.preventDefault();
+  }
+  document.addEventListener('selectstart', preventNonEditableSelection, true);
+  document.addEventListener('contextmenu', preventNonEditableSelection, true);
+
   function query(selector) {
     return document.querySelector(selector);
   }

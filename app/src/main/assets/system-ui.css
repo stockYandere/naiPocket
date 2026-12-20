@@ -1,3 +1,21 @@
+/* Only editable fields should expose WebView's native selection handles. */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input:read-write,
+textarea:read-write {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
 .background-setting-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

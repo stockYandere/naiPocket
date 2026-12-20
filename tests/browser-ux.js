@@ -71,6 +71,13 @@ async function checkArchivePrompts(page) {
   assert.deepStrictEqual(await page.evaluate(()=>[state.selectedHistoryId,state.history,!!window.unexpectedGeneration]),
     [original.selected,original.history,false]);
 }
+async function checkSelectionPolicy(page, selector, editable) {
+  const actual = await page.locator(selector).first().evaluate(el => {
+    const allowed = type => el.dispatchEvent(new Event(type, {bubbles:true, cancelable:true}));
+    return [getComputedStyle(el).userSelect, allowed('selectstart'), allowed('contextmenu')];
+  });
+  assert.deepStrictEqual(actual, [editable ? 'text' : 'none', editable, editable], selector);
+}
 async function checkArchiveManagement(page) {
   const click = selector => page.locator(selector).click();
   await page.evaluate(() => {
@@ -98,11 +105,23 @@ async function checkArchiveManagement(page) {
   await click('#resultArchive');
   await click('#archiveFilter');
   await page.locator('#archiveSearch').fill('crazy mita');
+  await checkSelectionPolicy(page, '#archiveSearch', true);
   const match = page.locator('#archiveNames button').filter({hasText:'crazy mita'});
   assert((await match.textContent()).includes('30장'));
   await match.click();
   assert.strictEqual(await page.locator('#archivePage').textContent(),'1 / 5');
   await click('[data-archive-index="0"]');
+  for (const selector of ['#archiveTags button', '#archivePreviewTitle', '#archivePreviewImage',
+                          '#archivePreviewPrev', '#saveArchiveImage', '#archivePreviewNext']) {
+    await checkSelectionPolicy(page, selector, false);
+  }
+  const tag = await page.locator('#archiveTags button').first().boundingBox();
+  const prev = await page.locator('#archivePreviewPrev').boundingBox();
+  await page.mouse.move(tag.x + 12, tag.y + tag.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(prev.x + prev.width / 2, prev.y + prev.height / 2, {steps:8});
+  await page.mouse.up();
+  assert.strictEqual(await page.evaluate(() => getSelection().toString()), '');
   await click('#archiveTags button');
   await page.locator('#archivePicker').waitFor({state:'hidden'});
   const first = page.locator('[data-archive-index="0"]');
@@ -132,6 +151,15 @@ async function checkArchiveManagement(page) {
   assert.deepStrictEqual(removals[2],['test_30']);
   assert.strictEqual(await page.locator('#archivePage').textContent(),'0 / 0');
   await click('#closeArchive');
+  await page.evaluate(() => openPanel(1));
+  await checkSelectionPolicy(page, '#mainPrompt', true);
+  const prompt = page.locator('#mainPrompt');
+  await prompt.fill('blue dress, garden');
+  await prompt.selectText();
+  assert.strictEqual(await page.evaluate(() => NAISelectedRandom.readSelection()), 'blue dress, garden');
+  await prompt.evaluate(el => { el.readOnly = true; });
+  await checkSelectionPolicy(page, '#mainPrompt', false);
+  assert.strictEqual(await page.evaluate(() => NAISelectedRandom.readSelection()), '');
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});

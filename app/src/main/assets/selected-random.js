@@ -5,19 +5,15 @@
   function isOpen() { return !q('#selectedRandomModal').classList.contains('hidden'); }
   function clean(text) { return String(text || '').trim().replace(/^[,\s]+|[,\s]+$/g, ''); }
   function eligible(element) {
-    return element && element.tagName === 'TEXTAREA' && element.id !== 'selectedRandomPrompt' && element.isConnected !== false;
+    return element && element.tagName === 'TEXTAREA' && !element.readOnly && !element.disabled &&
+      element.id !== 'selectedRandomPrompt' && element.isConnected !== false;
   }
   function readSelection() {
     var input = document.activeElement;
     if (eligible(input) && typeof input.selectionStart === 'number') {
       return clean(input.value.slice(input.selectionStart, input.selectionEnd));
     }
-    var selection = window.getSelection && window.getSelection();
-    if (!selection || selection.isCollapsed || !selection.rangeCount) return '';
-    var node = selection.getRangeAt(0).commonAncestorContainer;
-    var element = node.nodeType === 1 ? node : node.parentElement;
-    if (!element || !element.closest || !element.closest('.auto-preview-category-row, #autoPreviewFullText, .history-prompt-block, .archive-prompt-block')) return '';
-    return clean(selection.toString());
+    return '';
   }
   function positionAction() {
     var viewport = window.visualViewport;

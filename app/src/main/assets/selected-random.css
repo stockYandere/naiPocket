@@ -5,7 +5,7 @@
 .selected-random-card .settings-head{margin:0}
 .selected-random-card small{font-size:11px;color:#a9b7c9;line-height:1.5}
 .selected-random-card label{display:grid;gap:5px;font-size:12px;color:#c0ccda;min-width:0}
-.selected-random-card textarea{height:96px;min-height:60px;padding:8px;font-size:13px;user-select:text}
+.selected-random-card textarea{height:96px;min-height:60px;padding:8px;font-size:13px}
 .selected-random-destination{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px}
 .selected-random-card select,.selected-random-card input{height:36px;padding:6px;font-size:12px}
 .selected-random-card .action{height:36px}
