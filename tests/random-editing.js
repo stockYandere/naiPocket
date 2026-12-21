@@ -96,6 +96,7 @@ async function run() {
     direct.document.querySelector('#autoDataPrompt').value=tag;
     direct.document.querySelector('#autoDataCopyright').value='Reverse:1999';
     button.click();
+    assert.strictEqual(direct.document.querySelector('#autoDataCopyright').value,'Reverse:1999');
     assert.strictEqual(getGroup(direct).entries.length,before+1);
     assert(getGroup(direct).entries.some(e=>e.prompt===tag&&e.copyright==='Reverse:1999'));
     assert(direct.document.querySelector('#autoDataList').innerHTML.includes(tag));
@@ -103,6 +104,48 @@ async function run() {
     assert.strictEqual(getGroup(direct).entries.length,before+1);
     const restored=createContext('',[],direct.savedPreferences);
     assert(getGroup(restored).entries.some(e=>e.prompt===tag));
+  }
+
+  // Remember the add form independently of the selected group, current draft and entry editor.
+  const workApp=createContext();
+  select(workApp,'characters','builtin2');
+  const get=id=>workApp.document.querySelector('#'+id);
+  const choice=workApp.document.createElement('button');
+  choice.dataset.workChoice='0';
+  get('autoWorkChoices').querySelectorAll=selector=>selector==='[data-work-choice]'?[choice]:[];
+  get('autoDataWorkPick').click();
+  get('autoWorkSearch').value='reverse:1999';
+  get('autoWorkSearch').oninput();
+  choice.click();
+  assert.strictEqual(get('autoDataCopyright').value,'Reverse:1999');
+  assert.strictEqual(get('autoEntrySearch').value,'Reverse:1999');
+  for(const name of ['first new member','second new member']){
+    get('autoDataPrompt').value=name;
+    get('saveAutoData').click();
+    assert(get('autoDataList').innerHTML.includes(name));
+    assert.strictEqual(get('autoEntrySearch').value,'Reverse:1999');
+    assert(pool(workApp,'characters').some(e=>e.prompt===name&&e.copyright==='Reverse:1999'));
+  }
+  const restart=createContext('',[],workApp.savedPreferences);
+  select(restart,'characters','builtin');
+  assert.strictEqual(restart.document.querySelector('#autoDataCopyright').value,'Reverse:1999');
+  assert.strictEqual(restart.document.querySelector('#autoEntrySearch').value,'Reverse:1999');
+  select(workApp,'outfits','builtin');
+  assert.strictEqual(get('autoEntrySearch').value,'');
+  select(workApp,'characters','builtin2');
+  assert.strictEqual(get('autoEntrySearch').value,'Reverse:1999');
+  get('autoEntrySearch').value='';get('autoEntrySearch').oninput();
+  select(workApp,'characters','builtin');
+  assert.strictEqual(get('autoDataCopyright').value,'Reverse:1999');
+  assert.strictEqual(get('autoEntrySearch').value,'');
+  for(const title of ['새 작품 2 <Test>','']){
+    get('autoDataCopyright').value=title;
+    get('autoDataCopyright').oninput();
+    evaluate(workApp,'NAIDraft.flush()');
+    const reopened=createContext(workApp.savedDraft,[],workApp.savedPreferences);
+    select(reopened,'characters','builtin2');
+    assert.strictEqual(reopened.document.querySelector('#autoDataCopyright').value,title);
+    assert.strictEqual(reopened.document.querySelector('#autoEntrySearch').value,'');
   }
 
   // Invalid edits retain the original and a failed large draft cannot lose the builtin override.

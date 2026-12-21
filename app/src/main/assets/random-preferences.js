@@ -41,6 +41,8 @@
       builtinGroupNames: settings.builtinGroupNames || {},
       builtinGroupRemoved: settings.builtinGroupRemoved || {},
       builtinGroupAdded: settings.builtinGroupAdded || {},
+      characterAddWork: settings.characterAddWork || '',
+      searchByPickedWork: settings.searchByPickedWork === true,
       workPickerOrder: Array.isArray(settings.workPickerOrder)?settings.workPickerOrder:[],
       entryDisabled: settings.entryDisabled || {},
       characterFavorites: Array.isArray(settings.characterFavorites) ? settings.characterFavorites.slice(0,300) : [],
@@ -80,6 +82,8 @@
         if (stored) Object.assign(character, config(stored));
       });
       if (!state.autoSettings || typeof state.autoSettings !== 'object') state.autoSettings = {};
+      if (typeof saved.characterAddWork === 'string') state.autoSettings.characterAddWork = saved.characterAddWork.slice(0,120);
+      if (typeof saved.searchByPickedWork === 'boolean') state.autoSettings.searchByPickedWork = saved.searchByPickedWork;
       if (Array.isArray(saved.workPickerOrder)) state.autoSettings.workPickerOrder=saved.workPickerOrder.filter(function(value){return typeof value==='string'});
       if (Array.isArray(saved.characterFavorites)) state.autoSettings.characterFavorites = saved.characterFavorites.slice(0,300);
       if(Array.isArray(saved.cleanupRules))state.autoSettings.cleanupRules=saved.cleanupRules.slice(0,300);
