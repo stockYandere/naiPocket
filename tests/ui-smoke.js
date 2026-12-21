@@ -50,6 +50,8 @@ const scripts = [
   ,{ name: 'prompt-cleanup.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/prompt-cleanup.js'), 'utf8') }
   ,{ name: 'favorite-characters.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/favorite-characters.js'), 'utf8') }
   ,{ name: 'ux-tools.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/ux-tools.js'), 'utf8') }
+  ,{ name: 'duo-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/duo-catalog.js'), 'utf8') }
+  ,{ name: 'duo-mode.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/duo-mode.js'), 'utf8') }
 ];
 
 function createContext(initialDraft, cachedImages = [], initialPreferences = '', initialSeedPreferences = '', initialFrequentWords = '') {

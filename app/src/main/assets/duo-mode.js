@@ -1,0 +1,373 @@
+(function () {
+  'use strict';
+  const catalog = window.NAIDuoCatalog;
+  const groups = catalog.groups.concat('내 패키지');
+  const builtins = new Map(catalog.rows.map(row => [row.id, row]));
+  const identity = NAIAutoUI.characterIdentity;
+  const known = new Set(NAIAutoUI.builtinCharacterNames().map(identity));
+  const fields = ['title', 'scene', 'a', 'b'];
+  const q = id => document.querySelector('#' + id);
+  const last = {id:'', pair:''};
+  let bag = [], bagKey = '';
+
+  // Only store changes, never duplicate the catalog or the user's prompt slots.
+  function settings() {
+    const auto = state.autoSettings;
+    if (!auto.duo || typeof auto.duo !== 'object' || Array.isArray(auto.duo)) auto.duo = {};
+    const data = auto.duo;
+    for (const k of ['off','stars','changes','confirmed']) if (!Array.isArray(data[k])) data[k] = [];
+    return data;
+  }
+  function active() { return state.autoSettings?.duo?.enabled === true; }
+  function save(change) {
+    const data = settings(), before = JSON.stringify(data);
+    change(data);
+    NAIDraft.mark();
+    if (NAIDraft.flush()) return true;
+    state.autoSettings.duo = JSON.parse(before);
+    NAIDraft.mark();
+    toast('2인 설정 저장 실패 · 저장 공간을 확인해 주세요.');
+    return false;
+  }
+  function toggle(list, value) {
+    const i = list.indexOf(value);
+    if (i < 0) list.push(value);
+    else list.splice(i, 1);
+  }
+  function allRows() {
+    const edits = new Map();
+    for (const row of settings().changes) {
+      if (!row || typeof row.id !== 'string' || !fields.every(k => typeof row[k] === 'string' && row[k].trim())) continue;
+      const base = builtins.get(row.id);
+      if (base || /^user-/.test(row.id)) edits.set(row.id, {...row, group:base ? base.group : '내 패키지'});
+    }
+    return catalog.rows.map(row => edits.get(row.id) || row).concat([...edits.values()].filter(row => !builtins.has(row.id)));
+  }
+  function eligibleRows() {
+    const cfg = settings(), stars = new Set(cfg.stars);
+    return allRows().filter(row => !cfg.off.includes(row.group) && (!cfg.onlyStars || stars.has(row.id)));
+  }
+
+  // An entry can contain an old outfit, position or cosplay tag. Use the name only.
+  function nameOf(entry) {
+    const names = [], plain = [];
+    let male = false, female = false;
+    NAIPromptCleanup.walk(entry.prompt, false, (tag, negative) => {
+      if (negative) return;
+      tag = tag.replace(/^character\s*:\s*/i, '').replace(/[ _]*\(cosplay\)$/i,'').trim();
+      const key = identity(tag);
+      if (NAICharacterExclusions.isExcluded(key) || /^(?:\d*boys?|male|man|men|male_focus|player_character_\(miside\))$/.test(key)) {
+        male = true;
+      } else if (/^(?:1?girl|female|woman)$/.test(key)) female = true;
+      else if (known.has(key) || /_\(.+\)$/.test(key) && !/_\((?:style|medium|cosplay|place)\)$/.test(key)) names.push(tag);
+      else if (!/^(?:solo|solo_focus|multiple_girls|\d+girls|female_focus|artist:.*|copyright:.*|cosplay)$/.test(key)) plain.push(tag);
+    });
+    if (male || names.length > 1) return null;
+    const name = names[0] || plain[0];
+    if (!name || /[|\n]/.test(name)) return null;
+    const key = identity(name);
+    return {name, key, work:entry.copyright || '', female:female || known.has(key)};
+  }
+  function pool() {
+    const map = new Map(), confirmed = new Set(settings().confirmed);
+    for (const entry of NAIAutoUI.characterPool()) {
+      const item = nameOf(entry);
+      if (item && (!map.has(item.key) || item.female)) map.set(item.key, item);
+    }
+    const candidates = [...map.values()];
+    return {available:candidates.filter(c => c.female || confirmed.has(c.key)),
+      unknown:candidates.filter(c => !c.female)};
+  }
+  function problem(people, rows) {
+    if (!String(state.mainPositive || '').trim()) return '메인 프롬프트를 입력해 주세요.';
+    if (!locked() && people.available.length < 2) return '2인 후보 부족 · 그룹·작품 필터와 2인 설정 확인';
+    if (!rows.length) return '2인 설정에서 사용할 패키지를 선택해 주세요.';
+    return '';
+  }
+  function validate() { return problem(pool(), eligibleRows()); }
+  function drawRow(rows) {
+    const key = JSON.stringify(rows.map(row => row.id));
+    if (key !== bagKey || !bag.length) {
+      bagKey = key;
+      bag = rows.map(row => row.id);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i],bag[j]] = [bag[j],bag[i]];
+      }
+      const end = bag.length - 1;
+      if (end > 0 && bag[end] === last.id) [bag[0],bag[end]] = [bag[end],bag[0]];
+    }
+    last.id = bag.pop();
+    return rows.find(row => row.id === last.id);
+  }
+  function draw() {
+    const people = locked() ? null : pool(), rows = eligibleRows(), error = problem(people, rows);
+    if (error) return {error};
+    let names = locked();
+    if (!names) {
+      const list = people.available;
+      const first = list.splice(Math.floor(Math.random() * list.length), 1)[0];
+      const pairKey = person => JSON.stringify([first.key, person.key].sort());
+      const others = list.length > 1 ? list.filter(c => pairKey(c) !== last.pair) : list;
+      const second = others[Math.floor(Math.random() * others.length)];
+      last.pair = pairKey(second);
+      names = [first.name,second.name];
+    }
+    const row = drawRow(rows);
+    const swap = !(locked() && settings().fixedRoles) && Math.random() < 0.5;
+    const roles = swap ? [row.b, row.a] : [row.a, row.b];
+    const characters = names.map((name, i) => ({
+      positive:['girl', name, roles[i], row.scene].join(', '),
+      negative:'', x:i ? 0.7 : 0.3, y:0.5
+    }));
+    // The base prompt belongs to the user, including any subject-count tags.
+    const request = NAIAutoUI.buildRequest(characters);
+    request.duo = {id:row.id, title:row.title, names:names.slice()};
+    return {request};
+  }
+  // An explicit lock snapshots just two names. Filters apply again after unlocking.
+  function validPair(names) {
+    return Array.isArray(names) && names.length === 2 && names.every(name =>
+      typeof name === 'string' && name.trim() && name.length <= 500 && !/[,|\r\n]/.test(name) &&
+      !NAICharacterExclusions.isExcluded(identity(name))) && identity(names[0]) !== identity(names[1]);
+  }
+  function locked() {
+    const names = settings().pair;
+    return validPair(names) ? names : null;
+  }
+  function lock(names) {
+    if (state.generating && !(active() && NAIAutoUI.isRunning())) {
+      toast('생성 후 다시 눌러 주세요.');
+      return false;
+    }
+    if (names && !validPair(names)) return false;
+    if (!save(data => {
+      data.pair = names ? names.slice() : null;
+      if (names) data.enabled = true;
+    })) return false;
+    sync();
+    toast(names ? '2인 고정 · 다음 생성부터 적용' : '고정 해제 · 두 명을 다시 추첨해요.');
+    return true;
+  }
+  function history(request) {
+    const control = q('duoHistory'), duo = request.duo;
+    const visible = duo && validPair(duo.names);
+    control.classList.toggle('hidden', !visible);
+    if (!visible) {control.onclick = null; return;}
+    const same = active() && locked() && locked().every((n,i) => n === duo.names[i]);
+    control.textContent = (same ? '고정 해제' : '이 조합 고정') + ' · ' + duo.title;
+    control.onclick = () => {
+      if (lock(same ? null : duo.names)) history(request);
+    };
+  }
+  let picked = [], candidates = [];
+  function renderPicker() {
+    const header = q('duoPicked'), list = q('duoPickRows');
+    const search = q('duoSearch').value.trim().toLowerCase().replace(/_/g,' ');
+    header.innerHTML = '';
+    for (let i=0; i<2; i++) {
+      const name = picked[i];
+      const b = button(header, name ? name.replace(/_/g,' ') + ' ×' : (i+1) + '번째 선택', () => {
+        if (name) { picked.splice(i,1); renderPicker(); }
+      });
+      b.disabled = !name;
+    }
+    const top = list.scrollTop;
+    list.innerHTML = '';
+    for (const c of candidates) {
+      if (!(c.name + ' ' + c.work).replace(/_/g,' ').toLowerCase().includes(search)) continue;
+      const i = picked.findIndex(n => identity(n) === c.key);
+      const b = button(list,c.name.replace(/_/g,' '), () => {
+        if (i >= 0) picked.splice(i,1);
+        else if (picked.length < 2) {
+          picked.push(c.name);
+          q('duoSearch').value = '';
+        }
+        renderPicker();
+      },i >= 0);
+      b.disabled = i < 0 && picked.length === 2;
+    }
+    if (!list.children.length) list.textContent = '해당 후보가 없어요. 캐릭터 그룹과 작품 필터를 확인해 주세요.';
+    list.scrollTop = top;
+    q('duoLock').disabled = !validPair(picked);
+  }
+  q('duoPick').onclick = () => {
+    picked = [];
+    candidates = pool().available;
+    q('duoSearch').value = '';
+    show('Picker','고정할 두 명 선택');
+    renderPicker();
+  };
+  q('duoSearch').oninput = () => {q('duoPickRows').scrollTop = 0; renderPicker();};
+  q('duoLock').onclick = () => { if (lock(picked)) home(); };
+  q('duoUnlock').onclick = () => { if (lock(null)) home(); };
+  function sync() {
+    q('duoToggle').setAttribute('aria-pressed', String(active()));
+    q('duoToggle').textContent = active() ? (locked() ? '2인 고정' : '2인 ON') : '2인 OFF';
+  }
+  function setActive(value) {
+    if (state.generating) { toast('생성이 끝난 뒤 바꿀 수 있어요.'); return; }
+    if (!save(cfg => { cfg.enabled = value; })) return;
+    sync();
+    toast(value ? (validate() || '2인 ON · 메인에 2girls 직접 입력') : '2인 OFF · 원래 캐릭터 사용');
+  }
+  window.NAIDuo = {active, validate, draw, pool, allRows, eligibleRows, setActive, history};
+  q('duoToggle').onclick = () => setActive(!active());
+  sync();
+
+  const modal = q('duoModal');
+  const panes = ['Home','List','Edit','People','Picker'];
+  let current = 'Home', filter = '', editing = null, previous = 'Home';
+  function show(pane, title) {
+    current = pane;
+    for (const key of panes) q('duo'+key).classList.toggle('hidden', key !== pane);
+    q('duoBack').classList.toggle('hidden', pane === 'Home');
+    q('duoTitle').textContent = title;
+    modal.classList.remove('hidden');
+  }
+  function button(parent, label, handler, pressed) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = handler;
+    if (pressed !== undefined) b.setAttribute('aria-pressed',String(pressed));
+    parent.appendChild(b);
+    return b;
+  }
+  function home() {
+    show('Home', '2인 상황 설정');
+    const cfg = settings(), people = pool(), rows = allRows(), count = eligibleRows().length;
+    const names = locked();
+    q('duoPick').textContent = names ? '조합 변경' : '두 명 고르기';
+    q('duoUnlock').classList.toggle('hidden',!names);
+    q('duoPairLabel').textContent = names ? names.join(' + ') + ' · 필터와 무관하게 고정' : '켜진 캐릭터 그룹과 작품 필터에서 매번 두 명 추첨';
+    q('duoRoles').classList.toggle('hidden',!names);
+    q('duoRoles').textContent = cfg.fixedRoles ? '역할 고정 A · B' : '역할 무작위';
+    q('duoStats').textContent = '여성 후보 ' + people.available.length + '명 · 사용 ' + count + ' / ' + rows.length + '개';
+    q('duoHint').textContent = problem(people, eligibleRows()) || '그룹을 눌러 켜고 끌 수 있어요. 한 바퀴 돌 때까지 중복 없이 추첨해요.';
+    q('duoPeopleOpen').classList.toggle('hidden', !people.unknown.length);
+    q('duoPeopleOpen').textContent = '사용자 캐릭터 확인 (' + people.unknown.length + ')';
+    q('duoOnly').setAttribute('aria-pressed', String(!!cfg.onlyStars));
+    q('duoOnly').textContent = '★만 ' + (cfg.onlyStars ? 'ON' : 'OFF');
+    const box = q('duoGroups');
+    box.innerHTML = '';
+    for (const group of groups) {
+      const n = rows.filter(row => row.group === group).length;
+      if (!n) continue;
+      button(box,group + ' ' + n, () => {
+        save(data => toggle(data.off,group));
+        home();
+      }, !cfg.off.includes(group));
+    }
+  }
+  function peopleView() {
+    show('People','사용자 캐릭터 확인');
+    const list = q('duoCandidates');
+    list.innerHTML = '';
+    for (const c of pool().unknown) {
+      button(list,c.name, () => {
+        save(data => toggle(data.confirmed,c.key));
+        peopleView();
+      }, settings().confirmed.includes(c.key));
+    }
+  }
+  function listView(reset) {
+    show('List','상황 패키지');
+    const list = q('duoRows'), cfg = settings(), rows = allRows();
+    if (reset) {
+      filter = '';
+      q('duoFind').value = '';
+      q('duoFilter').value = '';
+    }
+    const term = q('duoFind').value.toLowerCase().trim(), stars = new Set(cfg.stars);
+    const top = reset ? 0 : list.scrollTop;
+    list.innerHTML = '';
+    for (const row of rows) {
+      if (filter && !(filter === '*' ? stars.has(row.id) : row.group === filter)) continue;
+      if (term && ![row.group,row.title,row.scene,row.a,row.b].join(' ').toLowerCase().includes(term)) continue;
+      const line = document.createElement('div');
+      line.className = 'duo-row';
+      const star = button(line, stars.has(row.id) ? '★' : '☆', () => {
+        save(data => toggle(data.stars,row.id));
+        listView(false);
+      }, stars.has(row.id));
+      star.setAttribute('aria-label',row.title + ' 즐겨찾기');
+      button(line,row.title, () => edit(row));
+      list.appendChild(line);
+    }
+    if (!list.children.length) list.textContent = '해당 패키지가 없어요.';
+    list.scrollTop = top;
+  }
+  function edit(row) {
+    previous = current;
+    editing = row;
+    show('Edit',row ? '패키지 편집' : '내 패키지 추가');
+    for (const k of fields) q('duo-'+k).value = row ? row[k] : '';
+    q('duoError').textContent = '';
+    q('duoRemove').classList.toggle('hidden',!row || (builtins.has(row.id) && !settings().changes.some(x => x.id === row.id)));
+    q('duoRemove').textContent = row && builtins.has(row.id) ? '원본 복원' : '삭제';
+    q('duoEdit').scrollTop = 0;
+  }
+  function dirty() {
+    return fields.some(k => q('duo-'+k).value !== (editing ? editing[k] : ''));
+  }
+  function leaveEdit() {
+    if (previous === 'List') listView(false);
+    else home();
+  }
+  function back(close) {
+    if (current === 'Edit' && dirty() && !confirm('저장하지 않은 변경을 버릴까요?')) return;
+    if (close || current === 'Home') modal.classList.add('hidden');
+    else if (current === 'Edit') leaveEdit();
+    else home();
+  }
+  q('duoSave').onclick = () => {
+    const row = editing ? {...editing} : {id:'user-' + Date.now().toString(36),group:'내 패키지'};
+    for (const k of fields) {
+      row[k] = q('duo-'+k).value.trim();
+      if (!row[k] || (k !== 'title' && row[k].includes('|'))) {
+        q('duoError').textContent = '모든 항목을 채우고 프롬프트에서 | 기호를 빼 주세요.';
+        q('duo-'+k).focus();
+        return;
+      }
+    }
+    if (save(data => {
+      data.changes = data.changes.filter(old => old.id !== row.id).concat(row);
+    })) leaveEdit();
+    else q('duoError').textContent = '저장하지 못했어요. 내용을 확인해 주세요.';
+  };
+  q('duoRemove').onclick = () => {
+    if (!editing || !confirm(q('duoRemove').textContent+'할까요?')) return;
+    if (save(data => {
+      data.changes = data.changes.filter(row => row.id !== editing.id);
+      if (!builtins.has(editing.id)) data.stars = data.stars.filter(id => id !== editing.id);
+    })) leaveEdit();
+  };
+  for (const group of groups) {
+    const option = document.createElement('option');
+    option.value = option.textContent = group;
+    q('duoFilter').appendChild(option);
+  }
+  q('duoFilter').onchange = () => {filter = q('duoFilter').value; q('duoRows').scrollTop = 0; listView(false);};
+  q('duoFind').oninput = () => {q('duoRows').scrollTop = 0; listView(false);};
+  q('duoRoles').onclick = () => {save(data => {data.fixedRoles = !data.fixedRoles;}); home();};
+  q('duoOnly').onclick = () => {save(data => { data.onlyStars = !data.onlyStars; }); home();};
+  q('duoAll').onclick = () => {save(data => { data.off = []; data.onlyStars = false; }); home();};
+  q('duoNone').onclick = () => {save(data => { data.off = groups.slice(); }); home();};
+  q('duoPeopleOpen').onclick = peopleView;
+  q('duoBrowse').onclick = () => listView(true);
+  q('duoNew').onclick = () => edit(null);
+  q('duoBack').onclick = () => back(false);
+  q('duoClose').onclick = () => back(true);
+  q('duoSettings').onclick = () => {
+    if (state.generating) {toast('생성이 끝난 뒤 설정할 수 있어요.'); return;}
+    home();
+  };
+  modal.classList.add('hidden');
+  const oldBack = NAIApp.handleSystemBack;
+  NAIApp.handleSystemBack = function () {
+    if (modal.classList.contains('hidden')) return oldBack.call(this);
+    back(false);
+    return true;
+  };
+}());

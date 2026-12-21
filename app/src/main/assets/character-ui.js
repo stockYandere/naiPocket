@@ -667,43 +667,50 @@
       status.classList.add('bad');
       return;
     }
-    var limit = characterLimit();
-    if (state.characters.length > limit) {
-      toast('현재 모델은 캐릭터를 최대 ' + limit + '명까지 지원합니다.');
-      openPanel(2);
-      return;
+    var request;
+    if (window.NAIDuo && NAIDuo.active()) {
+      var pair = NAIDuo.draw();
+      if (pair.error) { toast(pair.error); return; }
+      request = pair.request;
+    } else {
+      var limit = characterLimit();
+      if (state.characters.length > limit) {
+        toast('현재 모델은 캐릭터를 최대 ' + limit + '명까지 지원합니다.');
+        openPanel(2);
+        return;
+      }
+      var emptyIndex = state.characters.findIndex(function (character) {
+        return !composeCharacterPositive(character).trim();
+      });
+      if (emptyIndex >= 0) {
+        state.currentCharacterIndex = emptyIndex;
+        state.currentCharTab = 'positive';
+        openPanel(2);
+        toast('캐릭터 ' + (emptyIndex + 1) + '의 긍정 프롬프트를 입력하거나 삭제해 주세요.');
+        return;
+      }
+      request = {
+        prompt: state.mainPositive,
+        negativePrompt: state.mainNegative,
+        characters: state.characters.map(function (character) {
+          syncCharacterPositive(character);
+          return {
+            positive: composeCharacterPositive(character),
+            negative: character.negative || '',
+            x: coordinate(character.x),
+            y: coordinate(character.y)
+          };
+        }),
+        positionMode: state.positionMode,
+        model: modelWireId(state.model),
+        sampler: state.sampler,
+        width: state.width,
+        height: state.height,
+        steps: state.steps,
+        scale: state.scale
+      };
+      if (window.NAISeed) NAISeed.applyToRequest(request);
     }
-    var emptyIndex = state.characters.findIndex(function (character) {
-      return !composeCharacterPositive(character).trim();
-    });
-    if (emptyIndex >= 0) {
-      state.currentCharacterIndex = emptyIndex;
-      state.currentCharTab = 'positive';
-      openPanel(2);
-      toast('캐릭터 ' + (emptyIndex + 1) + '의 긍정 프롬프트를 입력하거나 삭제해 주세요.');
-      return;
-    }
-    var request = {
-      prompt: state.mainPositive,
-      negativePrompt: state.mainNegative,
-      characters: state.characters.map(function (character) {
-        syncCharacterPositive(character);
-        return {
-          positive: composeCharacterPositive(character),
-          negative: character.negative || '',
-          x: coordinate(character.x),
-          y: coordinate(character.y)
-        };
-      }),
-      positionMode: state.positionMode,
-      model: modelWireId(state.model),
-      sampler: state.sampler,
-      width: state.width,
-      height: state.height,
-      steps: state.steps,
-      scale: state.scale
-    };
-    if (window.NAISeed) NAISeed.applyToRequest(request);
     state.pendingGenerationRequest = JSON.parse(JSON.stringify(request));
     setGenerating(true);
     toast('NovelAI 이미지를 생성하고 있습니다…');

@@ -1,0 +1,56 @@
+.app > footer {
+  grid-template-columns: minmax(0,1fr) 99px minmax(0,1.08fr);
+  gap: 6px;
+}
+.app > footer button { padding: 0 3px; font-size: 14px; min-width: 0; }
+.duo-switch { display: grid; grid-template-columns: 1fr 36px; }
+#duoToggle { font-size: 12px; border-radius: 9px 0 0 9px; color: #b6c3d5; }
+#duoToggle[aria-pressed=true] { background: #193f3d; border-color: #65d7ba; color: #a1fce1; }
+#duoSettings { font-size: 19px; border-left: none; border-radius: 0 9px 9px 0; }
+#duoModal { z-index: 650; padding: 10px; }
+.duo-card {
+  width: min(100%,440px); height: min(100%,630px); min-width: 0;
+  display: grid; grid-template-rows: auto minmax(0,1fr); gap: 8px;
+  border-radius: 14px; border: 1px solid #394657; background: #111720;
+  padding: 12px; color: #e4eaf3; font-size: 13px;
+}
+.duo-card button,.duo-card select,.duo-card input,.duo-card textarea {
+  min-width: 0; min-height: 38px; font: inherit; color: inherit;
+  border-radius: 8px; background: #1a2431; border: 1px solid #354355; padding: 6px;
+}
+.duo-card button {font-weight: 600;}
+.duo-card input,.duo-card textarea {background: #0a1018; width:100%; font-size:14px;}
+.duo-card button[aria-pressed=true] {border-color:#4c9e90; background:#163834; color:#b0f7df;}
+.duo-card button[aria-pressed=false] {color:#99a6b8;}
+.duo-card p {line-height:1.5; color:#b4c0d1; font-size:12px; margin: 6px 0;}
+.duo-card .duo-bar {display:flex; align-items:center; gap:5px;}
+.duo-bar button,.duo-bar strong {flex:1;}
+.duo-bar #duoBack,.duo-bar #duoClose {flex:0 0 42px;}
+#duoTitle {font-size:16px;}
+#duoGroups {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0;}
+#duoHome,#duoPeople,#duoEdit,#duoRows {min-height:0; overflow-y:auto; overscroll-behavior:contain;}
+#duoList {min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr);gap:8px;}
+#duoFilter {flex:0 0 42%;}
+.duo-row {display:grid; grid-template-columns:42px minmax(0,1fr);gap:6px;margin-bottom:5px;}
+.duo-row button:last-child,#duoCandidates button {text-align:left;overflow-wrap:anywhere;}
+#duoCandidates button,#duoPeopleOpen {width:100%; margin-bottom:5px;}
+#duoEdit label {display:grid; gap:5px; margin-bottom:10px; color:#dfe6f1;}
+#duoEdit textarea {height:82px; resize:none;}
+#duoHome #duoStats {font-weight:700; font-size:14px; color:#a1fce1;}
+#duoHome #duoHint,#duoEdit #duoError {color:#fbd694;}
+#duoSave,#duoBrowse {background:#dfe8f3;color:#101620;}
+#duoRemove {color:#ffb6b6;}
+@media(max-width:350px) {
+  .app > footer {grid-template-columns: minmax(0,1fr) 90px minmax(0,1.12fr);gap:4px;}
+  .app > footer button {font-size:12px;}
+  .duo-switch {grid-template-columns:1fr 32px;}
+  .duo-card {font-size:12px;}
+}
+#duoPicker {min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;}
+#duoPickRows {overflow-y:auto;overscroll-behavior:contain;}
+#duoPickRows button {width:100%;text-align:left;margin-bottom:5px;overflow-wrap:anywhere;}
+#duoPicked button {max-height:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#duoPicked button:not(:disabled),#duoLock:not(:disabled) {background:#163834; color:#aff5dc;}
+#duoPicker button:disabled {opacity:.5;}
+#duoPairLabel {overflow-wrap:anywhere;}
+#duoHistory {width:100%;margin-bottom:8px;background:#153732;color:#a1fce1;border-color:#478578;white-space:normal;overflow-wrap:anywhere;height:auto;min-height:38px;}

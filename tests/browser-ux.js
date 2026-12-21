@@ -7,6 +7,55 @@ const executable=process.env.NAI_CHROMIUM_PATH;
 function chunk(type,text){const body=Buffer.from(text),n=Buffer.alloc(4);n.writeUInt32BE(body.length);return Buffer.concat([n,Buffer.from(type),body,Buffer.alloc(4)]);}
 const imageBase=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVb4AAAAASUVORK5CYII=','base64');
 const oneImage=Buffer.concat([imageBase.subarray(0,imageBase.length-12),chunk('tEXt','Software\0NovelAI'),chunk('tEXt','Comment\0'+JSON.stringify({prompt:'single image imported',uc:'bad quality',seed:42,width:640,height:960,steps:19,scale:4.2,sampler:'k_euler',model:'nai-diffusion-5-full',v4_prompt:{caption:{base_caption:'single image imported',char_captions:[{char_caption:'vila_(reverse:1999), dress',centers:[{x:.2,y:.4}]}]}}})),imageBase.subarray(imageBase.length-12)]);
+async function checkDuo(page) {
+  const click = selector => page.locator(selector).first().click();
+  await page.evaluate(() => {
+    openPanel(0);
+    state.mainPositive = '2girls, artist:example, my custom scene';
+    state.mainNegative = 'bad anatomy';
+    state.characters = [];
+    state.autoSettings.copyrightFilter = ['miside'];
+    state.autoSettings.builtin2Enabled.characters = true;
+    window.duoRequests = [];
+    AndroidNovelAI.hasToken = () => true;
+    AndroidNovelAI.generateImage = input => duoRequests.push(JSON.parse(input));
+  });
+  await click('#duoToggle');
+  assert.strictEqual(await page.evaluate(() => duoRequests.length),0);
+  await click('#duoSettings');
+  assert.strictEqual(await page.locator('#duoGroups button').count(),10);
+  await click('#duoBrowse');
+  await page.locator('#duoFind').fill('밀가루 자국');
+  assert.strictEqual(await page.locator('.duo-row').count(),1);
+  await click('.duo-row button');
+  await click('.duo-row button:last-child');
+  assert((await page.locator('#duo-a').inputValue()).includes('flour'));
+  await click('#duoBack');
+  await click('#duoBack');
+  await click('#duoOnly');
+  await click('#duoPick');
+  await click('#duoPickRows button');
+  await click('#duoPickRows button[aria-pressed=false]');
+  await click('#duoLock');
+  assert.strictEqual(await page.locator('#duoToggle').textContent(),'2인 고정');
+  assert(await page.evaluate(() => {
+    const el = document.querySelector('.duo-card');
+    return el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollHeight <= innerHeight;
+  }));
+  await click('#duoClose');
+  await click('#gen');
+  const request = await page.evaluate(() => duoRequests[0]);
+  assert.strictEqual(request.prompt,'2girls, artist:example, my custom scene');
+  assert.strictEqual(request.characters.length,2);
+  assert(request.characters.every(c=>c.positive.includes('sunlit kitchen')));
+  assert(request.duo.names.every(n=>n.includes('miside')));
+  await page.evaluate(() => NAIApp.onGenerationError(JSON.stringify({message:'test complete'})));
+  await click('#duoSettings');
+  await click('#duoUnlock');
+  await click('#duoClose');
+  await click('#duoToggle');
+  assert.strictEqual(await page.evaluate(() => state.characters.length),0);
+}
 async function checkArchivePrompts(page) {
   await page.route('https://nai-pocket.invalid/cache-thumb/**', route =>
     route.fulfill({contentType:'image/png', body:imageBase}));
@@ -276,6 +325,7 @@ async function checkArchiveManagement(page) {
    assert.deepStrictEqual(await page.evaluate(()=>({main:state.mainPositive,characters:JSON.stringify(state.characters),history:JSON.stringify(state.history)})),retained);
    await checkArchivePrompts(page);
    await checkArchiveManagement(page);
+   await checkDuo(page);
    assert.deepStrictEqual(errors,[]);await context.close();
   }
   console.log('Browser UX passed at 360×740, 360×500 and 412×915: full-width wrapped random group names, list-only scrolling with 30 extra groups, generation/account status confined to app-name area with visible balance and settings, timed title restore, removed import and main/character favorite rows, styled bounded favorites inside cleanup, main/current character additions without deleting, removed result buttons, immediate image menu and bottom popup action, contained layouts, imports, set result preview and last-success prompt synchronization.');

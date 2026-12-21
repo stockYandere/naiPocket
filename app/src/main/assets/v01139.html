@@ -36,6 +36,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
 <link rel="stylesheet" href="ux-tools.css">
 <link rel="stylesheet" href="panel-layout.css">
 <link rel="stylesheet" href="tag-autocomplete.css">
+<link rel="stylesheet" href="duo-mode.css">
 </head>
 <body>
 <div class="app">
@@ -214,6 +215,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   <div class="history-prompt-card" role="dialog" aria-modal="true" aria-labelledby="historyPromptTitle">
     <div class="settings-head"><h2 id="historyPromptTitle">이미지 프롬프트</h2><button id="closeHistoryPrompt" class="modal-close" aria-label="닫기">×</button></div>
     <div class="history-prompt-scroll">
+      <button id="duoHistory" class="action hidden"></button>
       <div class="history-prompt-section"><label>캐릭터 프롬프트</label><div id="historyCharacterPrompts" class="history-prompt-text"></div></div>
       <details id="historyMainDetails" class="history-main-details"><summary>메인 긍정 프롬프트</summary><div id="historyMainPositive" class="history-prompt-text"></div></details>
     </div>
@@ -234,7 +236,47 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   </div>
 </div>
 </main>
-<footer><button id="gen">생성 <span id="genCost">(0)</span></button><button id="auto">자동생성</button></footer>
+<div id="duoModal" class="modal-backdrop hidden">
+  <section class="duo-card" role="dialog" aria-modal="true" aria-labelledby="duoTitle">
+    <div class="duo-bar"><button id="duoBack" aria-label="이전">‹</button><strong id="duoTitle">2인 상황 설정</strong><button id="duoClose" aria-label="닫기">×</button></div>
+    <div id="duoHome">
+      <p id="duoStats"></p>
+      <div class="duo-bar"><button id="duoPick">두 명 고르기</button><button id="duoRoles" class="hidden">역할 무작위</button><button id="duoUnlock" class="hidden">고정 해제</button></div>
+      <p id="duoPairLabel"></p>
+      <button id="duoPeopleOpen" class="hidden"></button>
+      <div class="duo-bar"><button id="duoAll">전체 켜기</button><button id="duoNone">전체 끄기</button><button id="duoOnly">★만 OFF</button></div>
+      <div id="duoGroups"></div>
+      <div class="duo-bar"><button id="duoBrowse">목록 · 편집 · ★</button><button id="duoNew">＋ 내 패키지</button></div>
+      <p id="duoHint" role="status"></p>
+      <p>메인은 그대로 전송해요. 2girls는 메인에 직접 입력해 주세요. 장소·구도는 두 캐릭터에 공통으로, 의상·동작은 각 역할에만 적용해요. 일반 랜덤과 코스프레는 쉬어갑니다.</p>
+    </div>
+    <div id="duoPeople" class="hidden">
+      <p>기본 도감 밖의 이름 중 여성 캐릭터만 선택해 주세요. 켜둔 그룹과 작품 필터 안에서만 추첨해요. 이름과 함께 girl 태그를 등록하면 자동으로 포함됩니다.</p>
+      <div id="duoCandidates"></div>
+    </div>
+    <div id="duoPicker" class="hidden">
+      <div id="duoPicked" class="duo-bar"></div>
+      <input type="search" id="duoSearch" placeholder="이름 · 작품 검색" aria-label="고정할 캐릭터 검색">
+      <div id="duoPickRows"></div>
+      <button id="duoLock">선택한 둘 고정</button>
+    </div>
+    <div id="duoList" class="hidden">
+      <div class="duo-bar"><select id="duoFilter" aria-label="분류"><option value="">전체</option><option value="*">★ 즐겨찾기</option></select><input type="search" id="duoFind" placeholder="상황 · 태그 검색" aria-label="패키지 검색"></div>
+      <div id="duoRows"></div>
+    </div>
+    <div id="duoEdit" class="hidden">
+      <label>상황 이름<input id="duo-title" maxlength="64"></label>
+      <label>공통 장소 · 시간 · 구도<textarea id="duo-scene" maxlength="500"></textarea></label>
+      <label>역할 A · 의상과 행동<textarea id="duo-a" maxlength="500"></textarea></label>
+      <label>역할 B · 의상과 행동<textarea id="duo-b" maxlength="500"></textarea></label>
+      <p id="duoError" role="alert"></p>
+      <div class="duo-bar"><button id="duoRemove">삭제</button><button id="duoSave">저장</button></div>
+    </div>
+  </section>
+</div>
+<footer><button id="gen">생성 <span id="genCost">(0)</span></button>
+<div class="duo-switch"><button id="duoToggle" aria-pressed="false">2인 OFF</button><button id="duoSettings" aria-label="2인 상황 설정">⋯</button></div>
+<button id="auto">자동생성</button></footer>
 </div>
 <script>
 const state={
@@ -317,6 +359,7 @@ function showImagePrompt(item,fromArchive=false){
   state.pendingHistoryItemId=fromArchive?'':item.id;
   state.pendingHistoryCharacterPrompt=characterPrompts.join(', ')||String(request.prompt||'').trim();
   state.pendingHistoryRequest=hasRequest?JSON.parse(JSON.stringify(request)):null;
+  if(window.NAIDuo) NAIDuo.history(request);
   const characterText=document.querySelector('#historyCharacterPrompts');
   historyPromptValue(characterText,characterPrompts.join('\n\n'));
   if(fromArchive&&!hasRequest)characterText.textContent='이 그림에 저장된 프롬프트가 없습니다.';
@@ -507,5 +550,7 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="shared-image-import.js"></script>
 <script src="backup-import.js"></script>
 <script src="tag-autocomplete.js"></script>
+<script src="duo-catalog.js"></script>
+<script src="duo-mode.js"></script>
 </body>
 </html>
