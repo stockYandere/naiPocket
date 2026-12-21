@@ -891,6 +891,7 @@
   function begin(indices) {
     pendingStart = null;
     awaitingNotification = false;
+    if (window.NAIDuo && !NAIDuo.prepareManualEdit()) return;
     clearTimeout(run.timer);
     run.active = true;
     run.waiting = false;

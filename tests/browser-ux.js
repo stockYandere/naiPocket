@@ -49,7 +49,21 @@ async function checkDuo(page) {
   assert.strictEqual(request.characters.length,2);
   assert(request.characters.every(c=>c.positive.includes('sunlit kitchen')));
   assert(request.duo.names.every(n=>n.includes('miside')));
-  await page.evaluate(() => NAIApp.onGenerationError(JSON.stringify({message:'test complete'})));
+  await page.evaluate(() => openPanel(2));
+  for (const i of [0,1]) {
+    await click('[data-character-index="'+i+'"]');
+    const prompt = await page.locator('#charFixedPrompt').inputValue();
+    assert.strictEqual(prompt,request.characters[i].positive);
+    assert(prompt.startsWith('girl, '+request.duo.names[i]+', alternate costume, '));
+  }
+  await page.evaluate(() => {
+    NAIApp.onGenerationError(JSON.stringify({message:'test complete'}));
+    openPanel(0);
+    showImagePrompt({meta:{request:duoRequests[0]}});
+  });
+  assert.deepStrictEqual(await page.locator('#historyCharacterPrompts > b').allTextContents(),['C1','C2']);
+  assert.deepStrictEqual(await page.locator('#historyCharacterPrompts > div').allTextContents(),request.characters.map(c=>c.positive));
+  await click('#closeHistoryPrompt');
   await click('#duoSettings');
   await click('#duoUnlock');
   await click('#duoClose');

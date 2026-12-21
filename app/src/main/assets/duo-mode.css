@@ -54,3 +54,11 @@
 #duoPicker button:disabled {opacity:.5;}
 #duoPairLabel {overflow-wrap:anywhere;}
 #duoHistory {width:100%;margin-bottom:8px;background:#153732;color:#a1fce1;border-color:#478578;white-space:normal;overflow-wrap:anywhere;height:auto;min-height:38px;}
+
+/* The dialog scrolls as one list. Character prompts have separate labeled boxes. */
+#historyCharacterPrompts.separate-characters {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 5px;
+  max-height: none; padding: 0; border: 0; background: none; overflow: visible;
+}
+#historyCharacterPrompts.separate-characters > b { color: #9eefd9; margin-top: 3px; }
+#historyCharacterPrompts.separate-characters > div { max-height: none; min-height: 0; overflow: visible; }

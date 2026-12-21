@@ -33,7 +33,7 @@
       version: 1,
       cleanupRules: Array.isArray(settings.cleanupRules)?settings.cleanupRules.slice(0,300):[],
       uxPreferences: settings.uxPreferences||{},
-      characters: state.characters.map(config),
+      characters: (window.NAIDuo ? NAIDuo.regular() : state).characters.map(config),
       builtinEnabled: settings.builtinEnabled || {},
       builtin2Enabled: settings.builtin2Enabled || {},
       builtinRemoved: settings.builtinRemoved || {},

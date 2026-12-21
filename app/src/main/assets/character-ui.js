@@ -610,13 +610,15 @@
   q('#applyImport').onclick = function () {
     var meta = state.pendingImport;
     if (!meta) return;
+    const replaceCharacters = q('#importCharacters').checked && (meta.characters.length || meta.promptCleanupApplied);
+    if (replaceCharacters && window.NAIDuo && !NAIDuo.prepareManualEdit()) return;
     if (q('#importMainPositive').checked && (meta.mainPositive || meta.promptCleanupApplied)) {
       state.mainPositive = meta.mainPositive;
     }
     if (q('#importMainNegative').checked && (meta.mainNegative || meta.promptCleanupApplied)) {
       state.mainNegative = meta.mainNegative;
     }
-    if (q('#importCharacters').checked && (meta.characters.length || meta.promptCleanupApplied)) {
+    if (replaceCharacters) {
       var previousCharacters = state.characters.slice();
       state.characters = meta.characters.map(function (value, index) {
         return normalizeCharacter(window.NAIRandomPreferences

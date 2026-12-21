@@ -298,11 +298,12 @@
   };
 
   function draftObject() {
+    var slots = window.NAIDuo ? NAIDuo.regular() : state;
     return {
       version: 10,
       mainPositive: String(state.mainPositive || ''),
       mainNegative: String(state.mainNegative || ''),
-      characters: (Array.isArray(state.characters) ? state.characters : []).slice(0, 32).map(function (character) {
+      characters: (Array.isArray(slots.characters) ? slots.characters : []).slice(0, 32).map(function (character) {
         var fixedPrompt = typeof (character && character.fixedPrompt) === 'string'
           ? character.fixedPrompt : String((character && character.positive) || '');
         var randomPrompt = typeof (character && character.randomPrompt) === 'string'
@@ -326,7 +327,7 @@
           y: Number(clampValue(character && character.y, 0, 1).toFixed(3))
         };
       }),
-      positionMode: state.positionMode === 'custom' ? 'custom' : 'ai',
+      positionMode: slots.positionMode === 'custom' ? 'custom' : 'ai',
       model: state.model,
       effort: state.effort === 'medium' ? 'medium' : 'high',
       sampler: state.sampler,

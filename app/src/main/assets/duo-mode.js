@@ -10,7 +10,7 @@
   const last = {id:'', pair:''};
   let bag = [], bagKey = '';
 
-  // Only store changes, never duplicate the catalog or the user's prompt slots.
+  // Save catalog edits and the latest pair independently of regular character slots.
   function settings() {
     const auto = state.autoSettings;
     if (!auto.duo || typeof auto.duo !== 'object' || Array.isArray(auto.duo)) auto.duo = {};
@@ -100,6 +100,45 @@
     last.id = bag.pop();
     return rows.find(row => row.id === last.id);
   }
+  // Use the actual C1/C2 editors. Keep the regular slot set separate from the
+  // current pair so a scheduled save cannot overwrite the user's normal setup.
+  let original = null;
+  function regular() { return original || state; }
+  function installSlots(slots) {
+    if (!original) {
+      original = {
+        characters:state.characters, positionMode:state.positionMode,
+        positionsInitialized:state.positionsInitialized, positionEditorIndex:state.positionEditorIndex,
+        currentCharacterIndex:state.currentCharacterIndex, currentCharTab:state.currentCharTab
+      };
+    }
+    state.characters = slots.map(slot => NAICharacters.normalizeCharacter(slot));
+    state.positionMode = 'ai';
+    state.positionsInitialized = false;
+    state.currentCharacterIndex = state.currentCharacterIndex === 1 ? 1 : 0;
+    state.positionEditorIndex = state.currentCharacterIndex;
+    state.currentCharTab = 'positive';
+    if (state.activePanel === 2) openPanel(2);
+  }
+  function restoreSlots() {
+    if (!original) return;
+    Object.assign(state,original);
+    original = null;
+    if (state.activePanel === 2) openPanel(2);
+  }
+  function prepareManualEdit() {
+    if (!active()) return true;
+    if (state.generating) {
+      toast('2인 생성을 멈춘 뒤 적용해 주세요.');
+      return false;
+    }
+    return setActive(false);
+  }
+  function outfitPrompt(role, scene) {
+    const tags = NAIPromptCleanup.mapTags([role, scene].join(', '), false, tag =>
+      /^alternate[ _]+costume$/i.test(tag) ? '' : tag);
+    return ['alternate costume', tags.trim()].filter(Boolean).join(', ');
+  }
   function draw() {
     const people = locked() ? null : pool(), rows = eligibleRows(), error = problem(people, rows);
     if (error) return {error};
@@ -116,12 +155,14 @@
     const row = drawRow(rows);
     const swap = !(locked() && settings().fixedRoles) && Math.random() < 0.5;
     const roles = swap ? [row.b, row.a] : [row.a, row.b];
-    const characters = names.map((name, i) => ({
-      positive:['girl', name, roles[i], row.scene].join(', '),
-      negative:'', x:i ? 0.7 : 0.3, y:0.5
+    const slots = names.map((name, i) => ({
+      fixedPrompt:['girl', name, outfitPrompt(roles[i],row.scene)].join(', '),
+      randomPrompt:'', negative:'', x:i ? 0.7 : 0.3, y:0.5
     }));
-    // The base prompt belongs to the user, including any subject-count tags.
-    const request = NAIAutoUI.buildRequest(characters);
+    installSlots(slots);
+    settings().lastSlots = slots;
+    NAIDraft.mark();
+    const request = NAIAutoUI.buildRequest();
     request.duo = {id:row.id, title:row.title, names:names.slice()};
     return {request};
   }
@@ -207,11 +248,19 @@
   }
   function setActive(value) {
     if (state.generating) { toast('생성이 끝난 뒤 바꿀 수 있어요.'); return; }
-    if (!save(cfg => { cfg.enabled = value; })) return;
+    if (!save(cfg => {
+      cfg.enabled = value;
+      if (!value) delete cfg.lastSlots;
+    })) return false;
+    if (!value) restoreSlots();
     sync();
     toast(value ? (validate() || '2인 ON · 메인에 2girls 직접 입력') : '2인 OFF · 원래 캐릭터 사용');
+    return true;
   }
-  window.NAIDuo = {active, validate, draw, pool, allRows, eligibleRows, setActive, history};
+  window.NAIDuo = {active, validate, draw, pool, allRows, eligibleRows, setActive, history, regular, prepareManualEdit};
+  const saved = active() && settings().lastSlots;
+  if (Array.isArray(saved) && saved.length === 2 && saved.every(slot =>
+      slot && typeof slot.fixedPrompt === 'string' && slot.fixedPrompt.trim())) installSlots(saved);
   q('duoToggle').onclick = () => setActive(!active());
   sync();
 

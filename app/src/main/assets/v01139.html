@@ -286,7 +286,7 @@ const state={
   model:'NovelAI V5 Full',effort:'high',sampler:'k_euler_ancestral',width:832,height:1216,steps:23,scale:7,autoSaveGenerated:false,
   account:null,loading:false,generating:false,activePanel:0,currentMainTab:'positive',currentCharTab:'positive',currentCharacterIndex:0,
   positionMode:'ai',positionsInitialized:false,positionEditorIndex:0,
-  history:[],selectedHistoryId:null,historyOffset:0,historyVisible:true,historyFollowScroll:true,pendingImport:null,pendingImportFile:null,pendingImportUrl:'',pendingGenerationRequest:null,pendingHistoryCharacterPrompt:'',pendingHistoryRequest:null,pendingHistoryItemId:'',
+  history:[],selectedHistoryId:null,historyOffset:0,historyVisible:true,historyFollowScroll:true,pendingImport:null,pendingImportFile:null,pendingImportUrl:'',pendingGenerationRequest:null,pendingHistoryCharacters:[],pendingHistoryRequest:null,pendingHistoryItemId:'',
   autoSettings:null,autoLibrary:null,lyricSequence:null,promptSet:null,tagMemory:null
 };
 let pendingLegacySaveId='';
@@ -357,20 +357,42 @@ function showImagePrompt(item,fromArchive=false){
   // Keep the original target even if auto-generation refreshes the archive.
   pendingArchiveRecord=fromArchive?item:null;
   state.pendingHistoryItemId=fromArchive?'':item.id;
-  state.pendingHistoryCharacterPrompt=characterPrompts.join(', ')||String(request.prompt||'').trim();
+  state.pendingHistoryCharacters=characters.filter(c=>String(c?.positive||'').trim()).map(c=>({
+    fixedPrompt:String(c.positive).trim(),negative:String(c.negative||'')
+  }));
+  if(!characterPrompts.length && String(request.prompt||'').trim()){
+    state.pendingHistoryCharacters.push({fixedPrompt:String(request.prompt).trim(),negative:''});
+  }
   state.pendingHistoryRequest=hasRequest?JSON.parse(JSON.stringify(request)):null;
   if(window.NAIDuo) NAIDuo.history(request);
   const characterText=document.querySelector('#historyCharacterPrompts');
-  historyPromptValue(characterText,characterPrompts.join('\n\n'));
+  characterText.classList.toggle('separate-characters',characterPrompts.length>1);
+  if(characterPrompts.length>1){
+    characterText.innerHTML='';
+    characterText.classList.remove('empty');
+    characters.forEach((character,index)=>{
+      const prompt=String(character?.positive||'').trim();
+      if(!prompt)return;
+      const label=document.createElement('b'),text=document.createElement('div');
+      label.textContent='C'+(index+1);
+      text.className='history-prompt-text';
+      text.textContent=prompt;
+      characterText.appendChild(label);
+      characterText.appendChild(text);
+    });
+  }else historyPromptValue(characterText,characterPrompts[0]);
   if(fromArchive&&!hasRequest)characterText.textContent='이 그림에 저장된 프롬프트가 없습니다.';
   historyPromptValue(document.querySelector('#historyMainPositive'),request.prompt);
   document.querySelector('#historyMainDetails').open=false;
-  document.querySelector('#addHistoryCharacterPrompt').disabled=!state.pendingHistoryCharacterPrompt;
+  const add=document.querySelector('#addHistoryCharacterPrompt');
+  add.disabled=!state.pendingHistoryCharacters.length;
+  add.textContent=characterPrompts.length>1 ? characterPrompts.length+'명 따로 추가' : '새 캐릭터로 복사';
+  document.querySelector('.history-prompt-scroll').scrollTop=0;
   document.querySelector('#reuseHistoryPrompt').disabled=!hasRequest;
   document.querySelector('#openHistoryViewerFromPrompt').classList.toggle('hidden',fromArchive);
   document.querySelector('#historyPromptModal').classList.remove('hidden');
 }
-function clearPendingHistoryReuse(){pendingArchiveRecord=null;state.pendingHistoryCharacterPrompt='';state.pendingHistoryRequest=null;state.pendingHistoryItemId=''}
+function clearPendingHistoryReuse(){pendingArchiveRecord=null;state.pendingHistoryCharacters=[];state.pendingHistoryRequest=null;state.pendingHistoryItemId=''}
 function closeHistoryPrompt(){document.querySelector('#historyPromptModal').classList.add('hidden');clearPendingHistoryReuse()}
 function closeHistoryReuse(returnToPrompt=false){document.querySelector('#historyReuseModal').classList.add('hidden');if(returnToPrompt&&state.pendingHistoryRequest){document.querySelector('#historyPromptModal').classList.remove('hidden');return}clearPendingHistoryReuse()}
 function historyReuseItem(){return pendingArchiveRecord||state.history.find(item=>item.id===state.pendingHistoryItemId)||null}
@@ -381,10 +403,26 @@ function finishHistoryAction(){
 }
 function openHistoryReuse(){if(!state.pendingHistoryRequest){toast('재사용할 생성 정보가 없습니다.');return}const item=historyReuseItem(),canLyric=!!(item?.meta?.lyricSequence&&window.NAILyricSequence?.canReuseResult?.(item.meta)),lyricButton=document.querySelector('#reuseHistoryLyric');lyricButton.classList.toggle('hidden',!canLyric);document.querySelector('#historyReuseHint').textContent=canLyric?'일반 화면 또는 원래 가사 줄에 적용할 수 있습니다.':'적용 후 직접 생성 버튼을 눌러 주세요.';NAISeed.configureChoice('historySeed','wrapHistorySeed','historySeedHint',NAISeed.fromHistory(item,state.pendingHistoryRequest));document.querySelector('#historyPromptModal').classList.add('hidden');document.querySelector('#historyReuseModal').classList.remove('hidden')}
 function historyPromptCharacter(character,index,includeSettings){const current=state.characters[index]||{},positive=String(character?.positive||''),negative=String(character?.negative||''),requestX=Number(character?.x),requestY=Number(character?.y),currentX=Number(current.x),currentY=Number(current.y);return{positive,fixedPrompt:positive,randomPrompt:'',randomSettingsId:current.randomSettingsId,randomEnabled:current.randomEnabled===true,randomCosplay:current.randomCosplay===true,randomCategories:(current.randomCategories||[]).slice(),randomSequentialCategories:(current.randomSequentialCategories||[]).slice(),negative,x:includeSettings&&Number.isFinite(requestX)?requestX:(Number.isFinite(currentX)?currentX:.5),y:includeSettings&&Number.isFinite(requestY)?requestY:(Number.isFinite(currentY)?currentY:.5)}}
-function applyHistoryReuse(includeSettings){const request=state.pendingHistoryRequest?JSON.parse(JSON.stringify(state.pendingHistoryRequest)):null;if(!request){toast('재사용할 생성 정보가 없습니다.');return}state.mainPositive=String(request.prompt||'');state.mainNegative=String(request.negativePrompt||'');const characters=Array.isArray(request.characters)?request.characters:[];state.characters=characters.map((character,index)=>historyPromptCharacter(character,index,includeSettings));state.currentCharacterIndex=Math.max(0,Math.min(state.currentCharacterIndex,Math.max(0,state.characters.length-1)));state.currentMainTab='positive';state.currentCharTab='positive';if(includeSettings){const model=normalizeModelName(request.model||''),effort=effortFromWireId(request.model),medium=effort==='medium';if(model)state.model=model;if(effort)state.effort=effort;if(request.sampler&&!medium)state.sampler=String(request.sampler);const width=Number(request.width),height=Number(request.height),steps=Number(request.steps),scale=Number(request.scale);if(Number.isFinite(width)&&width>0)state.width=width;if(Number.isFinite(height)&&height>0)state.height=height;if(Number.isFinite(steps)&&steps>0&&!medium)state.steps=Math.max(1,Math.min(50,steps));if(Number.isFinite(scale))state.scale=Math.max(0,Math.min(10,scale));}NAISeed.applyChoice('historySeed',NAISeed.fromHistory(historyReuseItem(),request));if(window.NAICharacters)NAICharacters.normalizeState();if(window.NAIDraft){NAIDraft.mark();NAIDraft.flush()}if(window.updateAnlasEstimate)updateAnlasEstimate();finishHistoryAction();openPanel(1);toast(includeSettings?'프롬프트와 생성 설정을 적용했습니다.':'프롬프트를 적용했습니다.')}
+function applyHistoryReuse(includeSettings){const request=state.pendingHistoryRequest?JSON.parse(JSON.stringify(state.pendingHistoryRequest)):null;if(!request){toast('재사용할 생성 정보가 없습니다.');return}if(window.NAIDuo&&!NAIDuo.prepareManualEdit())return;state.mainPositive=String(request.prompt||'');state.mainNegative=String(request.negativePrompt||'');const characters=Array.isArray(request.characters)?request.characters:[];state.characters=characters.map((character,index)=>historyPromptCharacter(character,index,includeSettings));state.currentCharacterIndex=Math.max(0,Math.min(state.currentCharacterIndex,Math.max(0,state.characters.length-1)));state.currentMainTab='positive';state.currentCharTab='positive';if(includeSettings){const model=normalizeModelName(request.model||''),effort=effortFromWireId(request.model),medium=effort==='medium';if(model)state.model=model;if(effort)state.effort=effort;if(request.sampler&&!medium)state.sampler=String(request.sampler);const width=Number(request.width),height=Number(request.height),steps=Number(request.steps),scale=Number(request.scale);if(Number.isFinite(width)&&width>0)state.width=width;if(Number.isFinite(height)&&height>0)state.height=height;if(Number.isFinite(steps)&&steps>0&&!medium)state.steps=Math.max(1,Math.min(50,steps));if(Number.isFinite(scale))state.scale=Math.max(0,Math.min(10,scale));}NAISeed.applyChoice('historySeed',NAISeed.fromHistory(historyReuseItem(),request));if(window.NAICharacters)NAICharacters.normalizeState();if(window.NAIDraft){NAIDraft.mark();NAIDraft.flush()}if(window.updateAnlasEstimate)updateAnlasEstimate();finishHistoryAction();openPanel(1);toast(includeSettings?'프롬프트와 생성 설정을 적용했습니다.':'프롬프트를 적용했습니다.')}
 imagePaneImport.onclick=openHistoryPrompt;
 document.querySelector('#closeHistoryPrompt').onclick=closeHistoryPrompt;document.querySelector('#cancelHistoryPrompt').onclick=closeHistoryPrompt;document.querySelector('#historyPromptModal').addEventListener('click',e=>{if(e.target.id==='historyPromptModal')closeHistoryPrompt()});
-document.querySelector('#addHistoryCharacterPrompt').onclick=()=>{const positive=String(state.pendingHistoryCharacterPrompt||'').trim(),limit=String(state.model).includes('V4.5')?6:32;if(!positive){toast('복사할 캐릭터 프롬프트가 없습니다.');return}if(state.characters.length>=limit){toast('현재 모델은 캐릭터를 최대 '+limit+'명까지 지원합니다.');return}state.characters.push({positive,fixedPrompt:positive,randomPrompt:'',randomEnabled:false,randomCategories:[],randomSequentialCategories:[],negative:'',x:.5,y:.5});state.currentCharacterIndex=state.characters.length-1;state.currentCharTab='positive';if(window.NAIDraft){NAIDraft.mark();NAIDraft.flush()}finishHistoryAction();openPanel(2);toast('이미지 프롬프트를 새 캐릭터로 복사했습니다.')};
+document.querySelector('#addHistoryCharacterPrompt').onclick=()=>{
+  const entries=state.pendingHistoryCharacters;
+  const limit=String(state.model).includes('V4.5')?6:32;
+  if(!entries.length){toast('복사할 캐릭터 프롬프트가 없습니다.');return}
+  const regular=window.NAIDuo ? NAIDuo.regular() : state;
+  if(regular.characters.length+entries.length>limit){toast('캐릭터 '+entries.length+'명을 추가할 공간이 부족합니다.');return}
+  if(window.NAIDuo && !NAIDuo.prepareManualEdit())return;
+  state.currentCharacterIndex=state.characters.length;
+  for(const entry of entries){
+    state.characters.push(NAICharacters.normalizeCharacter({...entry,x:.5,y:.5}));
+  }
+  state.currentCharTab='positive';
+  if(window.NAIDraft){NAIDraft.mark();NAIDraft.flush()}
+  finishHistoryAction();
+  openPanel(2);
+  toast('캐릭터 '+entries.length+'명을 각각 추가했습니다.');
+};
 document.querySelector('#reuseHistoryPrompt').onclick=openHistoryReuse;document.querySelector('#applyHistoryPrompts').onclick=()=>applyHistoryReuse(false);document.querySelector('#applyHistoryAll').onclick=()=>applyHistoryReuse(true);document.querySelector('#closeHistoryReuse').onclick=()=>closeHistoryReuse(true);document.querySelector('#cancelHistoryReuse').onclick=()=>closeHistoryReuse(true);document.querySelector('#historyReuseModal').addEventListener('click',e=>{if(e.target.id==='historyReuseModal')closeHistoryReuse(true)});document.querySelector('#reuseHistoryLyric').onclick=()=>{const item=historyReuseItem();if(!item||!window.NAILyricSequence?.reuseResult?.(item.meta)){toast('현재 가사 프로젝트에서 해당 줄을 찾지 못했습니다.');return}NAISeed.applyChoice('historySeed',NAISeed.fromHistory(item,state.pendingHistoryRequest));finishHistoryAction()};
 imageFileInput.addEventListener('change',async()=>{const files=Array.from(imageFileInput.files||[]).filter(isLikelyImageFile);if(!files.length){if(imageFileInput.files?.length)toast('PNG, JPEG, WEBP 이미지만 불러올 수 있습니다.');imageFileInput.value='';return}try{if(window.NAIPromptSet?.importFiles)await NAIPromptSet.importFiles(files);else await openMetadataImport(files[0])}catch(e){toast('메타데이터 분석 실패 · '+(e?.message||'알 수 없는 오류'))}finally{imageFileInput.value=''}});
 function isLikelyImageFile(file){const type=String(file?.type||'').toLowerCase(),name=String(file?.name||'');return type.startsWith('image/')||/\.(?:png|jpe?g|webp)$/i.test(name)}
