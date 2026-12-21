@@ -11,7 +11,7 @@ android {
         applicationId = "com.example.novelaiaccount.r"
         minSdk = 23
         targetSdk = 36
-    versionCode = 116
+    versionCode = 117
     versionName = "0.11.64(R)"
     }
 
