@@ -1,0 +1,178 @@
+(function () {
+  'use strict';
+
+  // Largest remainders, with registration order as the tie breaker. Integer
+  // arithmetic keeps ties stable even when the weights do not add up to 100.
+  function allocate(rows, total) {
+    if (!Number.isInteger(total) || total < 1 || total > 9999) return null;
+    if (!Array.isArray(rows) || !rows.length || rows.some(r =>
+      !r || !Number.isInteger(r.weight) || r.weight < 0 || r.weight > 9999)) return null;
+    const sum = rows.reduce((n,r) => n+r.weight,0);
+    if (!sum) return null;
+    const counts = rows.map(r => Math.floor(total*r.weight/sum));
+    const extra = total - counts.reduce((a,b) => a+b,0);
+    const order = rows.map((r,i) => ({i, remainder:total*r.weight % sum}));
+    order.sort((a,b) => b.remainder-a.remainder || a.i-b.i);
+    for (let j=0;j<extra;j++) counts[order[j].i]++;
+    return counts;
+  }
+
+  // Index by completed images. A request error must not advance the pair.
+  function plan(rows, total, start=0) {
+    const counts = allocate(rows,total);
+    if (!counts) return null;
+    let end = start;
+    const blocks = rows.map((r,i) => {
+      end += counts[i];
+      return {names:r.names.slice(), end, count:counts[i]};
+    });
+    return {blocks,start,total};
+  }
+  function blockAt(batch, completed) {
+    if (!batch || completed < batch.start) return null;
+    const index = batch.start + (completed-batch.start) % batch.total;
+    return batch.blocks.find(b => index < b.end);
+  }
+  function editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity}) {
+    let rows=[], outputs=[], live=false, initial='';
+    const count=q('mixCount'), list=q('mixRows'), notice=q('mixNotice');
+    const snapshot=()=>JSON.stringify([rows,live?null:count.value]);
+    const status=()=>live ? NAIAutoUI.mixStatus() : null;
+    const pairKey=names=>JSON.stringify(names.map(identity).sort());
+    function update() {
+      const progress=status();
+      q('mixUnit').textContent=live ? (progress && progress.infinite ? '주기' : '남은') : '총';
+      if(live) count.value=progress ? progress.remaining : 0;
+      const total=Number(count.value);
+      const counts=allocate(rows,total);
+      const sum=rows.reduce((n,r)=>n+r.weight,0);
+      const valid=!!counts && rows.every(r=>validPair(r.names));
+      const empty=counts && counts.filter(n=>n===0).length;
+      q('mixStatus').textContent=live
+        ? !progress ? '자동생성이 끝났어요.' : progress.completed+'장 완료 · '+(progress.waiting ? '대기 중' : '1장 생성 중')+' · 변경 시 배분'
+        : '등록 순서대로 생성 · 비율 합계 '+(Number.isFinite(sum)?sum:0)+' → 100%';
+      outputs.forEach((output,i)=>{
+        output.textContent=valid ? (100*rows[i].weight/sum).toFixed(1)+'%\n'+counts[i]+'장' : '—';
+        output.classList.toggle('zero',valid && counts[i]===0);
+      });
+      q('mixSave').disabled=!valid;
+      q('mixStart').disabled=!valid;
+      q('mixSave').textContent=live ? '다음 장부터 적용' : '비율 적용';
+      q('mixStart').textContent=valid ? total+'장 자동생성' : '자동생성';
+      notice.textContent=live && !total ? '변경할 장수가 없어요.' :
+        !rows.length ? '조합을 추가하세요. 같은 인물을 여러 조합에 넣을 수 있어요.' :
+        !Number.isInteger(total)||total<1||total>9999 ? '총 장수는 1~9999 사이로 입력하세요.' :
+        !valid ? '비율은 0~9999 정수로 입력하고 한 조합 이상에 1 이상을 넣으세요.' :
+        (empty ? empty+'개 조합은 0장입니다. ' : '')+
+        (live ? '적용하면 등록 순서대로 남은 장수를 다시 나눠요.' : '이름을 눌러 변경 · 0은 건너뛰기. 정한 장수만 생성해요.');
+      return valid;
+    }
+    function move(i,j) {
+      if(j<0 || j>=rows.length)return;
+      [rows[i],rows[j]]=[rows[j],rows[i]];
+      render();
+      const target=list.children[j];
+      if(target.scrollIntoView)target.scrollIntoView({block:'nearest'});
+    }
+    function render() {
+      const top=list.scrollTop;
+      list.innerHTML='';
+      outputs=[];
+      rows.forEach((r,i)=>{
+        const card=document.createElement('div'), bar=document.createElement('div');
+        card.className='mix-row';
+        const label=r.names.map(n=>n.replace(/_/g,' ')).join('\n＋ ');
+        const pair=button(card,(i+1)+'. '+label,()=>pickPair(i,r.names));
+        pair.className='mix-names';
+        bar.className='mix-controls';
+        const input=document.createElement('input');
+        input.type='number'; input.inputMode='numeric'; input.min='0'; input.max='9999';
+        input.value=Number.isFinite(r.weight)?r.weight:'';
+        input.setAttribute('aria-label',(i+1)+'번 조합 비율');
+        input.onfocus=()=>{if(input.select)input.select();};
+        input.oninput=()=>{r.weight=input.value===''?NaN:Number(input.value);update();};
+        bar.appendChild(input);
+        const output=document.createElement('output');
+        outputs.push(output);
+        bar.appendChild(output);
+        for (const direction of [-1,1]) {
+          const b=button(bar,direction<0?'↑':'↓',()=>move(i,i+direction));
+          b.disabled=i+direction<0 || i+direction>=rows.length;
+          b.setAttribute('aria-label',(i+1)+'번 조합 '+(direction<0?'위로':'아래로'));
+        }
+        const del=button(bar,'×',()=>{rows.splice(i,1);render();});
+        del.setAttribute('aria-label',(i+1)+'번 조합 삭제');
+        card.appendChild(bar);
+        list.appendChild(card);
+      });
+      list.scrollTop=top;
+      update();
+    }
+    function resume() {
+      show('Mix',live?'남은 조합 변경':'조합별 비율');
+      q('mixStart').classList.toggle('hidden',live);
+      q('mixOff').classList.toggle('hidden',live || !settings().mixEnabled);
+      count.disabled=live;
+      render();
+    }
+    function open(running=false) {
+      live=running;
+      const cfg=settings();
+      rows=(Array.isArray(cfg.mixRows)?cfg.mixRows:[]).filter(r=>r && validPair(r.names))
+        .map(r=>({names:r.names.slice(),weight:r.weight}));
+      const pair=locked();
+      if (!rows.length && pair) rows.push({names:pair.slice(),weight:10});
+      count.value=state.autoSettings.count;
+      initial=snapshot();
+      resume();
+      list.scrollTop=0;
+    }
+    function picked(index,names) {
+      if(rows.some((row,i)=>i!==index && pairKey(row.names)===pairKey(names))){
+        toast('같은 두 명이 이미 있어요. 해당 조합의 비율을 조정하세요.');
+        return;
+      }
+      const add=index===rows.length;
+      rows[index]={names:names.slice(),weight:add?10:rows[index].weight};
+      resume();
+      if(add)list.scrollTop=list.scrollHeight;
+    }
+    function commit(start) {
+      if(!update())return;
+      const auto=state.autoSettings;
+      const oldCount=auto.count, oldInfinite=auto.infinite;
+      if(!live){auto.count=Number(count.value);auto.infinite=false;}
+      if(!save(data=>{
+        data.mixRows=rows.map(r=>({names:r.names.slice(),weight:r.weight}));
+        data.mixEnabled=true;
+        data.enabled=true;
+      })){
+        auto.count=oldCount;
+        auto.infinite=oldInfinite;
+        return;
+      }
+      modal.classList.add('hidden');
+      sync();
+      if(live){
+        NAIAutoUI.updateMix();
+        toast('다음 장부터 새 조합을 적용해요.');
+      }else{
+        if(state.activePanel===4)openPanel(4);
+        if(start)NAIAutoUI.start();
+        else toast('조합 저장 완료 · 자동생성 '+auto.count+'장');
+      }
+    }
+    count.oninput=update;
+    q('mixAdd').onclick=()=>pickPair(rows.length);
+    q('mixSave').onclick=()=>commit(false);
+    q('mixStart').onclick=()=>commit(true);
+    q('mixOff').onclick=()=>{
+      if(!save(data=>{data.mixEnabled=false;}))return;
+      sync();
+      home();
+      toast('비율 사용 해제 · 등록한 조합은 보관해요.');
+    };
+    return {open,resume,picked,update,live:()=>live,canLeave:()=>snapshot()===initial||confirm('저장하지 않은 조합 변경을 취소할까요?')};
+  }
+  window.NAIDuoMix = {allocate,plan,blockAt,editor};
+}());

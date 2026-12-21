@@ -62,3 +62,22 @@
 }
 #historyCharacterPrompts.separate-characters > b { color: #9eefd9; margin-top: 3px; }
 #historyCharacterPrompts.separate-characters > div { max-height: none; min-height: 0; overflow: visible; }
+
+/* Batch editor: the count and actions stay visible as the pair list grows. */
+#duoMixOpen { width:100%; margin:2px 0 7px; }
+#duoMix { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; min-height:0; }
+#mixRows { overflow-y:auto; overscroll-behavior:contain; min-height:0; }
+#mixCountLabel { display:flex; align-items:center; gap:6px; font-weight:700; }
+#mixCount { width:78px; text-align:center; }
+#mixRows .mix-row { border:1px solid #354355; background:#0c1118; padding:7px; border-radius:11px; margin-bottom:7px; }
+#mixRows .mix-names { display:block; text-align:left; width:100%; white-space:pre-line; overflow-wrap:anywhere; padding:3px 6px; color:#e6eef7; background:none; border:0; line-height:1.4; }
+#mixRows .mix-controls { display:grid; grid-template-columns: minmax(46px,64px) minmax(59px,1fr) repeat(3,36px); align-items:center; gap:4px; margin-top:5px; }
+.mix-controls input { text-align:center; padding:4px; }
+.mix-controls output { font-size:12px; line-height:1.35; color:#a1fce1; font-weight:700; text-align:center; white-space:pre-line; }
+.mix-controls output.zero { color:#f9c67b; }
+.mix-controls button:last-child {color:#ffb6b6;}
+#duoMix button:disabled { opacity:.4; }
+#duoMix #mixStatus { color:#a1fce1; font-weight:700; }
+#duoMix #mixStart { background:#e7eef6; color:#101820; flex:1.6; }
+#duoMix #mixSave { background:#153732; color:#a1fce1; }
+#duoMix #mixNotice { overflow-wrap:anywhere; }

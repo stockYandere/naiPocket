@@ -72,6 +72,8 @@ assert.equal(evaluate(again,'state.characters[2].fixedPrompt'),'old three');
 assert.equal(evaluate(again,'state.positionMode'),'custom');
 assert.equal(evaluate(again,'state.mainPositive'),basePrompt);
 run("state.autoSettings.copyrightFilter=['no match']");
+const isLip=r=>r.characters.some(c=>/#(?:tiptoe )?kiss(?:,|$)/.test(c.positive));
+const kisses=[isLip(first)];
 const ids = new Set([first.duo.id]);
 for(let i=1;i<400;i++){
   const r = run('NAIDuo.draw().request');
@@ -81,8 +83,11 @@ for(let i=1;i<400;i++){
   checkScene(r);
   assert(!prompts.some(p=>/old dress|old one|old three|\(cosplay\)/.test(p)));
   ids.add(r.duo.id);
+  kisses.push(isLip(r));
 }
 assert.equal(ids.size,400);
+for (let i=0;i<=350;i++) assert.equal(kisses.slice(i,i+50).filter(Boolean).length,1);
+assert.equal(all.filter(r=>/#(?:tiptoe )?kiss(?:,|$)/.test(r.a)).length,8);
 assert.equal(snapshot(),before);
 click('duoSettings');
 click('duoUnlock');

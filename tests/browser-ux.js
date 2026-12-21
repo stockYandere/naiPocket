@@ -72,7 +72,46 @@ async function checkDuo(page) {
   assert.deepStrictEqual(await page.locator('#historyCharacterPrompts > b').allTextContents(),['C1','C2']);
   assert.deepStrictEqual(await page.locator('#historyCharacterPrompts > div').allTextContents(),request.characters.map(c=>c.positive));
   await click('#closeHistoryPrompt');
+  await page.evaluate(() => {
+    state.autoSettings.copyrightFilter=[];
+    AndroidNovelAI.isBackgroundExecutionAllowed=()=>true;
+    AndroidNovelAI.prepareAutoGenerationNotification=()=>true;
+    AndroidNovelAI.scheduleAutoGenerationNext=()=>true;
+    state.account={subscription:{trainingStepsLeft:100000,usage:{percent:100}}};
+  });
   await click('#duoSettings');
+  await click('#duoMixOpen');
+  assert.strictEqual(await page.locator('.mix-row').count(),1);
+  await click('#mixAdd');
+  await page.locator('#duoPickRows button').nth(2).click();
+  await page.locator('#duoPickRows button').nth(3).click();
+  await click('#duoLock');
+  assert.strictEqual(await page.locator('.mix-row').count(),2);
+  await page.locator('#mixCount').fill('7');
+  await page.locator('.mix-controls input').first().fill('20');
+  await page.locator('.mix-controls input').last().fill('50');
+  assert.deepStrictEqual(await page.locator('.mix-controls output').allTextContents(),['28.6%\n2장','71.4%\n5장']);
+  assert(await page.evaluate(()=>{
+    const fit=el=>el.scrollWidth<=el.clientWidth+1;
+    return [...document.querySelectorAll('.duo-card,#duoMix,#mixRows,.mix-row,.mix-controls')].every(fit)
+      && document.querySelector('#mixStart').getBoundingClientRect().bottom<=innerHeight;
+  }));
+  await click('#mixStart');
+  assert.strictEqual(await page.evaluate(()=>NAIAutoUI.isRunning()),true);
+  assert.deepStrictEqual(await page.evaluate(()=>duoRequests[1].duo.names),request.duo.names);
+  await click('#duoSettings');
+  assert.strictEqual(await page.locator('#mixCount').inputValue(),'6');
+  await page.locator('.mix-controls input').first().fill('0');
+  await click('#mixSave');
+  await page.evaluate(()=>{
+    NAIApp.onGenerationSuccess(JSON.stringify({cacheId:'duo-test1',thumbnailDataUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVb4AAAAASUVORK5CYII='}));
+    NAIAutoUI.nextFromNativeTimer();
+  });
+  assert.notDeepStrictEqual(await page.evaluate(()=>duoRequests[2].duo.names),request.duo.names);
+  await page.evaluate(()=>NAIApp.onGenerationError(JSON.stringify({status:403,message:'finished test'})));
+  await click('#duoSettings');
+  await click('#duoMixOpen');
+  await click('#mixOff');
   await click('#duoUnlock');
   await click('#duoClose');
   await click('#duoToggle');

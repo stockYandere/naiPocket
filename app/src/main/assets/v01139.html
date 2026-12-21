@@ -243,6 +243,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <p id="duoStats"></p>
       <div class="duo-bar"><button id="duoPick">두 명 고르기</button><button id="duoRoles" class="hidden">역할 무작위</button><button id="duoUnlock" class="hidden">고정 해제</button></div>
       <p id="duoPairLabel"></p>
+      <button id="duoMixOpen" aria-pressed="false">조합별 비율 · 자동생성</button>
       <button id="duoPeopleOpen" class="hidden"></button>
       <div class="duo-bar"><button id="duoAll">전체 켜기</button><button id="duoNone">전체 끄기</button><button id="duoOnly">★만 OFF</button></div>
       <div id="duoGroups"></div>
@@ -253,6 +254,20 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
     <div id="duoPeople" class="hidden">
       <p>기본 도감 밖의 이름 중 여성 캐릭터만 선택해 주세요. 켜둔 그룹과 작품 필터 안에서만 추첨해요. 이름과 함께 girl 태그를 등록하면 자동으로 포함됩니다.</p>
       <div id="duoCandidates"></div>
+    </div>
+    <div id="duoMix" class="hidden">
+      <div class="duo-bar">
+        <label id="mixCountLabel"><span id="mixUnit">총</span> <input id="mixCount" type="number" inputmode="numeric" min="1" max="9999" aria-label="총 생성 장수"> 장</label>
+        <button id="mixAdd">＋ 조합 추가</button>
+      </div>
+      <p id="mixStatus" role="status"></p>
+      <div id="mixRows"></div>
+      <p id="mixNotice"></p>
+      <div class="duo-bar">
+        <button id="mixOff">비율 끄기</button>
+        <button id="mixSave">적용</button>
+        <button id="mixStart">자동생성</button>
+      </div>
     </div>
     <div id="duoPicker" class="hidden">
       <div id="duoPicked" class="duo-bar"></div>
@@ -592,6 +607,7 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="backup-import.js"></script>
 <script src="tag-autocomplete.js"></script>
 <script src="duo-catalog.js"></script>
+<script src="duo-mix.js"></script>
 <script src="duo-mode.js"></script>
 </body>
 </html>
