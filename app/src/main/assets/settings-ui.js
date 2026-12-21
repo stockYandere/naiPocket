@@ -298,6 +298,7 @@
   };
 
   function draftObject() {
+    if (window.NAIDuo) NAIDuo.trackMain();
     var slots = window.NAIDuo ? NAIDuo.regular() : state;
     return {
       version: 10,

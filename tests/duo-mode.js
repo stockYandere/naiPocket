@@ -20,7 +20,18 @@ run(`state.mainPositive='  1girl, solo, 1.2::artist:test::, sunset  ';
   NAICharacters.normalizeState();
   state.positionMode='custom'; state.seedFixed=true; state.seedValue=55;
   state.autoSettings.copyrightFilter=['miside'];`);
-const snapshot=()=>run('JSON.stringify([state.mainPositive,state.mainNegative,NAIDuo.regular().characters,NAIDuo.regular().positionMode])');
+const basePrompt = run('state.mainPositive');
+const snapshot=()=>run('JSON.stringify([state.mainNegative,NAIDuo.regular().characters,NAIDuo.regular().positionMode])');
+function checkScene(request, context=c) {
+  const row=all.find(row=>row.id===request.duo.id);
+  const extras=row.scene.split(', ').filter(tag=>tag!=='sunset');
+  assert.equal(request.prompt,basePrompt+',\n'+extras.join(', '));
+  assert.equal(evaluate(context,'state.mainPositive'),request.prompt);
+  assert.equal(request.negativePrompt,'  blurry, text  ');
+  for (const role of [row.a,row.b]) {
+    assert(request.characters.some(ch=>ch.positive.endsWith(', '+role)));
+  }
+}
 function checkSlots(request, context=c) {
   const slots = JSON.parse(evaluate(context,'JSON.stringify(state.characters)'));
   assert.equal(slots.length,2);
@@ -39,7 +50,7 @@ assert(run('NAIDuo.active()'));
 click('gen');
 const first = c.generatedRequest;
 checkSlots(first);
-assert.equal(first.prompt, '  1girl, solo, 1.2::artist:test::, sunset  ');
+checkScene(first);
 assert.equal(first.negativePrompt, '  blurry, text  ');
 assert.equal(first.seed,55);
 assert.equal(first.positionMode,'ai');
@@ -54,21 +65,22 @@ run('closeHistoryPrompt()');
 assert.equal(c.document.querySelector('#duoToggle').textContent,'2인 고정');
 const again = createContext(c.savedDraft,[],c.savedPreferences);
 checkSlots(first,again);
+checkScene(first,again);
 assert.deepEqual(Array.from(evaluate(again,'NAIDuo.draw().request.duo.names')),first.duo.names);
 evaluate(again,'NAIDuo.setActive(false)');
 assert.equal(evaluate(again,'state.characters[2].fixedPrompt'),'old three');
 assert.equal(evaluate(again,'state.positionMode'),'custom');
+assert.equal(evaluate(again,'state.mainPositive'),basePrompt);
 run("state.autoSettings.copyrightFilter=['no match']");
 const ids = new Set([first.duo.id]);
 for(let i=1;i<400;i++){
   const r = run('NAIDuo.draw().request');
   assert.deepEqual(Array.from(r.duo.names),first.duo.names);
   checkSlots(r);
-  const row=all.find(row=>row.id===r.duo.id);
   const prompts = r.characters.map(ch=>ch.positive);
-  for (const role of [row.a,row.b]) assert(prompts.some(p=>p.includes(role+', '+row.scene)));
+  checkScene(r);
   assert(!prompts.some(p=>/old dress|old one|old three|\(cosplay\)/.test(p)));
-  ids.add(row.id);
+  ids.add(r.duo.id);
 }
 assert.equal(ids.size,400);
 assert.equal(snapshot(),before);
@@ -88,15 +100,18 @@ click('duoNone');
 assert(run('NAIDuo.validate()'));
 click('duoAll');
 click('duoNew');
-for(const [key,val] of Object.entries({title:'새 장면',scene:'quiet moon garden',a:'alternate_costume, flower dress, smiling',b:'knit skirt, Alternate Costume, waving'})) c.document.querySelector('#duo-'+key).value=val;
+for(const [key,val] of Object.entries({title:'새 장면',scene:'quiet moon garden',a:'alternate_costume, flower dress, smiling, quiet moon garden, source#hug',b:'knit skirt, Alternate Costume, waving, target#hug, quiet_moon_garden'})) c.document.querySelector('#duo-'+key).value=val;
 click('duoSave');
 assert.equal(run('NAIDuo.allRows().length'),401);
 run('state.autoSettings.duo.stars=[NAIDuo.allRows()[400].id]');
 click('duoOnly');
 const custom = run('NAIDuo.draw().request');
 checkSlots(custom);
+assert(custom.characters.find(ch=>ch.positive.includes('flower dress')).positive.includes('source#hug'));
+assert(custom.characters.find(ch=>ch.positive.includes('knit skirt')).positive.includes('target#hug'));
 assert.equal(custom.duo.title,'새 장면');
-assert(custom.characters.every(ch=>ch.positive.endsWith('quiet moon garden')&&!/old dress|handstand|beach|boy/.test(ch.positive)));
+assert.equal(custom.prompt,basePrompt+',\nquiet moon garden');
+assert(custom.characters.every(ch=>!/quiet moon garden|old dress|handstand|beach|boy/.test(ch.positive)));
 click('duoAll');
 click('duoClose');
 c.bridge.isBackgroundExecutionAllowed=()=>true;
@@ -104,11 +119,12 @@ run('state.account={subscription:{trainingStepsLeft:100000,usage:{percent:100}}}
 click('auto');
 const auto=c.generatedRequest;
 checkSlots(auto);
+checkScene(auto);
 assert(auto.duo && auto.duo.names.every(name=>name.includes('test')));
 success('duo2');
 run('NAIAutoUI.nextFromNativeTimer()');
 assert.notEqual(c.generatedRequest.duo.id,auto.duo.id);
-assert.equal(c.generatedRequest.prompt,first.prompt);
+checkScene(c.generatedRequest);
 checkSlots(c.generatedRequest);
 success('duo3');
 assert(!run('NAIAutoUI.isRunning()'));
@@ -117,6 +133,7 @@ click('duoToggle');
 assert(!run('NAIDuo.active()'));
 assert.equal(run('NAIAutoUI.buildRequest().characters.length'),3);
 assert.equal(snapshot(),before);
+assert.equal(run('state.mainPositive'),basePrompt);
 const empty=createContext();
 evaluate(empty,'state.characters=[]; NAIDuo.setActive(true);startGeneration()');
 assert.equal(empty.generatedRequest.characters.length,2);
@@ -127,7 +144,7 @@ assert.equal(copy.textContent,'2명 따로 추가');
 copy.click();
 assert(!evaluate(empty,'NAIDuo.active()'));
 checkSlots(empty.generatedRequest,empty);
-console.log('Duo mode passed: 400 scenes, 2 slots, unchanged base, filters, lock, persistence, custom entries, single, auto and OFF');
+
 const picker = createContext();
 const node = id => picker.document.querySelector('#'+id);
 node('duoSettings').click();
@@ -147,3 +164,60 @@ picker.bridge.saveDraft=()=>false;
 node('duoClose').click();
 node('duoToggle').click();
 assert.equal(evaluate(picker,'NAIDuo.active()'),true);
+
+// Verify the catalog's action pairs independently of the random C1/C2 order.
+let directed=0, mutual=0;
+for (const row of all) {
+  const getAction=role=>role.split(', ').filter(tag=>tag.includes('#'));
+  const a=getAction(row.a), b=getAction(row.b);
+  assert.equal(a.length,b.length,row.id);
+  if (!a.length) continue;
+  const [side,tag]=a[0].split('#');
+  assert(tag && ['source','target','mutual'].includes(side));
+  assert.equal(b[0],{source:'target',target:'source',mutual:'mutual'}[side]+'#'+tag);
+  assert(!row.scene.includes('#'));
+  if (side==='mutual') mutual++; else directed++;
+}
+assert(directed>=100 && mutual>=28);
+const scene=createContext();
+const edit=expr=>evaluate(scene,expr);
+edit(`state.mainPositive='2girls, 1.2::Maid_Cafe::, from side';
+  NAIDuo.setActive(true);
+  Object.assign(state.autoSettings.duo,{pair:['37_(reverse:1999)','regulus_(reverse:1999)'],stars:['maid-1'],onlyStars:true,fixedRoles:true});
+  openPanel(1)`);
+const draw=()=>edit('NAIDuo.draw().request');
+const order=draw();
+assert.equal(order.prompt,'2girls, 1.2::Maid_Cafe::, from side,\ndessert stand, afternoon');
+assert(order.characters[0].positive.includes('target#looking at another, making heart hands'));
+assert(order.characters[1].positive.includes('source#looking at another, imitating heart'));
+assert(order.characters.every(ch=>!/maid cafe|dessert stand|afternoon|from side/.test(ch.positive)));
+assert.equal(scene.document.querySelector('#mainPrompt').value,order.prompt);
+const swapped=edit(`(() => {
+  const random=Math.random;
+  state.autoSettings.duo.fixedRoles=false;
+  Math.random=()=>0.1;
+  try { return NAIDuo.draw().request; } finally { Math.random=random; }
+})()`);
+assert.deepEqual(Array.from(swapped.duo.names),Array.from(order.duo.names));
+assert(swapped.characters[0].positive.includes('source#looking at another, imitating heart'));
+assert(swapped.characters[1].positive.includes('target#looking at another, making heart hands'));
+const main=scene.document.querySelector('#mainPrompt');
+function typeMain(value){main.value=value;main.oninput();}
+typeMain('artist:test, '+order.prompt);
+typeMain(main.value.replace('from side','from side, lineart'));
+typeMain(main.value.replace('dessert stand','tea table'));
+typeMain(main.value+', extra detail');
+edit("state.autoSettings.duo.stars=['cafe-0']");
+const modified='artist:test, 2girls, 1.2::Maid_Cafe::, from side, lineart,\ntea table, extra detail';
+assert.equal(draw().prompt,modified+',\n'+all.find(row=>row.id==='cafe-0').scene);
+assert.equal(draw().prompt,main.value);
+edit('NAIDuo.setActive(false)');
+assert.equal(main.value,modified);
+assert.equal(edit('state.mainPositive'),modified);
+edit("state.mainPositive='2girls, portrait'; NAIDuo.setActive(true)");
+draw();
+typeMain('new manual positive');
+draw();
+edit('NAIDuo.setActive(false)');
+assert.equal(edit('state.mainPositive'),'new manual positive');
+console.log('Duo mode passed: 400 main scenes, '+directed+' directed and '+mutual+' mutual pairs, slots, manual edits, filters, lock, restart, custom, single, auto and OFF');

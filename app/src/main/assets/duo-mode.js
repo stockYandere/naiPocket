@@ -79,7 +79,7 @@
       unknown:candidates.filter(c => !c.female)};
   }
   function problem(people, rows) {
-    if (!String(state.mainPositive || '').trim()) return '메인 프롬프트를 입력해 주세요.';
+    if (!manualMain().trim()) return '메인 프롬프트를 입력해 주세요.';
     if (!locked() && people.available.length < 2) return '2인 후보 부족 · 그룹·작품 필터와 2인 설정 확인';
     if (!rows.length) return '2인 설정에서 사용할 패키지를 선택해 주세요.';
     return '';
@@ -134,9 +134,85 @@
     }
     return setActive(false);
   }
+  // Only remove text that we inserted. The same words in a user's prompt are
+  // never removal candidates. Each inserted tag owns its preceding delimiter.
+  let previousMain = state.mainPositive;
+  function trackMain() {
+    const current = state.mainPositive;
+    const marks = state.autoSettings?.duo?.sceneMarks;
+    if (Array.isArray(marks) && previousMain !== current) {
+      // Retain unchanged ranges on either side of a text edit. Once edited, a
+      // tag belongs to the user, even if it still resembles the package tag.
+      let left = 0, end = previousMain.length;
+      const delta = current.length - end;
+      while (left < end && previousMain[left] === current[left]) left++;
+      while (end > left && end + delta > left && previousMain[end-1] === current[end+delta-1]) end--;
+      state.autoSettings.duo.sceneMarks = marks.filter(mark => {
+        if (mark.at >= end) mark.at += delta;
+        else if (mark.at + mark.text.length > left) return false;
+        return true;
+      });
+    }
+    previousMain = current;
+  }
+  function manualMain() {
+    trackMain();
+    let main = state.mainPositive;
+    const marks = state.autoSettings?.duo?.sceneMarks;
+    if (!Array.isArray(marks)) return main;
+    for (let i=marks.length-1; i>=0; i--) {
+      const {at,text,separator} = marks[i], end = at + text.length;
+      if (main.slice(at,end) !== text || !/^\s*(?:,|\n|$)/.test(main.slice(end))) continue;
+      const before = main.slice(0,at);
+      if (before.trim() && !/[,\n]\s*$/.test(before)) continue;
+      // An insertion just before a tag can change its delimiter, e.g. when
+      // appending one more manual tag at the end of the first line.
+      const delimiter = before.endsWith(separator) ? separator : (before.match(/,\s*$|\n[ \t]*$/) || [''])[0];
+      main = before.slice(0,before.length-delimiter.length) + main.slice(end);
+    }
+    return main;
+  }
+  function syncMain() {
+    previousMain = state.mainPositive;
+    if (state.activePanel === 1 && state.currentMainTab === 'positive') {
+      const input = q('mainPrompt');
+      if (input && input.value !== previousMain) {
+        const {selectionStart, selectionEnd, scrollTop} = input;
+        input.value = previousMain;
+        if (input.setSelectionRange) input.setSelectionRange(selectionStart,selectionEnd);
+        input.scrollTop = scrollTop;
+      }
+    }
+  }
+  function sceneKey(tag) { return tag.trim().toLowerCase().replace(/[ _]+/g,' '); }
+  function installScene(scene) {
+    let main = manualMain();
+    const seen = new Set(), marks = [];
+    NAIPromptCleanup.walk(main,false,(tag,negative) => {
+      if (!negative) seen.add(sceneKey(tag));
+    });
+    const extra = NAIPromptCleanup.mapTags(scene,false,tag => {
+      const key = sceneKey(tag);
+      if (seen.has(key)) return '';
+      seen.add(key);
+      return tag;
+    });
+    for (const part of NAIPromptCleanup.split(extra)) {
+      if (!part.trim()) continue;
+      const separator = marks.length ? ', ' : /[,\n]\s*$/.test(main) ? '\n' : ',\n';
+      const text = part.trim();
+      marks.push({at:main.length + separator.length,text,separator});
+      main += separator + text;
+    }
+    settings().sceneMarks = marks;
+    state.mainPositive = main;
+    syncMain();
+  }
   function outfitPrompt(role, scene) {
-    const tags = NAIPromptCleanup.mapTags([role, scene].join(', '), false, tag =>
-      /^alternate[ _]+costume$/i.test(tag) ? '' : tag);
+    const common = new Set();
+    NAIPromptCleanup.walk(scene,false,tag => common.add(sceneKey(tag)));
+    const tags = NAIPromptCleanup.mapTags(role, false, tag =>
+      common.has(sceneKey(tag)) || sceneKey(tag) === 'alternate costume' ? '' : tag);
     return ['alternate costume', tags.trim()].filter(Boolean).join(', ');
   }
   function draw() {
@@ -159,6 +235,7 @@
       fixedPrompt:['girl', name, outfitPrompt(roles[i],row.scene)].join(', '),
       randomPrompt:'', negative:'', x:i ? 0.7 : 0.3, y:0.5
     }));
+    installScene(row.scene);
     installSlots(slots);
     settings().lastSlots = slots;
     NAIDraft.mark();
@@ -248,16 +325,28 @@
   }
   function setActive(value) {
     if (state.generating) { toast('생성이 끝난 뒤 바꿀 수 있어요.'); return; }
+    const before = state.mainPositive;
+    if (!value) state.mainPositive = manualMain();
     if (!save(cfg => {
       cfg.enabled = value;
-      if (!value) delete cfg.lastSlots;
-    })) return false;
-    if (!value) restoreSlots();
+      if (!value) {
+        delete cfg.lastSlots;
+        delete cfg.sceneMarks;
+      }
+    })) {
+      state.mainPositive = before;
+      syncMain();
+      return false;
+    }
+    if (!value) {
+      syncMain();
+      restoreSlots();
+    }
     sync();
     toast(value ? (validate() || '2인 ON · 메인에 2girls 직접 입력') : '2인 OFF · 원래 캐릭터 사용');
     return true;
   }
-  window.NAIDuo = {active, validate, draw, pool, allRows, eligibleRows, setActive, history, regular, prepareManualEdit};
+  window.NAIDuo = {active, validate, draw, pool, allRows, eligibleRows, setActive, history, regular, trackMain, prepareManualEdit};
   const saved = active() && settings().lastSlots;
   if (Array.isArray(saved) && saved.length === 2 && saved.every(slot =>
       slot && typeof slot.fixedPrompt === 'string' && slot.fixedPrompt.trim())) installSlots(saved);

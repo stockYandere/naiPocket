@@ -618,11 +618,11 @@ mod tests {
 
     #[test]
     fn duo_prompts_stay_separate_in_both_caption_formats() {
-        let first = "girl, arcana_(reverse:1999), alternate costume, school blouse, apron";
-        let second = "girl, windsong_(reverse:1999), alternate costume, school uniform";
+        let first = "girl, arcana_(reverse:1999), alternate costume, school blouse, apron, source#hug";
+        let second = "girl, windsong_(reverse:1999), alternate costume, school uniform, target#hug";
         for model in ["nai-diffusion-4-5-full", "nai-diffusion-5-full", "nai-diffusion-5-full-medium"] {
             let request = build_generation_request(&config(json!({
-                "model": model, "prompt": "2girls, artist:example", "positionMode": "ai",
+                "model": model, "prompt": "2girls, artist:example,\ndecorated classroom, full body", "positionMode": "ai",
                 "characters": [
                     {"positive":first, "x":0.3, "y":0.5},
                     {"positive":second, "x":0.7, "y":0.5}
@@ -630,7 +630,7 @@ mod tests {
             })), || 42).unwrap();
             let params = &request.body["parameters"];
             let caption = &params["v4_prompt"]["caption"];
-            assert_eq!(caption["base_caption"], "2girls, artist:example");
+            assert_eq!(caption["base_caption"], "2girls, artist:example,\ndecorated classroom, full body");
             assert_eq!(caption["char_captions"].as_array().unwrap().len(), 2);
             assert_eq!(params["characterPrompts"].as_array().unwrap().len(), 2);
             for (i, expected) in [first, second].iter().copied().enumerate() {

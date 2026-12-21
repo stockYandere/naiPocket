@@ -194,5 +194,5 @@
   var oldBack=NAIApp.handleSystemBack;
   NAIApp.handleSystemBack=function(){if(isOpen()){close();return true;}return oldBack?oldBack.call(this):false;};
   q('#promptCleanupModal').classList.add('hidden');
-  window.NAIPromptCleanup={open:open,close:close,isOpen:isOpen,source:function(){return source;},refresh:refresh,filter:filter,mapTags:mapTags,classify:classify,walk:walk,candidates:function(){return clone(candidates);},apply:apply,undo:undo};
+  window.NAIPromptCleanup={open:open,close:close,isOpen:isOpen,source:function(){return source;},refresh:refresh,filter:filter,split:split,mapTags:mapTags,classify:classify,walk:walk,candidates:function(){return clone(candidates);},apply:apply,undo:undo};
 }());

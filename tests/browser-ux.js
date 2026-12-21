@@ -43,11 +43,17 @@ async function checkDuo(page) {
     return el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollHeight <= innerHeight;
   }));
   await click('#duoClose');
+  await page.evaluate(() => {state.currentMainTab='positive';openPanel(1);});
   await click('#gen');
   const request = await page.evaluate(() => duoRequests[0]);
-  assert.strictEqual(request.prompt,'2girls, artist:example, my custom scene');
+  const manual='2girls, artist:example, my custom scene';
+  assert.strictEqual(request.prompt,manual+',\nsunlit kitchen, morning, flour, mixing bowl, from side');
+  await page.evaluate(()=>openPanel(1));
+  assert.strictEqual(await page.locator('#mainPrompt').inputValue(),request.prompt);
   assert.strictEqual(request.characters.length,2);
-  assert(request.characters.every(c=>c.positive.includes('sunlit kitchen')));
+  assert(request.characters.every(c=>!c.positive.includes('sunlit kitchen')));
+  assert(request.characters.some(c=>c.positive.includes("source#hand on another's cheek")));
+  assert(request.characters.some(c=>c.positive.includes("target#hand on another's cheek")));
   assert(request.duo.names.every(n=>n.includes('miside')));
   await page.evaluate(() => openPanel(2));
   for (const i of [0,1]) {
@@ -61,6 +67,7 @@ async function checkDuo(page) {
     openPanel(0);
     showImagePrompt({meta:{request:duoRequests[0]}});
   });
+  assert.strictEqual(await page.locator('#historyMainPositive').textContent(),request.prompt);
   assert.deepStrictEqual(await page.locator('#historyCharacterPrompts > b').allTextContents(),['C1','C2']);
   assert.deepStrictEqual(await page.locator('#historyCharacterPrompts > div').allTextContents(),request.characters.map(c=>c.positive));
   await click('#closeHistoryPrompt');
@@ -68,6 +75,7 @@ async function checkDuo(page) {
   await click('#duoUnlock');
   await click('#duoClose');
   await click('#duoToggle');
+  assert.strictEqual(await page.evaluate(() => state.mainPositive),manual);
   assert.strictEqual(await page.evaluate(() => state.characters.length),0);
 }
 async function checkArchivePrompts(page) {

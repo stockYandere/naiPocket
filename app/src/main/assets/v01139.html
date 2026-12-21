@@ -248,7 +248,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <div id="duoGroups"></div>
       <div class="duo-bar"><button id="duoBrowse">목록 · 편집 · ★</button><button id="duoNew">＋ 내 패키지</button></div>
       <p id="duoHint" role="status"></p>
-      <p>메인은 그대로 전송해요. 2girls는 메인에 직접 입력해 주세요. 장소·구도는 두 캐릭터에 공통으로, 의상·동작은 각 역할에만 적용해요. 일반 랜덤과 코스프레는 쉬어갑니다.</p>
+      <p>메인에 2girls를 직접 입력하세요. 공통 장면은 메인에 한 번 추가하고 다음 생성 때 교체해요. 모드를 끄면 자동 태그만 지워요. 의상과 행동은 C1·C2에 따로 넣어요.</p>
     </div>
     <div id="duoPeople" class="hidden">
       <p>기본 도감 밖의 이름 중 여성 캐릭터만 선택해 주세요. 켜둔 그룹과 작품 필터 안에서만 추첨해요. 이름과 함께 girl 태그를 등록하면 자동으로 포함됩니다.</p>
@@ -266,9 +266,12 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
     </div>
     <div id="duoEdit" class="hidden">
       <label>상황 이름<input id="duo-title" maxlength="64"></label>
-      <label>공통 장소 · 시간 · 구도<textarea id="duo-scene" maxlength="500"></textarea></label>
+      <label>메인 · 공통 장소 · 시간 · 구도<textarea id="duo-scene" maxlength="500"></textarea></label>
       <label>역할 A · 의상과 행동<textarea id="duo-a" maxlength="500"></textarea></label>
       <label>역할 B · 의상과 행동<textarea id="duo-b" maxlength="500"></textarea></label>
+      <details><summary>둘이 함께 하는 행동 태그 쓰는 법</summary>
+        <p>한 명이 안으면 안는 역할에 source#hug, 안기는 역할에 target#hug를 넣으세요. 서로 안으면 양쪽에 mutual#hug를 넣으세요. 역할이 바뀌면 태그도 함께 이동해요.</p>
+      </details>
       <p id="duoError" role="alert"></p>
       <div class="duo-bar"><button id="duoRemove">삭제</button><button id="duoSave">저장</button></div>
     </div>
@@ -307,7 +310,7 @@ function renderPanel(n){
  return `<div class="placeholder-panel"><div><b>4. 추가 기능</b><span>비워둔 공간</span></div></div>`;
 }
 function bindPanel(n){
- if(n===1){const t=document.querySelector('#mainPrompt');t.oninput=()=>{if(state.currentMainTab==='positive')state.mainPositive=t.value;else state.mainNegative=t.value};document.querySelectorAll('[data-main-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.mainTab===state.currentMainTab)return;state.currentMainTab=b.dataset.mainTab;openPanel(1)})}
+ if(n===1){const t=document.querySelector('#mainPrompt');t.oninput=()=>{if(state.currentMainTab==='positive'){state.mainPositive=t.value;if(window.NAIDuo)NAIDuo.trackMain()}else state.mainNegative=t.value};document.querySelectorAll('[data-main-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.mainTab===state.currentMainTab)return;state.currentMainTab=b.dataset.mainTab;openPanel(1)})}
  if(n===2){if(!state.characters.length)state.characters=[{positive:'',negative:''}];const t=document.querySelector('#charPrompt');t.oninput=()=>{if(state.currentCharTab==='positive')state.characters[0].positive=t.value;else state.characters[0].negative=t.value};document.querySelectorAll('[data-char-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.charTab===state.currentCharTab)return;state.currentCharTab=b.dataset.charTab;openPanel(2)})}
  if(n===3){document.querySelector('#modelSelect').onchange=e=>state.model=e.target.value;document.querySelector('#samplerSelect').onchange=e=>state.sampler=e.target.value;document.querySelector('#resolutionSelect').onchange=e=>{const [w,h]=e.target.value.split('x').map(Number);if(w&&h){state.width=w;state.height=h}}}
 }
