@@ -1,520 +1,530 @@
-// Original paired prompts. See https://docs.novelai.net/en/image/multiplecharacters/
-// Group > setting (stable key, name, scene, outfits) > five distinct interactions.
-// The setting key and row number are persisted. Append new rows without reordering.
+// Motif references (pixivision): https://www.pixivision.net/en/a/6192 (interlocked fingers),
+// /en/a/9931 (lap pillow), /en/a/3268 (fantasy), /ja/a/6768 (imminent kiss),
+// /en/a/10463 (red thread), /en/a/3478 (earphones), /ja/a/6303 (shared umbrella).
+// General tags are checked against the bundled Danbooru snapshot in tests/duo-mode.js.
+// Original duo scenes. Keep group keys, setting keys and row order stable:
+// user edits, disabled groups and stars refer to them in saved drafts.
+// #saved group|display name
+// @setting|name|shared setting|outfit A|outfit B
+// title|props and framing|>A initiates / <B initiates / =both|A details|B details
+// https://docs.novelai.net/en/image/multiplecharacters/#action-tags
 (function () {
   'use strict';
-  const groups = [], rows = [];
-  const frames = ['upper body', 'from side', 'cowboy shot', 'from above', 'wide shot'];
+  const groups = [], rows = [], labels = {};
+  const sides = {'>':['source','target'], '<':['target','source'], '=':['mutual','mutual']};
   let group, setting, index;
   const source = `
-#일상·친구
-@bake|주말 베이킹|sunlit kitchen, morning, flour, mixing bowl|frilled apron, sundress|striped apron, rolled sleeves
-반죽 맛보기|source#feeding, offering a spoonful of batter, smile|target#feeding, tasting from spoon, curious
-밀가루 자국|source#hand on another's cheek, wiping flour off her friend's cheek|target#hand on another's cheek, flour on cheek, laughing
-거품기 교대|source#giving, handing over a whisk, tired|target#giving, reaching for whisk, determined
-쿠키 모양 대결|showing a cat cookie, proud|showing a lopsided cookie, embarrassed
-갓 구운 빵|oven mitts, presenting a bread tray|leaning in, smelling bread, happy
-@shop|편집숍|boutique, fitting room, afternoon, soft lighting|pleated skirt, blouse|knit dress, shoulder bag
-원피스 골라주기|holding a dress against herself|thumbs up, smile
-베레모 맞춰보기|source#adjusting clothes, adjusting her friend's beret|target#adjusting clothes, looking in mirror, blush
-가격표의 충격|showing price tag, shocked|covering mouth, wide eyes
-커플 가방|source#giving, offering a small handbag|target#giving, holding matching handbag, excited
-리본 묶기|source#adjusting clothes, tying a bow on her friend's collar|target#adjusting clothes, chin up, gentle smile
-@home|거실 휴일|cozy living room, sofa, rainy afternoon|oversized sweatshirt, shorts|soft cardigan, long skirt
-영화의 반전|pointing at television, surprised|holding popcorn, stunned
-담요 나누기|lifting one side of a blanket|snuggling under blanket, content
-졸린 어깨|source#head on another's shoulder, sleeping on another's shoulder|target#head on another's shoulder, looking down at sleeping friend, smile
-앨범 속 추억|showing a photo album|pointing at old photograph, laughing
-고양이의 선택|holding out a cat toy|cat on lap, amused
-@flowers|꽃집|flower shop, glass vases, morning sun|linen apron, puff sleeves|floral dress, straw hat
-한 송이 선물|source#giving, offering a tulip|target#giving, accepting flower, blush
-향기 비교|holding lavender under her friend's nose|smelling lavender, closed eyes
-꽃다발 주문|presenting a bouquet|holding color swatches, thoughtful
-꽃으로 귀 장식|source#touching another's hair, tucking a daisy behind her friend's ear|target#touching another's hair, tilting head, smile
-리본 색 고르기|holding two ribbons apart|pointing at one ribbon, excited
-@market|동네 시장|outdoor farmers market, sunny morning, fruit stall|gingham dress, hair ribbon|blouse, denim skirt, tote bag
-복숭아 맛보기|source#feeding, offering a peach slice|target#feeding, taking a bite, pleased
-장바구니 나눠 들기|carrying one basket handle, straining|lifting the other handle, laughing
-수박 감별|tapping a watermelon, serious|leaning close to listen
-사과 저글링|juggling apples, smug|arms out to catch a falling apple
-장보기 목록|reading a shopping list|holding up a bunch of carrots, questioning
-@rain|비 내리는 골목|rain, city street, dusk, wet pavement, reflections|trench coat, skirt|hooded jacket, boots
-우산 나눠 쓰기|mutual#sharing umbrella, tilting it toward her friend|mutual#sharing umbrella, linking arms, grateful smile
-웅덩이 건너기|source#outstretched hand, offering a hand across a puddle|target#outstretched hand, jumping over puddle, reaching out
-손수건 건네기|source#giving, offering a handkerchief|target#giving, rain on face, surprised
-처마 밑 대피|source#pulling, pulling her friend under an awning|target#pulling, running, looking back at rain
-뒤집힌 우산|holding inverted umbrella, dismayed|trying to straighten umbrella ribs
-@books|헌책방|old bookstore, tall shelves, warm afternoon light|pinafore dress, round glasses|knit sweater, plaid skirt
-높은 책 꺼내기|reaching for a high shelf on tiptoe|steadying a step stool
-같은 책 한 권|hand on a book spine, surprised|reaching for the same book, blush
-시집 낭독|reading poetry aloud from a book|listening, eyes closed
-책갈피 발견|showing a pressed flower between pages|peering over friend's shoulder
-추천 도서 탑|adding a book to a stack|carrying a tall stack of books, overwhelmed
-@laundry|옥상 빨래|rooftop clothesline, windy day, blue sky|rolled sleeves, flared skirt|striped shirt, overalls
-시트 양끝 잡기|gripping one end of a billowing sheet|holding the other end, leaning back
-날아가는 양말|pointing at a flying sock, alarmed|reaching up to catch sock
-빨래집게 전달|source#giving, holding out a clothespin|target#giving, hanging a shirt, hand extended
-수건 개기|folding a towel into a rabbit|watching closely, amazed
-바구니 교대|source#giving, passing a laundry basket|target#giving, taking basket with both hands
-@salon|외출 준비|bedroom vanity, mirror, soft daylight|lace collar, blouse|ruffled dress, ribbon
-머리 땋기|source#braiding another's hair, focused|target#braiding another's hair, sitting still, smiling at mirror
-핀 고르기|holding up two hair clips|pointing at star clip
-볼터치 실습|source#applying makeup, applying blush with a brush|target#applying makeup, puffed cheeks, closed eyes
-목걸이 잠그기|source#dressing another, fastening a necklace from behind|target#dressing another, lifting own hair, smiling
-향수 시향|spraying perfume on a sample strip|leaning forward to smell it
-@diner|심야 분식집|late night diner, window reflections, steam|hoodie, skirt|denim jacket, casual dress
-매운맛 도전|target#giving, teary eyes, eating spicy noodles|source#giving, offering a glass of water
-마지막 만두|holding dumpling with chopsticks|staring at dumpling, pleading
-메뉴판 추천|pointing to a menu item|leaning in, curious
-뜨거운 국물|blowing on soup spoon|holding bowl steady, worried
-계산은 내가|holding out a banknote|blocking with own wallet, competitive grin
-#데이트·백합
-@cafe|창가 데이트|romantic cafe, window seat, golden hour, yuri|lace blouse, midi skirt|off shoulder sweater, hair bow
-딸기 케이크 한입|source#feeding, holding fork, smile|target#feeding, open mouth, blush
-라테 하트|showing heart shaped latte art|photographing her friend's cup
-창문에 하트|drawing heart on fogged glass|tracing the heart from beside her
-같은 빨대 색|lifting a milkshake with two straws|leaning toward second straw, shy
-테이블 위 손끝|mutual#holding hands, reaching across table, nervous|mutual#holding hands, tender smile
-@wheel|관람차|ferris wheel cabin, night skyline, city lights, yuri|ribbon dress, bolero|button cardigan, pleated skirt
-정상에서 고백|holding a small letter to chest, blushing|listening, eyes wide
-고소공포증|source#sleeve grab, gripping another's sleeve, anxious|target#sleeve grab, patting her hand, reassuring smile
-야경 가리키기|pointing out cabin window|looking at reflection of her companion
-이마 맞대기|mutual#forehead to forehead, closed eyes|mutual#forehead to forehead, blush
-작은 기념품|presenting a star keychain|holding matching moon keychain, happy
-@festival|여름 축제|summer festival, night, paper lanterns, yuri|floral yukata, obi|striped yukata, hair flower
-사과사탕 나눔|source#feeding, offering candy apple|target#feeding, taking a bite, blush
-불꽃놀이 약속|mutual#pinky swear, hooking pinkies, looking up|mutual#pinky swear, hooking pinkies, fireworks in eyes
-소매를 잡고|source#holding hands, leading by the hand, looking back|target#holding hands, following, flustered smile
-금붕어 뜨기|scooping goldfish, concentrated|holding small bowl, cheering
-가면 뒤 미소|lowering a fox mask, wink|holding fan to face, blush
-@picnic|꽃밭 피크닉|meadow, picnic blanket, spring sunshine, yuri|sundress, straw hat|puff sleeve dress, ribbon belt
-화관 씌우기|source#dressing another, placing a flower crown on another|target#dressing another, bowing head, happy
-무릎베개|source#lap pillow, giving lap pillow, looking down|target#lap pillow, head on another's lap, sleeping
-나비가 내려앉은 순간|butterfly on nose, startled|raising finger to lips, amused
-도시락 자랑|opening a heart shaped lunchbox|clasped hands, delighted
-풀잎 반지|source#giving, slipping a grass ring onto a finger|target#giving, holding out hand, bashful
-@snow|첫눈 산책|snowfall, winter park, street lamps, twilight, yuri|duffel coat, mittens|wool coat, earmuffs
-긴 목도리 하나|mutual#sharing scarf, wrapping a long scarf around both|mutual#sharing scarf, leaning close
-손 녹이기|mutual#holding hands, cupping another's hands, warm smile|mutual#holding hands, breathing into joined hands
-발자국 따라 걷기|walking backward, beckoning|stepping into footprints
-눈송이 털어주기|source#touching another's hair, brushing snow from another's hair|target#touching another's hair, closed eyes, faint smile
-눈 위에 고백|drawing a heart in snow|crouching to add an arrow, blush
-@oceanarium|수족관|aquarium tunnel, blue light, swimming fish, yuri|sailor collar dress|sheer shawl, long dress
-가오리 그림자|pointing up at a manta ray|following her gaze, awe
-해파리 앞 사진|source#taking picture, taking a candid photo, camera|target#taking picture, posing beside glowing jellyfish
-물결 속 포옹|source#hug, hugging from behind|target#hug, surprised blush
-유리 위 손바닥|palm against aquarium glass|placing hand beside hers, smile
-펭귄 흉내|imitating a penguin, arms out|laughing, holding penguin plush
-@platform|역에서 재회|train platform, sunset, departing train, yuri|long coat, satchel|floral skirt, cardigan
-달려와 안기|mutual#hug, running into arms|mutual#hug, tears of joy
-기다렸던 편지|holding an open envelope, teary smile|hands behind back, nervous
-캐리어 끌어주기|taking suitcase handle|offering arm, grateful
-차창 너머 인사|waving from inside train|palm on train window outside, bittersweet smile
-한 걸음 늦은 선물|running with bouquet, out of breath|turning around, astonished
-@nightwalk|강변 야경|riverside promenade, moonlight, bridge lights, yuri|belted dress, shawl|blouson, pleated skirt
-난간 옆 어깨|source#head on another's shoulder, resting head on shoulder|target#head on another's shoulder, leaning on railing, soft smile
-가로등 아래 춤|offering a dance, bowing|lifting skirt hem slightly, curtsy
-이어폰 한 쪽|mutual#sharing earphones, offering an earbud|mutual#sharing earphones, wearing the other earbud, eyes closed
-달빛 손하트|mutual#heart hands duo, making half a heart with hand|mutual#heart hands duo, completing a heart with her hand
-바람을 막아주는 옷|source#adjusting clothes, draping jacket over her companion|target#adjusting clothes, clutching borrowed jacket, blush
-@cinema|영화관|cinema seats, projector beam, dim light, yuri|knitted vest, blouse|hooded cardigan, dress
-팝콘 속 손|reaching into popcorn tub, flustered|hand in same popcorn tub, surprised
-무서운 장면|target#arm around shoulder, hiding face against shoulder|source#arm around shoulder, reassuring arm around shoulders
-귓속말 감상평|source#whispering, whispering into another's ear|target#whispering, covering smile, blushing
-엔딩의 눈물|target#giving, wiping tears, moved|source#giving, offering tissues, gentle smile
-영화표 두 장|showing two ticket stubs|photographing tickets together
-@garden|장미 정원|rose garden arch, sunset, petals, yuri|lace dress, gloves|chiffon gown, pearl earrings
-장미 한 송이|source#giving, offering a single rose behind back|target#giving, peeking around her, playful smile
-손등에 인사|bowing toward an offered hand|extending gloved hand, bashful
-꽃길의 왈츠|mutual#dancing, leading a waltz, smiling|mutual#dancing, following a spin, flowing dress
-비밀 상자|opening a small velvet box|hands over mouth, tears of joy
-꽃잎 사이 약속|mutual#holding hands, facing another|mutual#holding hands, affectionate smile
-#장난·코믹
-@pajama|파자마 파티|cozy bedroom, night, fairy lights|striped pajamas|frilled pajamas, sleep mask on head
-베개 공격|mutual#pillow fight, throwing a pillow, mischievous grin|mutual#pillow fight, blocking with pillow, laughing
-잠든 척|pretending to sleep, one eye open|leaning close with feather, sly smile
-이불 줄다리기|pulling blanket left, puffed cheeks|pulling blanket right, stubborn
-유령 이불|under white sheet, spooky pose|hugging teddy bear, startled
-알람 시계 전쟁|holding ringing alarm clock|covering ears with pillows
-@arcade|오락실|arcade, neon lights, evening|cropped jacket, pleated skirt|hoodie, denim shorts
-인형 뽑기 실패|hands on claw machine, despair|pointing at dropped plush, giggling
-댄스 게임 엇박자|dancing confidently on arrows|stumbling on dance pad, flailing
-레이싱 승부|steering arcade wheel, competitive grin|leaning into turn, frantic
-리듬 게임 훈수|target#looking at another, pointing at rhythm game screen|source#looking at another, drumming rapidly, annoyed
-경품 산더미|piling plush toys onto friend|buried in plush toys, bewildered
-@photo|스티커 사진|photo booth, pastel curtains, flash|oversized sweater, bow|sailor blouse, skirt
-토끼 귀 장난|making bunny ears behind another|posing innocently, peace sign
-볼 늘리기|source#cheek pinching, grin|target#cheek pinching, pout
-얼굴 가리기|holding silly sign in front of friend|peeking over sign, annoyed
-엉뚱한 타이밍|sneezing, eyes shut|perfect idol pose, wink
-콧수염 소품|target#looking at another, holding fake mustache under nose|source#looking at another, pointing, laughing hard
-@camp|캠핑 소동|campsite, campfire, forest, night|flannel shirt, shorts|knit vest, cargo skirt
-마시멜로 화재|holding flaming marshmallow, panic|blowing out tiny flame
-무서운 이야기|flashlight under chin, eerie grin|clutching sleeping bag, terrified
-벌레 출현|pointing at tiny beetle|jumping behind her friend
-텐트 줄|tangled in tent rope, embarrassed|untangling rope, exasperated
-연기 방향|fanning campfire smoke away|squinting in smoke, coughing
-@sweets|디저트 대결|pastry cafe, afternoon, dessert table|beret, peter pan collar|bow blouse, suspender skirt
-거대 파르페|presenting enormous parfait proudly|tiny spoon in hand, dumbfounded
-마지막 딸기|stealing a strawberry with fork|reaching after fork, pout
-크림 수염|cream mustache, innocent smile|showing a pocket mirror, giggling
-레몬 도전|biting a lemon, puckered lips|counting down on fingers, laughing
-숟가락 마술|balancing spoon on nose|trying same trick, crossed eyes
-@wind|강풍 주의보|windy boardwalk, flying leaves, cloudy sky|buttoned coat, boots|cardigan, long skirt
-모자 추격전|chasing a runaway hat|catching hat with both hands
-바람 속 지도|face covered by unfolded map|pulling map off friend's face
-비눗방울 역습|blowing bubbles against wind|popping bubbles around her friend
-헝클어진 머리|target#touching another's hair, hair blown over face|source#touching another's hair, parting friend's hair, amused
-종이봉투 탈출|holding torn shopping bag, alarmed|catching flying paper napkins
-@catroom|고양이 카페|cat cafe, floor cushions, soft daylight|cat print dress|long sweater, leggings
-고양이의 왕좌|target#taking picture, cat sitting on head, deadpan|source#taking picture, taking a phone picture, laughing
-간식의 위력|surrounded by cats, treat bag|beckoning ignored cat, sulking
-고양이 귀 흉내|hands like cat paws, grin|imitating cat ears, serious
-장난감 낚시|waving feather wand|cat chasing feather onto lap, startled
-꼬리 간지럼|cat tail tickling nose, about to sneeze|holding sleeping cat, worried
-@magicshow|엉뚱한 마술|tiny stage, velvet curtain, spotlights|magician cape, top hat|sparkling assistant dress, bow
-빈 모자|showing empty hat, nervous sweat|holding escaped rabbit, smug
-카드 폭풍|playing cards scattering from hands|ducking under flying cards
-끝없는 손수건|pulling a colorful scarf chain|wrapped in scarves, dizzy
-사라진 동전|searching sleeves, confused|revealing coin behind friend's ear
-마술봉 꽃다발|holding wand sprouting flowers, surprised|clapping enthusiastically
-#질투·갈등·얀데레
-@message|읽지 않은 메시지|dark room, phone glow, midnight|loose cardigan, camisole dress|oversized shirt, shorts
-낯선 알림|staring at notification, jealous glare|turning phone face down, startled
-답장 없는 밤|showing unanswered messages, teary eyes|avoiding eye contact, guilty
-전화기 너머|holding phone to ear, uneasy|watching from doorway, expressionless
-화면 가리기|leaning over shoulder, suspicious|covering screen with palm
-무음의 사과|source#giving, offering phone, apologetic bow|target#giving, arms crossed, looking away
-@alley|비 오는 갈림길|wet alley, neon reflections, rain, night|dark trench coat, ribbon|hooded raincoat, skirt
-떠나는 소매|source#sleeve grab, clutching another's sleeve, pleading|target#sleeve grab, turning back, conflicted
-우산 밖 한 걸음|holding umbrella out, worried|walking into rain, angry
-젖은 사진|holding a soaked photograph, empty eyes|reaching for photograph, alarmed
-골목의 그림자|peeking around corner, jealous|glancing over shoulder, uneasy
-마지막 택시|opening taxi door, tearful|running up with umbrella, desperate
-@locket|추억의 방|bedroom, dusty sunset, scattered keepsakes|lace collar dress|knitted vest, blouse
-반쪽 펜던트|showing half a locket, hurt|hiding matching half in fist
-찢어진 사진|holding torn photo, blank stare|gathering photo pieces, crying
-반환한 선물|target#giving, pushing a gift box away|source#giving, holding out gift, shocked
-기억의 리본|clutching old ribbon, obsessive smile|reaching toward ribbon, anxious
-뒤집힌 액자|turning a framed photo away|watching with trembling lips
-@quiet|고요한 찻집|empty tea room, rain on window, muted colors|high collar blouse, brooch|wrap dress, bracelet
-식어버린 차|stirring untouched tea, cold stare|hands around cup, looking down
-거짓말의 증거|sliding a receipt across table|pulling hand back, nervous
-약속 취소|showing crossed out calendar, upset|bowing head, regretful
-빈 의자의 거리|standing up abruptly, angry|reaching across table, pleading
-화해의 설탕|source#giving, offering a sugar cube, timid|target#giving, holding out teaspoon, faint smile
-@curtain|무대 뒤 라이벌|backstage, mirror bulbs, velvet curtain|sparkling stage dress, gloves|layered idol dress, hair bow
-센터의 왕관|holding tiara, proud|watching through mirror, envy
-뒤바뀐 배역|pointing at cast list, angry|holding script, stunned
-억지 축하|source#giving, offering bouquet, forced smile|target#giving, accepting flowers, cautious
-무대 직전 다툼|clutching microphone, glaring|pointing toward curtain, frustrated
-떨리는 동료|target#holding hands, hands trembling, looking down|source#holding hands, taking her hands, sympathetic
-@stairs|계단참 대치|stairwell, slanting light, late afternoon|tailored jacket, skirt|long cardigan, striped blouse
-가로막힌 길|arms spread across doorway, stern|stopping one step below, startled
-한 계단 거리|target#outstretched hand, sitting on stairs, hiding tears|source#outstretched hand, offering a hand from below
-외면한 인사|holding up hand, hesitant|walking past, looking away
-숨겨진 쪽지|showing a folded note, accusing|clutching bag, biting lip
-돌아서서 후회|looking back with tears|descending stairs, shoulders slumped
-@ribbon|집착의 실|surreal room, red threads, moon through window|gothic dress, lace cuffs|simple dress, ribbon sash
-매듭의 끝|holding a spool, eerie smile|studying a loose red thread, uneasy
-사진 벽|pointing at wall of portraits, delighted|backing away from photo wall, shocked
-인형과 원본|hugging a doll resembling her friend|staring at doll, unnerved
-열쇠의 주인|dangling antique key, empty eyes|checking locked door, anxious
-거울의 눈빛|mutual#looking at another, standing behind friend, fixed smile|mutual#looking at another, meeting her gaze in mirror, fearful
-@farewell|바닷가 이별|ocean pier, overcast sunset, wind|fluttering long dress|sailor collar blouse, skirt
-돌려준 반지|source#giving, placing a ring in another's palm|target#giving, staring at palm, disbelief
-놓아버린 손|fingers slipping away, eyes closed|hand still outstretched, tears
-파도에 흩어진 편지|releasing loose letters into wind|chasing the flying pages
-건너편을 향한 시선|speaking through tears, facing another|gazing out to sea, distant
-뒤늦은 포옹|source#hug, apologetic tears|target#hug, surprised, softening gaze
-#학교·방과 후
-@class|교실 쉬는 시간|classroom, sunny windows, desks|school uniform, neck ribbon|school uniform, sweater vest
-쪽지 돌리기|source#giving, sliding a folded note across desk|target#giving, opening note, curious
-수학 풀이|explaining equation on chalkboard|taking notes, focused
-지우개 반쪽|source#giving, offering half an eraser|target#giving, holding pencil, grateful
-잠꾸러기 깨우기|source#hand on another's shoulder, tapping sleeping friend's shoulder|target#hand on another's shoulder, head on desk, sleepy
-교과서 함께 보기|holding textbook open between desks|leaning closer to read
-@roof|옥상 점심|school rooftop, chain link fence, noon, clouds|sailor uniform, bow|sailor uniform, cardigan
-반찬 교환|offering rolled omelet with chopsticks|offering a rice ball
-빵 봉지 구출|bread bag blown away, reaching|catching flying bag, smile
-구름 모양 찾기|pointing at a cloud|shading eyes, looking up
-음료수 건배|mutual#toasting, raising juice carton, grin|mutual#toasting, touching cartons, smiling
-이어폰 감상|holding music player, selecting song|listening on headphones, nodding
-@music|음악실|music classroom, sunset, grand piano|school blazer, pleated skirt|school cardigan, ribbon
-피아노 연탄|playing lower piano keys|playing upper piano keys, smiling
-악보 넘기기|turning sheet music page|playing piano, focused
-합창 연습|conducting with hands|singing from songbook
-바이올린 반주|playing violin beside piano|accompanying on piano, attentive
-박자 세기|setting a metronome|tapping rhythm on desk, serious
-@library|도서관 자습|school library, study lamps, dusk|school vest, tie|blazer, glasses
-조용히 신호|finger to lips, stern|covering mouth, apologetic
-시험 벼락치기|holding up flashcards|thinking hard, pencil in hand
-노트 필기 비교|showing colorful notes|comparing with messy notebook, sheepish
-졸음 방지|source#giving, offering a mint, wink|target#giving, rubbing eyes, yawning
-도서 반납|scanning library book|placing books on counter
-@art|미술부|art classroom, easels, afternoon sunshine|school uniform, paint apron|school uniform, smock
-크로키 모델|sketching rapidly, charcoal|posing on stool, hand on chin
-물감 섞기|mixing paint on palette|holding up color reference
-초상화 공개|turning portrait around, nervous|recognizing herself, delighted
-붓 씻기|target#giving, rinsing brushes in jar|source#giving, handing over stained brushes
-벽화 마무리|painting stars on mural|holding paint pot below
-@club|방송부|school broadcast studio, microphones, afternoon|uniform shirt, headphones|ribbon tie, sweater vest
-방송 시작|counting down with fingers|leaning toward microphone, nervous
-사연 읽기|reading a letter aloud|adjusting mixer, listening
-대본 교체|source#giving, passing new script, urgent|target#giving, taking paper while speaking
-노래 신청|showing a record sleeve|giving approval gesture, smile
-방송 사고|pulling out cable by mistake|staring at silent microphone, shock
-@schoolfest|학교 축제 준비|decorated classroom, paper garlands, morning|school blouse, apron|school uniform, sleeves rolled up
-현수막 설치|standing on stool, hanging banner|holding stool steady, looking up
-풍선 매듭|inflating balloon|holding bunch of tied balloons
-포스터 붙이기|target#giving, smoothing poster on wall|source#giving, offering a strip of tape
-메뉴판 쓰기|drawing cake on chalkboard|holding up real cake as model
-종이꽃 장식|folding origami flowers|stringing paper flowers together
-@gate|하굣길|school gate, cherry blossoms, golden hour|school uniform, satchel|blazer, school bag
-기다린 친구|mutual#waving, waving by gate, bright smile|mutual#waving, running toward friend, waving back
-단체 사진 대신 둘이|holding phone for selfie, smile|leaning into frame, peace sign
-떨어진 학생증|source#giving, offering a found student card|target#giving, checking empty pocket, surprised
-졸업 꽃다발|source#giving, presenting graduation bouquet|target#giving, holding diploma tube, tearing up
-벚꽃비 배웅|tossing petals into air|spinning under petals, laughing
-#여행·관광
-@airport|공항 출발|airport terminal, dawn, panoramic windows|travel blazer, crossbody bag|knit dress, backpack
-탑승구 찾기|pointing toward departure board|checking boarding passes, puzzled
-출국 기념 사진|holding two passports for selfie|waving at phone camera
-수하물 무게|lifting heavy suitcase, struggling|checking luggage scale, alarmed
-목베개 선물|source#dressing another, placing neck pillow around friend|target#dressing another, yawning, grateful
-비행기 발견|pointing at plane taking off|pressing face to terminal glass
-@rail|기차 여행|scenic train carriage, countryside, morning|beret, linen blouse|knitted cardigan, travel skirt
-창가 자리 양보|gesturing toward window seat|sitting down, thankful smile
-도시락 개봉|opening train lunchbox|leaning over seat to peek
-노선도 읽기|tracing route on map|comparing landmarks outside window
-여행 일기|target#giving, writing in journal|source#giving, offering a ticket for scrapbook
-종착역 기상|tapping wristwatch, worried|waking with messy hair
-@temple|교토 골목|traditional wooden street, autumn, afternoon|patterned kimono, obi|floral kimono, parasol
-부적 교환|source#giving, offering a lucky charm|target#giving, holding matching charm, smile
-종이 운세|unfolding fortune slip, confused|reading over shoulder, laughing
-석등 앞 기념사진|source#taking picture, framing photo with camera|target#taking picture, posing next to stone lantern
-찻집으로 안내|lifting shop curtain, beckoning|stepping inside, curious
-단풍잎 책갈피|catching a maple leaf|opening travel notebook for leaf
-@venice|운하 여행|gondola, canal, stone arches, sunset|wide brim hat, sundress|wrap dress, silk scarf
-다리 통과|pointing at low arch, warning|ducking beneath bridge
-물 위의 손끝|trailing fingers in water|watching ripples, delighted
-곤돌라 흔들림|target#holding arm, gripping edge, anxious|source#holding arm, holding friend's elbow, reassuring
-가면 쇼핑 인증|holding ornate mask to face|raising matching mask, wink
-노을 속 엽서|sketching buildings on postcard|pointing at distant bell tower
-@desert|사막 투어|sand dunes, sunrise, clear horizon|flowing maxi dress, head scarf|linen tunic, sash, boots
-모래언덕 등반|mutual#holding hands, reaching down from dune crest|mutual#holding hands, climbing up, grabbing hand
-오아시스 발견|looking through binoculars|following direction, excited
-물통 나누기|source#giving, passing metal canteen|target#giving, accepting canteen, relieved
-모래 발자국|kneeling by animal tracks|comparing tracks to guidebook
-사막의 바람|target#adjusting clothes, holding scarf against wind|source#adjusting clothes, securing friend's loose scarf
-@mountain|고원 전망대|mountain overlook, misty sunrise, clouds below|fleece jacket, pleated skort|knit poncho, hiking boots
-정상 인증|holding summit sign, proud|posing with victory sign beside friend
-온기 나누기|pouring tea from thermos|holding travel cup in both hands
-안개가 걷힌 순간|gesturing toward sea of clouds|lowering camera, awestruck
-지친 등산객|target#giving, sitting on bench, exhausted|source#giving, offering a snack bar
-전망 망원경|adjusting viewing telescope|waiting with a coin, eager
-@inn|온천 여관|traditional inn, tatami, moonlit garden|cotton yukata, sash|patterned yukata, hairpin
-차 따르는 손|pouring green tea|holding ceramic cup, smiling
-다다미 보드게임|placing shogi piece, smug|studying board, frown
-미닫이문 열기|sliding paper door open|admiring moonlit garden
-이불 펼치기|unrolling futon|setting pillows side by side
-여관 간식|splitting a sweet bun|holding out small plate
-@city|낯선 도시|city crossroads, neon signs, rainy evening|cropped coat, tote bag|windbreaker, flared skirt
-길 잃은 지도|reading map upside down|rotating friend's map, amused
-택시 부르기|hailing a taxi|running up with luggage
-거리 음식 추천|source#giving, offering a skewer|target#giving, holding a street food guide, smile
-기념 도장|stamping souvenir passport|holding spare ink pad
-야간 횡단보도|dashing across crosswalk, looking back|hurrying after friend, laughing
-#수영장·해변
-@shore|바닷가 물놀이|sandy beach, shallow waves, summer sun|sporty swimsuit, visor|frilled swimsuit, hair ribbon
-물 뿌리기|source#splashing, splashing water at another, grin|target#splashing, shielding face from splash, laughing
-파도 점프|mutual#holding hands, jumping over wave|mutual#holding hands, jumping together, delighted
-조개껍질 선물|source#giving, offering a pink seashell|target#giving, holding out palms, amazed
-떠내려간 샌들|pointing at floating sandal|reaching into water for sandal
-바닷물 온도|testing water with foot, shivering|beckoning from water, smile
-@sand|모래성 축제|beach, sandcastle, bright sky|sleeveless beach dress, sun hat|swimsuit, sarong
-모래성 설계|drawing castle plan in sand|holding bucket, studying plan
-깃발 꽂기|placing tiny flag on sandcastle|steadying sand tower
-해자 만들기|digging a channel with shovel|pouring seawater from bucket
-무너진 탑|staring at collapsed sand tower, shocked|offering spare sand mold
-조개 장식|target#giving, arranging shells along castle wall|source#giving, handing over a starfish ornament
-@pool|야외 수영장|outdoor swimming pool, clear day, sparkling water|one-piece swimsuit, goggles|striped swimsuit, swim cap
-킥판 연습|guiding a kickboard, encouraging|kicking water, gripping board
-입수 망설임|target#outstretched hand, sitting on pool edge, hesitant|source#outstretched hand, reaching up from pool, reassuring
-고글 바로잡기|source#adjusting clothes, adjusting friend's goggles|target#adjusting clothes, eyes closed, thumbs up
-튜브 밀기|pushing inflatable ring gently|sitting in swim ring, happy
-수영 대결 도착|touching pool wall first, triumphant|surfacing beside winner, impressed
-@resort|리조트 휴식|poolside, palm shade, afternoon|resort dress, sunglasses|swimsuit, beach robe
-주스 건배|mutual#toasting, raising pineapple juice|mutual#toasting, raising coconut drink, smile
-파라솔 각도|tilting parasol|pointing to sunny lounge chair
-수건 전달|source#giving, offering fluffy towel|target#giving, drying hair, relieved
-선글라스 교환|holding round sunglasses|offering heart shaped sunglasses
-낮잠의 방해꾼|waving palm leaf fan|sleeping under hat, faint smile
-@lagoon|산호섬 탐험|tropical lagoon, clear shallows, sunny morning|swimwear, snorkeling mask|sporty swimwear, goggles
-열대어 발견|pointing down at striped fish|peering into clear water
-오리발 신기|target#holding arm, balancing on one foot, putting on flipper|source#holding arm, supporting friend's arm
-수중 카메라|source#taking picture, aiming waterproof camera|target#taking picture, posing in shallows, big smile
-작은 게와 인사|holding tiny crab, proud|pulling hands back, startled
-스노클 점검|checking snorkel strap|giving diving OK sign
-@sunset|노을 해변|ocean shore, sunset, orange reflections|flowing beach dress|summer blouse, wrap skirt
-모래 위 그림|drawing a star with driftwood|adding a crescent moon in sand
-해변 기타|playing acoustic guitar|singing along, eyes closed
-바다 유리 수집|showing sea glass against light|holding a jar of glass pieces
-석양 실루엣|target#taking picture, jumping with arms spread|source#taking picture, photographing jump against sunset
-돌아가는 발걸음|carrying sandals, beckoning|looking back at the setting sun
-#코스프레·이벤트
-@maid|메이드 카페|maid cafe, dessert stand, afternoon|frilled maid dress, headdress|ribbon dress, lace collar
-케이크 서빙|source#serving food, presenting a cake on a tray, smile|target#serving food, reaching for dessert fork, excited
-하트 주문|target#looking at another, making heart hands over plate|source#looking at another, imitating heart gesture, shy
-오므라이스 장식|target#looking at another, drawing with ketchup on omelette|source#looking at another, watching closely, delighted
-기념 체키|posing with cat paws|holding instant camera toward both
-메뉴 소개|opening illustrated menu, polite bow|pointing at parfait, smile
-@idol|아이돌 콘서트|concert stage, spotlights, confetti, night|idol dress, star hair clip|idol costume, layered skirt
-듀엣 고음|singing into shared microphone|leaning toward microphone, harmonizing
-엔딩 요정|making finger heart, wink|framing friend's face with hands
-안무 교차|mutual#dancing, spinning with raised arm|mutual#dancing, dancing under partner's arm
-팬서비스 하트|mutual#arm heart duo, raising one arm in half heart|mutual#arm heart duo, mirroring arm to complete heart
-커튼콜|mutual#holding hands, holding partner's hand, bowing|mutual#holding hands, bowing together, happy tears
-@witch|할로윈 거리|Halloween, jack-o-lanterns, moonlit street|witch costume, pointed hat|cat costume, cat ears, capelet
-사탕 협상|source#giving, offering candy basket|target#giving, choosing a wrapped sweet
-놀래키기|casting fake spell with wand|pretending to be enchanted, dizzy
-모자 바꿔 쓰기|offering witch hat|handing over cat ear headband
-호박 등불|holding glowing pumpkin lantern|peeking through carved pumpkin, grin
-망토 수선|source#adjusting clothes, pinning a loose cape|target#adjusting clothes, holding collar still, grateful
-@xmas|크리스마스 파티|Christmas tree, fireplace, snowy night|Santa dress, fur trim|reindeer costume, antler headband
-몰래 둔 선물|hiding gift behind tree|peeking from behind curtain
-별 장식 달기|placing star on treetop|steadying stepladder, smile
-전구 줄 풀기|holding tangled string lights|unwinding lights, focused
-양말 속 편지|pulling letter from stocking|pointing at signature, grin
-캐럴 합창|ringing handbells|singing from carol book
-@ball|가면무도회|ballroom, chandeliers, midnight|embroidered gown, feather mask|ruffled ball gown, lace mask
-첫 춤 신청|mutual#holding hands, bowing with outstretched hand|mutual#holding hands, offering fingertips, smile
-자정의 정체|taking off masquerade mask|recognizing friend, surprised
-부채 속 대화|source#whispering, whispering behind folding fan|target#whispering, leaning closer, intrigued
-계단 에스코트|target#holding arm, offering arm at staircase|source#holding arm, descending stairs
-티아라 분실|finding tiara under table|checking hair, panicked
-@hanbok|한옥 행사|hanok courtyard, spring daylight|floral hanbok, norigae|pastel hanbok, hair ribbon
-옷고름 매기|source#adjusting clothes, tying another's hanbok ribbon|target#adjusting clothes, looking down, smile
-투호 대결|throwing arrow toward traditional pot|counting arrows, cheering
-제기차기|kicking a shuttlecock|counting on fingers, impressed
-등불 행진|carrying silk lantern, looking back|following with paper lantern
-한과 차림|arranging traditional sweets|pouring tea into porcelain cups
-@expo|코스프레 행사장|convention hall, photo backdrop, bright lights|magical girl costume, wand|princess costume, tiara
-포즈 맞추기|demonstrating wand pose|copying pose with fan
-의상 리본 점검|source#adjusting clothes, fixing partner's back bow|target#adjusting clothes, looking over shoulder, relieved
-소품 검수|showing a cracked prop wand|holding repair tape, determined
-촬영 대기|holding queue number, excited|checking event program
-굿즈 교환|mutual#exchanging gifts, offering character badge|mutual#exchanging gifts, holding out acrylic keychain
-@circus|서커스 공연|circus tent, spotlights, evening|ringmaster tailcoat, top hat|performer dress, sequin skirt
-등장 소개|gesturing grandly toward performer|taking a theatrical bow
-후프 묘기|holding a decorated hoop|stepping through hoop gracefully
-공중 리본|throwing a ribbon baton|catching baton, focused
-쌓이는 모자|stacking top hats|balancing hats on head, nervous
-피날레 꽃비|throwing petals over partner|spinning amid petals, laughing
-#판타지·이세계
-@spell|마법 도서관|floating books, moonlit library, glowing runes|witch dress, capelet|mage robe, star brooch
-공중의 주문서|levitating an open spellbook|reading floating pages, amazed
-금지된 책장|target#wrist grab, reaching for chained book|source#wrist grab, holding friend's wrist, warning
-빛의 문자|drawing a rune with wand|tracing the same rune in air
-작아진 사역마|holding a tiny winged cat|checking creature encyclopedia
-뒤집힌 중력|target#pulling, floating upside down, shocked|source#pulling, pulling friend down by hand
-@potion|연금술 공방|alchemy laboratory, glowing bottles, night|apothecary dress, apron|frilled blouse, corset skirt
-물약 한 방울|adding liquid with dropper|watching cauldron change color
-수상한 연기|stirring a bubbling potion|ducking under purple smoke
-달빛 약초|holding luminous herb|grinding leaves in mortar
-유리병 전달|pouring elixir through funnel|holding crystal vial steady
-실험 성공|presenting a floating crystal, proud|writing formula, excited
-@forest|요정의 숲|enchanted forest, sunbeams, glowing mushrooms|petal dress, fairy wings|leaf dress, flower crown
-반딧불 길잡이|leading with glowing lantern|following fireflies, delighted
-잠든 정령|cradling tiny sleeping spirit|placing leaf blanket over spirit
-버섯 징검다리|jumping between giant mushrooms|waiting with arms out
-이슬 왕관|source#dressing another, placing dew covered crown on friend|target#dressing another, kneeling beneath glowing flowers
-나무 문 열기|turning acorn key in tree door|peeking through opening
-@dragon|용의 보금자리|mountain nest, clouds, sunrise|adventurer dress, short cape|ranger tunic, belt pouch
-알의 균열|pointing at cracking dragon egg|kneeling with folded blanket
-아기 용 먹이|offering fruit to baby dragon|holding baby dragon gently
-비행 연습|tossing feather into breeze|encouraging tiny dragon to fly
-보물 발견|lifting a gold chalice|inspecting treasure map
-손바닥 불꽃|holding tiny dragon breathing sparks|shielding eyebrows, laughing
-@moon|달의 신전|marble temple, eclipse, starry sky|priestess gown, circlet|layered veil, ceremonial dress
-별자리 의식|lifting crescent staff|projecting star map from palms
-성수의 파문|touching sacred pool|watching vision appear in water
-봉인 해제|pressing glowing stone into altar|opening ancient stone doors
-달의 축복|source#hand on another's head, touching another's forehead, gentle|target#hand on another's head, kneeling, eyes closed, halo
-빛의 다리|creating floating steps|stepping into air, cautious
-@skyship|하늘 항해|fantasy airship deck, sunset, floating islands|aviator jacket, goggles|navigator dress, cape
-구름바다 조타|steering wooden wheel|pointing toward floating island
-망원경 교대|source#giving, offering brass spyglass|target#giving, reaching eagerly for spyglass
-돛줄 묶기|pulling sail rope|tying a knot around post
-하늘 고래|pointing at flying whale|looking up, dropping compass
-바람의 나침반|holding spinning compass, confused|unfolding glowing sky chart
-@mermaid|인어 왕국|underwater palace, coral, sun rays, bubbles|mermaid tail, pearl tunic|mermaid tail, shell crown, embroidered top
-진주 조개|opening a giant clam|lifting luminous pearl, delighted
-해마 행렬|guiding tiny seahorses|extending hand toward seahorse
-거품 편지|blowing a glowing bubble|catching bubble containing a letter
-산호 왕관|source#giving, offering coral crown|target#giving, bowing head, flowing hair
-해저 왈츠|mutual#dancing, leading underwater dance|mutual#dancing, spinning in bubbles, smiling
-@bakery|이세계 빵집|fantasy bakery, magical oven, morning|frilled baker apron, kerchief|traveler dress, small cape
-날개 달린 빵|releasing winged bread|chasing flying bread with basket
-별사탕 계산|holding out a tray of pastries|paying with star crystals
-구름 반죽|kneading a fluffy cloud|catching drifting dough, surprised
-용광로의 온도|opening glowing oven, oven mitts|fanning tiny fire elemental
-마법 잼|spreading sparkling jam on bread|tasting a slice, starry eyes
-#스포츠·취미
-@volley|비치 발리볼|beach volleyball court, blue sky, sunlight|volleyball uniform, sports shorts|sleeveless team jersey, athletic shorts
-스파이크 수비|spiking volleyball over net|crouching to receive ball
-서브 준비|tossing ball for serve|ready stance across net
-토스와 점프|setting ball upward|jumping to spike, determined
-득점 하이파이브|mutual#high five, triumphant grin|mutual#high five, jumping happily
-모래밭 구조|source#outstretched hand, offering hand after rally|target#outstretched hand, sitting in sand, reaching up
-@tennis|테니스 코트|outdoor tennis court, late afternoon|tennis dress, visor|polo shirt, tennis skirt
-포핸드 레슨|target#looking at another, demonstrating forehand swing|source#looking at another, mirroring racket grip, focused
-네트 인사|mutual#handshake, offering handshake across net|mutual#handshake, shaking hands, smile
-리턴 준비|serving tennis ball|waiting with racket in both hands
-공 줍기|tossing loose tennis ball|catching ball in wire basket
-휴식 시간|target#giving, sitting on bench, wiping forehead|source#giving, offering sports drink
-@dance|댄스 스튜디오|dance studio, wall mirrors, daylight|dance top, flared skirt|practice dress, ballet flats
-회전 연습|mutual#holding hands, guiding partner's raised hand|mutual#holding hands, turning on tiptoe
-거울 안무|target#looking at another, demonstrating dance step, arms out|source#looking at another, mirroring partner's move
-박자 놓치기|clapping to beat|stumbling mid step, embarrassed
-마지막 딥|mutual#dancing, supporting partner's back|mutual#dancing, leaning back in dance pose
-슈즈 매듭|source#adjusting clothes, adjusting friend's shoe ribbon|target#adjusting clothes, sitting on bench, grateful
-@pottery|도예 공방|pottery workshop, clay wheel, afternoon|linen dress, apron|overalls, rolled sleeves
-물레 중심 잡기|source#hand on another's hand, guiding friend's hands on clay|target#hand on another's hand, shaping wet clay, focused
-찌그러진 컵|showing misshapen cup, sheepish|holding matching crooked cup, laughing
-유약 선택|showing glaze samples|pointing at a ceramic tile
-손잡이 붙이기|source#giving, offering clay handle|target#giving, supporting unfinished mug
-도자기 그림|painting a bird on plate|holding reference sketch
-@band|밴드 합주|rehearsal room, amplifiers, evening|graphic tee, pleated skirt|denim vest, shorts
-기타 솔로|playing electric guitar, grin|keeping beat on drums
-튜닝 맞추기|plucking guitar string|holding electronic tuner
-후렴 화음|singing into microphone|singing harmony, playing bass
-신곡 작곡|scribbling notes on music sheet|playing a keyboard chord
-공연 순서|holding setlist up|pointing at first song, enthusiastic
-@canvas|야외 사생|riverside easels, morning mist, autumn|beret, artist smock|knit cardigan, apron skirt
-풍경 구도|framing landscape with fingers|positioning easel to match
-수채화 시범|target#looking at another, laying watercolor wash on paper|source#looking at another, studying brush strokes
-색연필 빌리기|source#giving, offering pencil case|target#giving, choosing a colored pencil
-완성작 교환|showing landscape painting|revealing portrait of her friend
-바람 속 스케치|holding sketchbook open against wind|clipping pages down, smile
+#일상·친구|둘만의 일상
+@bake|딸기 베이킹|kitchen, sunlight|frilled apron, puffy sleeves|apron, sweater
+첫 딸기는 네게|strawberry, upper body|>feeding|holding fork, smile|open mouth, blush
+볼에 묻은 생크림|whipped cream, close-up|>hand on another's cheek|leaning forward, smile|food on face, one eye closed, blush
+오븐 앞 백허그|cookie, dutch angle|<hug from behind|oven mitts, looking back|closed eyes, happy
+한 입 남은 초코 스틱|chocolate, upper body|=pocky kiss|leaning forward, smirk|pocky in mouth, embarrassed
+케이크보다 달콤한 답례|strawberry cake, from above|<kissing cheek|holding plate, surprised|closed eyes, blush
+@shop|커플룩 피팅|shop, mirror|pleated skirt, blouse|sweater dress, beret
+거울 속 커플 사진|matching outfits, from below|=cheek-to-cheek|holding phone, one eye closed|leaning forward, v
+넥 리본을 매주다|ribbon, from side|>adjusting another's clothes|looking at another, leaning forward|looking up, blush
+같은 반지를 낀 손|ring, from side|=interlocked fingers|looking down, smile|blush, looking at another
+커튼 너머의 기습 뽀뽀|curtains, dutch angle|>surprise kiss|closed eyes, tiptoes|surprised, blush
+베레모를 씌워주며|reflection, upper body|<dressing another|head tilt, shy|arm up, smile
+@home|늦잠 잔 일요일|living room, couch|oversized shirt, shorts|cardigan, frilled skirt
+햇살 속 무릎베개|sunbeam, from side|>lap pillow|sitting, looking down, smile|lying, sleeping
+소파에서 담요 하나|blanket, dutch angle|<head on another's shoulder|smile, looking at another|closed eyes, blush
+잠든 사이 이마에|pillow, from above|>kissing forehead|leaning forward, closed eyes|sleeping
+고양이도 모르는 비밀|cat, dutch angle|>whispering in ear|hand up, smirk|blush, one eye closed
+창문에 비친 우리|window, reflection, cowboy shot|=hug|looking back, blush|closed eyes, smile
+@flowers|연인의 꽃집|flower shop, flower|floral dress, straw hat|lace trim, apron
+장미 한 송이로 고백|red rose, from side|>giving|holding flower, nervous|hand on own chest, blush
+귓가에 데이지|daisy, from side|>adjusting another's hair|smile, leaning forward|hair flower, closed eyes
+꽃다발 뒤에 숨긴 입맞춤|bouquet, upper body|=kiss|holding bouquet, closed eyes|tiptoes, closed eyes
+꽃잎 사이의 이마|petals, close-up|=forehead-to-forehead|closed eyes, smile|blush, looking at another
+화관을 쓰면 내 신부|flower wreath, upper body|<kissing hand|hand up, blush|kneeling, closed eyes
+@market|벚꽃길 데이트|cherry blossoms, outdoors|sundress, frills|long skirt, off-shoulder sweater
+딸기 사탕 한입|strawberry, candy, upper body|>feeding|holding food, one eye closed|open mouth, blush
+바람에 날린 꽃잎|wind, petals, from above|<hand in another's hair|floating hair, blush|smile, looking at another
+그늘 아래 손깍지|dappled sunlight, dutch angle|=interlocked fingers|walking, looking at another|walking, blush
+흩날리는 약속|pink flower, cowboy shot|=pinky swear|smile, blush|looking at another, smirk
+벚꽃비 속 깜짝 안기|falling petals, full body|>princess carry|smile, looking at another|arms around neck, surprised
+@rain|비 오는 귀갓길|rain, street, puddle|raincoat, pleated skirt|cardigan, plaid skirt
+우산 하나 어깨 둘|reflection, cowboy shot|=shared umbrella|holding umbrella, looking at another|blush, looking up
+젖은 앞머리를 넘기며|wet, from side|<adjusting another's hair|wet hair, one eye closed|smile, leaning forward
+처마 아래 한 뼘|shop, water drop, from side|=imminent kiss|leaning forward, parted lips|half-closed eyes, blush
+빗속으로 달려|splashing, from below|>grabbing another's hand|running, looking back, happy|running, surprised
+네온빛 우산 아래|neon lights, umbrella, profile|=kiss|holding umbrella, closed eyes|tiptoes, closed eyes
+@books|오래된 책방|bookshelf, book|long dress, frilled sleeves|pinafore dress, blouse
+책장 사이에 갇혀|light particles, from below|>kabedon|arm up, smirk|against wall, flustered
+같은 페이지에 닿은 손|open book, upper body|<hand on another's hand|looking down, blush|looking at another, smile
+책으로 가린 키스|covering face, close-up|=kiss|holding book, closed eyes|leaning forward, closed eyes
+시 한 줄을 귓가에|window shadow, dutch angle|>whispering in ear|holding book, smile|closed eyes, blush
+사다리에서 내 품으로|ladder, cowboy shot|>princess carry|looking up, surprised|arms around neck, blush
+@laundry|흰 시트 사이|rooftop, clothesline|white dress, straw hat|sleeveless dress, hair ribbon
+바람에 드러난 얼굴|white background, wind, upper body|=imminent kiss|floating hair, surprised|leaning forward, blush
+하얀 천 너머 누구게|blue sky, cowboy shot|<covering another's eyes|open mouth, smile|smirk, leaning forward
+햇빛에 비친 실루엣|backlighting, profile|=kiss|closed eyes, tiptoes|closed eyes, leaning forward
+도망치지 마|laundry, from side|>sleeve grab|reaching, blush|looking back, surprised
+높이 안아 올려|cloud, sunlight, upper body|>waist hug|looking up, smile|arms around neck, happy
+@salon|거울 앞 단장|mirror, dressing room|sweater dress, earrings|blouse, pencil skirt
+아침마다 머리 빗기|hair brush, upper body|>brushing another's hair|holding hair brush, smile|sitting, closed eyes
+뒷목에 묶어준 리본|hair ribbon, from above|<tying another's hair|sitting, blush|holding hair tie, looking down
+립스틱을 발라주다가|lipstick, upper body|>hand on another's chin|makeup, leaning forward|parted lips, blush
+목걸이를 채워주며|necklace, from above|<adjusting another's clothes|holding own hair, looking back|behind another, smile
+거울에 남은 입술 자국|reflection, from side|>kissing cheek|closed eyes, leaning forward|lipstick mark, surprised
+@diner|한밤의 아이스크림 가게|cafe, ice cream, night|denim jacket, skirt|hoodie, shorts
+체리는 네 몫|cherry, cowboy shot|>feeding|holding spoon, smile|open mouth, looking at another
+빨대 두 개와 한 잔|milkshake, drinking straw, dutch angle|=looking at another|drinking, blush|drinking, smirk
+입가의 아이스크림|ice cream cone, cowboy shot|<finger to another's cheek|food on face, pout|one eye closed, smile
+마감 직전의 고백|neon lights, confession, from side|=holding hands|looking down, nervous|blush, smile
+창가에 나란히|window, city lights, from side|>head on another's shoulder|closed eyes, happy|holding ice cream, smile
+#데이트·백합|첫 데이트
+@cafe|창가 데이트|cafe, window, sunlight|lace trim, blouse|off-shoulder sweater, skirt
+포크 끝의 딸기|strawberry shortcake, upper body|>feeding|holding fork, smile|open mouth, blush
+커피 잔 뒤의 손깍지|coffee mug, upper body|=interlocked fingers|sitting, looking at another|sitting, looking to the side, blush
+라테 위의 하트|latte art, from above|=heart hands duo|one eye closed, smile|looking at another, happy
+네가 먹던 빨대|drinking straw, indirect kiss, dutch angle|<looking at another|drinking, blush|smirk, leaning on table
+입가에 크림이 남았어|cream, from above|<hand on another's cheek|food on face, surprised|leaning forward, smile
+@wheel|관람차 꼭대기|ferris wheel, cityscape|beret, frilled dress|trench coat, skirt
+도시 위의 첫 입맞춤|night, city lights, profile|=kiss|closed eyes, leaning forward|blush, closed eyes
+유리에 비친 눈맞춤|reflection, window, from below|=looking at another|blush, sitting|smile, sitting
+무서우면 안아도 돼|building, sky, from side|>arm hug|closed eyes, flustered|smile, looking down
+정상에서 건넨 편지|sunset, love letter, from side|<giving|hand on own chest, surprised|holding letter, shy
+불꽃이 터질 때|fireworks, close-up|>kissing forehead|leaning forward, closed eyes|looking up, blush
+@festival|여름 축제|festival, paper lantern, night|floral print, yukata|yukata, hair flower
+사과사탕의 간접 키스|candy apple, indirect kiss, from side|=sharing food|holding food, smile|blush, leaning forward
+불꽃보다 가까이|fireworks, upper body|>whispering in ear|smirk, leaning forward|surprised, blush
+소매 끝을 놓지 마|crowd, upper body|>sleeve grab|nervous, reaching|looking back, smile
+금붕어 너머로|goldfish, plastic bag, close-up|=forehead-to-forehead|closed eyes, happy|looking at another, smile
+여우 가면을 들추면|fox mask, profile|=imminent kiss|holding mask, blush|tiptoes, parted lips
+@picnic|들꽃 피크닉|flower field, picnic|straw hat, sundress|puffy sleeves, overalls
+나만의 여왕님|flower wreath, cowboy shot|<dressing another|hair flower, happy|looking at another, arm up
+풀잎 베개|grass, dappled sunlight, from side|>lap pillow|looking down, sitting|lying, closed eyes
+나비가 앉은 뺨|butterfly, upper body|>finger to another's cheek|smile, looking at another|one eye closed, surprised
+도시락 속 하트|bento, heart-shaped food, from side|<feeding|open mouth, one eye closed|chopsticks, smile
+풀꽃 반지의 약속|ring, white flower, from side|>kissing hand|kneeling, closed eyes|blush, looking down
+@snow|첫눈 내린 거리|snow, snowing, street|duffel coat, mittens|fur-trimmed coat, earmuffs
+목도리 속 두 얼굴|red scarf, upper body|=shared scarf|smile, looking at another|blush, closed eyes
+찬 손을 네 볼에|cold, breath, upper body|>hands on another's cheeks|smirk, smile|surprised, blush
+눈 위의 발자국|footprints, from below|<piggyback|arms around neck, happy|looking back, smile
+속눈썹의 눈송이|snowflakes, upper body|>kissing nose|leaning forward, closed eyes|closed eyes, blush
+가로등 아래의 첫눈|lamppost, night, from above|=hug|tears, smile|closed eyes, arms around waist
+@oceanarium|푸른 수족관|aquarium, blue theme|sailor dress, neck ribbon|sleeveless dress, shawl
+가오리가 지나갈 때|manta ray, dutch angle|<holding another's arm|pointing, looking up|happy, looking up
+해파리빛 셀카|jellyfish, selfie, upper body|=cheek-to-cheek|holding phone, smile|one eye closed, v
+푸른 물결 뒤에서|fish, caustics, from side|>hug from behind|closed eyes, smile|looking back, blush
+유리 너머와 손바닥|glass, reflection, cowboy shot|>hand on another's hand|spread fingers, looking down|smile, looking at another
+잠수한 듯 조용한 키스|bubble, backlighting, from side|=imminent kiss|parted lips, leaning forward|closed eyes, blush
+@platform|막차와 재회|train station, train|long coat, scarf|cardigan, pleated skirt
+기다렸던 품|motion blur, from side, full body|=hug|running, crying|arms around neck, happy
+첫차의 러브레터|sunrise, love letter, upper body|>giving|holding letter, blush|surprised, reaching
+캐리어를 두고 달려와|suitcase, full body|<princess carry|arms around neck, tears|smile, closed eyes
+차창 양쪽의 손|window, reflection, from above, full body|=reaching towards another|open hand, tears|open hand, blush
+마지막 열차를 보내고|night, train station platform, upper body|>hug from behind|crying, closed eyes|looking back, surprised
+@nightwalk|강변 달빛|river, night, moonlight|shawl, long dress|jacket, skirt
+난간 옆 어깨|railing, from above|>head on another's shoulder|closed eyes, smile|looking at another, blush
+둘만의 왈츠|bridge, city lights, full body|=dancing|holding hands, smile|smile, looking at another
+한 쪽씩 나눠 들은 노래|smartphone, cowboy shot|=shared earphones|holding phone, looking down|closed eyes, happy
+반쪽 하트가 만날 때|full moon, from side|=heart hands duo|looking at another, happy|one eye closed, blush
+내 재킷을 걸쳐줄게|wind, from side|<adjusting another's clothes|clothes grab, surprised|smile, leaning forward
+@cinema|비밀 영화관|movie theater, dark|ribbed sweater, skirt|hoodie, hairclip
+팝콘 속에서 닿은 손|popcorn, from side|>hand on another's hand|looking down, blush|surprised, looking at another
+무서운 장면이 좋아|chair, from side|<arm on another's shoulder|closed eyes, flustered|smile, looking at another
+결말보다 네 대답|projector, light rays, upper body|>whispering in ear|leaning forward, looking at another|hand over own mouth, blush
+울어도 괜찮아|handkerchief, upper body|<hand on another's cheek|streaming tears|wiping tears, smile
+엔딩 크레딧이 끝나고|backlighting, close-up|=kiss|leaning forward, closed eyes|closed eyes, blush
+@garden|장미 정원|garden, rose, arch|lace dress, gloves|layered dress, pearl necklace
+등 뒤의 장미|red rose, dutch angle|>giving|holding flower, smile|surprised, blush
+장갑 위의 입맞춤|petals, from above|>kissing hand|kneeling, closed eyes|looking down, blush
+장미꽃 왈츠|fountain, full body|=dancing|leaning forward, looking at another|dress lift, smile
+벨벳 상자 속 약속|ring box, marriage proposal, cowboy shot|>offering hand|kneeling, nervous|hands on own cheeks, tears
+장미 덩굴 아래|vines, moonlight, from side|=interlocked fingers|looking at another, smile|looking at another, blush
+#장난·코믹|장난과 설렘
+@pajama|별빛 파자마|pajamas, bedroom|polka dot, frills|striped pajamas, nightcap
+베개 싸움 뒤의 휴전|pillow, feathers, profile|=forehead-to-forehead|closed eyes, happy|puffy cheeks, pout
+잠든 척했는데|blanket, upper body|<kissing cheek|one eye closed, blush|closed eyes, leaning forward
+내 인형도 질투해|teddy bear, from side|>arm hug|pout, looking at another|hugging object, surprised
+별을 세다 잠들어|starry sky, window, upper body|>head on another's shoulder|sleeping|looking down, smile
+아침을 조금만 미뤄|alarm clock, bed, upper body|<hug from behind|reaching, sleepy|closed eyes, pout
+@arcade|게임센터 데이트|arcade, neon lights|cropped jacket, miniskirt|hoodie, hair bow
+인형보다 네가 좋아|toy, stuffed toy, from above|>hug|happy, arms around neck|holding stuffed toy, surprised
+댄스 게임의 마지막 포즈|music, full body|=dancing|smile, arm up|one eye closed, happy
+승자의 소원은 뽀뽀|game controller, from side|<kissing cheek|blush, surprised|closed eyes, smirk
+집중 못 하게 귓속말|video game, dutch angle|>whispering in ear|smirk, leaning forward|flustered, pout
+내가 뽑은 토끼|stuffed rabbit, cowboy shot|>giving|happy, holding stuffed toy|sparkling eyes, reaching
+@photo|네 컷 사진|photo (object), pink background|sailor collar, pleated skirt|sweater dress, heart earrings
+토끼 귀 대신 반쪽 하트|rabbit ears, from side|=heart hands duo|one eye closed, smile|blush, pout
+볼 늘리기|heart, from side|>cheek pinching|smirk, happy|puffy cheeks, one eye closed
+눈을 가린 채 찰칵|lens flare, upper body|<covering another's eyes|open mouth, surprised|one eye closed, happy
+타이머 끝에 닿은 입술|camera, profile|=kiss|wide-eyed, blush|closed eyes, tiptoes
+인화지 가득 두 볼|selfie, heart background, cowboy shot|=cheek-to-cheek|pout, blush|one eye closed, smile
+@camp|별을 보러 간 밤|camping, tent, starry sky|hoodie, shorts|poncho, hair ribbon
+마시멜로를 식혀서|marshmallow, campfire, upper body|>feeding|blowing, smile|open mouth, happy
+무서운 이야기는 핑계|flashlight, dutch angle|>hiding behind another|tears, pout|looking back, smirk
+별똥별이 떨어질 때|shooting star, dutch angle|=pinky swear|closed eyes, smile|looking up, blush
+담요를 둘이서|blanket, from side|<arms around waist|holding cup, blush|closed eyes, smile
+헤드램프 대신 반딧불|fireflies, from above|=imminent kiss|leaning forward, looking at another|closed eyes, parted lips
+@sweets|발렌타인 공방|valentine, chocolate|frilled apron, hair ribbon|heart apron, blouse
+하트 상자를 받아줘|heart-shaped box, cowboy shot|>giving|holding gift, nervous|tears, happy
+마지막 초콜릿은 반씩|heart-shaped chocolate, upper body|=sharing food|holding chocolate, blush|leaning forward, looking at another
+초콜릿 묻은 코|food on face, from side|<cheek poking|pout, one eye closed|smirk, happy
+끝까지 물 수 있어?|pocky, from above|=pocky kiss|pocky in mouth, looking at another|leaning forward, blush
+답례는 볼에|gift box, from side|<kissing cheek|holding chocolate, flustered|tiptoes, closed eyes
+@wind|바람 부는 언덕|hill, wind, grass|sundress, sun hat|long skirt, blouse
+날아가기 전 붙잡은 건|hat, from above, full body|>grabbing another's arm|holding hat, surprised|looking back, floating hair
+휘날리는 머리카락|sunset, upper body|<hand in another's hair|closed eyes, blush|smile, looking at another
+비눗방울 너머|soap bubbles, upper body|=looking at another|blowing bubbles, happy|smile, open hand
+손을 놓으면 날아갈까|blue sky, cloud, full body|=holding hands|running, looking back|running, happy
+꽃바람에 앗긴 키스|petals, backlighting, cowboy shot|>tiptoe kiss|tiptoes, closed eyes|surprised, blush
+@catroom|고양이 카페|cat, cafe|cat ears, cardigan|cat ear headphones, hoodie
+나도 쓰다듬어 줘|cat paw, from side|>headpat|smile, looking down|closed eyes, pout
+고양이보다 네 무릎|couch, from above|>lap pillow|sitting, smirk|lying on lap, blush
+고양이 흉내 내다|paw pose, dutch angle|=cheek-to-cheek|one eye closed, open mouth|blush, smile
+리본을 매어 줄게|bell, neck ribbon, from side|<adjusting another's clothes|looking up, blush|leaning forward, smile
+낮잠 방해 금지|sleeping animal, window, upper body|>finger to another's mouth|shushing, looking at another|surprised, one eye closed
+@magicshow|마술사의 연인|stage, spotlight, playing card|top hat, tailcoat|frilled dress, bowtie
+눈을 뜨면 장미 한 송이|rose, upper body|>covering another's eyes|holding flower, smirk|closed eyes, smile
+카드가 쏟아진 순간|confetti, from above, full body|>princess carry|smile, looking back|arms around neck, surprised
+끝없이 이어진 붉은 실|thread, dutch angle|=interlocked fingers|looking down, nervous|smile, blush
+귀 뒤의 하트|heart-shaped chocolate, from side|>hand on another's ear|smirk, holding chocolate|surprised, blush
+마지막 마술은 입맞춤|smoke, star (symbol), upper body|=kiss|holding hat, closed eyes|closed eyes, arms around neck
+#질투·갈등·얀데레|애틋한 재회
+@message|마지막 메시지|rooftop, city lights, night|hooded jacket, skirt|coat, plaid scarf
+답장 대신 찾아왔어|smartphone, cowboy shot|<hug from behind|holding phone, surprised|closed eyes, tears
+전화 너머 들리던 울음|cellphone, from side|>hands on another's cheeks|looking at another, tears|crying, open mouth
+떨리는 손을 덮고|railing, from side|>hand on another's hand|smile, looking down|trembling, blush
+화면 속 그 애는 누구야|cityscape, upper body|<sleeve grab|holding phone, looking back|pout, blush
+새벽의 화해|wind, from above|=forehead-to-forehead|tears, closed eyes|smile, closed eyes
+@alley|비에 젖은 고백|rain, alley, neon lights|trench coat, skirt|sweater, plaid skirt
+떠나는 소매를 붙잡고|puddle, upper body|>sleeve grab|reaching, tears|looking back, surprised
+우산을 놓친 순간|umbrella, upper body|=hug|wet hair, closed eyes|crying, arms around neck
+빗물인지 눈물인지|wet hair, from above|<hand on another's face|tears, parted lips|wiping tears, looking at another
+벽 앞에서 솔직하게|brick wall, full body|>kabedon|wet, smile|against wall, blush
+택시 대신 네 품으로|car, light rays, cowboy shot|<grabbing another's hand|running, happy|running, looking back
+@locket|다락방의 약속|indoors, wooden floor, sunbeam|pinafore dress, lace trim|sweater, skirt
+같은 펜던트|locket, close-up|=looking at another|holding necklace, tears|hand on own chest, smile
+어릴 적 사진 한 장|photo (object), cowboy shot|>head on another's shoulder|closed eyes, smile|holding photo, blush
+되찾은 반지|wedding ring, from side|<kissing hand|looking down, tears|kneeling, closed eyes
+풀렸던 리본을 다시|red ribbon, from side|>tying another's hair|smile, looking down|sitting, tears
+먼지 빛 속의 첫 키스|light particles, from above|=kiss|leaning forward, closed eyes|closed eyes, tears
+@quiet|장미 향 찻집|tea, teacup, window|gothic lolita, dress, lace trim|long dress, brooch
+식어 가는 홍차|rain, cowboy shot|>reaching towards another|nervous, reaching|looking to the side, tears
+잊지 못한 손길|table, upper body|<hand on another's hand|holding cup, surprised|leaning forward, blush
+메마른 볼에 흐른 눈물|white rose, upper body|>hand on another's cheek|handkerchief, smile|closed eyes, tears
+시선 피하지 마|sunset, from above|<hand on another's chin|looking to the side, blush|leaning forward, looking at another
+사과보다 달콤한 한 입|macaron, dutch angle|>feeding|smile, holding food|pout, open mouth
+@curtain|라이벌의 커튼콜|backstage, curtains|idol clothes, frills|idol clothes, gloves
+왕관은 너에게|tiara, cowboy shot|>dressing another|smile, tears|surprised, hand on own chest
+무대에 오르기 직전|spotlight, close-up|=forehead-to-forehead|closed eyes, nervous|smile, blush
+꽃다발에 숨긴 진심|bouquet, cowboy shot|>giving|holding bouquet, shy|tears, smile
+나만 봐 달라는 부탁|microphone, from side|>holding another's wrist|blush, looking at another|looking back, surprised
+떨림이 멎을 때까지|stage lights, from side|=interlocked fingers|trembling, looking down|looking at another, smile
+@stairs|석양의 계단참|stairs, sunset, window shadow|blouse, plaid skirt|cardigan, neck ribbon
+한 계단 차이의 키스|railing, from below|>tiptoe kiss|tiptoes, closed eyes|looking down, surprised
+먼저 내민 손|sunbeam, upper body|<offering hand|sitting on stairs, tears|standing, smile
+그냥 지나치지 마|motion blur, from above, full body|>grabbing another's arm|flustered, reaching|looking back, blush
+쪽지로는 못 한 말|love letter, upper body|>whispering in ear|holding letter, blush|flustered, parted lips
+뒤돌아본 순간|backlighting, from above, full body|=imminent hug|looking back, tears|outstretched arms, reaching
+@ribbon|운명의 붉은 실|string of fate, red ribbon|black dress, choker|white dress, lace trim
+새끼손가락 끝의 인연|floating hair, dutch angle|=pinky swear|looking up, smile|looking down, blush
+실을 따라간 끝|mirror, reflection, cowboy shot|=looking at another|surprised, open hand|blush, tears
+끊어지지 않는 매듭|rose petals, from side|=interlocked fingers|closed eyes, tears|smile, looking at another
+눈을 가려도 알아|blindfold, from side|<hand on another's cheek|closed eyes, blush|leaning forward, looking at another
+두 세계의 경계|broken glass, wide shot|=reaching towards another|crying, open hand|floating hair, parted lips
+@farewell|파도 앞에서|ocean, waves, twilight|long dress, shawl|blouse, long skirt
+돌려주지 못한 반지|ring, from side|>hand on another's wrist|tears, looking at another|looking down, blush
+마지막 한 걸음|footprints, upper body|<sleeve grab|looking back, parted lips|reaching, crying
+편지가 날아가도|flying paper, upper body|>hug from behind|closed eyes, tears|tears, looking back
+떠나기 전 잠깐만|wind, petals, close-up|=after kiss|parted lips, blush|tears, closed eyes
+늦지 않은 포옹|splashing, dutch angle|>hug|tears, reaching|surprised, outstretched arms
+#학교·방과 후|방과 후 고백
+@class|둘만 남은 교실|classroom, sunset|school uniform, neck ribbon|school uniform, cardigan
+책상 밑의 비밀|school desk, from above|=interlocked fingers|sitting, looking to the side|sitting, blush
+칠판 앞 고백|chalkboard, confession, dutch angle|>giving|love letter, nervous|flustered, own hands clasped
+창가 커튼 뒤|curtains, wind, close-up|=imminent kiss|leaning forward, blush|closed eyes, parted lips
+졸던 네게 몰래|desk, profile|<kissing cheek|head on table, sleeping|leaning forward, shy
+한 권으로 공부하다|open book, from side|>head on another's shoulder|closed eyes, smile|looking at another, blush
+@roof|옥상 점심시간|school, rooftop, chain-link fence|serafuku, red neckerchief|school uniform, sweater vest
+달걀말이 한 조각|bento, upper body|>feeding|chopsticks, happy|open mouth, blush
+빵 한 입에 가까워진 거리|bread, dutch angle|=sharing food|holding food, shy|leaning forward, happy
+하늘에 쓴 약속|cloud, blue sky, upper body|=pinky swear|hand up, looking up|smile, looking at another
+같은 음료의 두 빨대|juice, drinking straw, upper body|=forehead-to-forehead|drinking, blush|drinking, smile
+종이 울려도 조금만|earphones, wind, from above|=shared earphones|holding phone, smile|closed eyes, blush
+@music|피아노 연탄곡|classroom, piano|blazer, bowtie|blouse, pleated skirt
+겹쳐지는 건반 위의 손|piano keys, dutch angle|>guiding hand|looking down, playing piano|looking at another, blush
+악보에 숨긴 고백|sheet music, love letter, cowboy shot|<giving|surprised, sitting|blush, looking to the side
+마지막 마디의 여운|piano bench, dutch angle|>head on another's shoulder|closed eyes, smile|sitting, looking back
+바이올린을 내려놓고|violin, window, from above|>kissing forehead|leaning forward, looking down|holding instrument, closed eyes
+메트로놈 대신 심장 소리|sunbeam, from side|=imminent kiss|leaning forward, looking at another|blush, parted lips
+@library|서가의 비밀|library, bookshelf|school uniform, vest|blazer, glasses
+조용히 해 줘|book stack, from side|>finger to another's mouth|smirk, looking at another|blush, surprised
+책 대신 널 보는 중|open book, upper body|<looking at another|reading, holding book|head rest, blush
+포스트잇에 그린 마음|notebook, heart, upper body|>giving|holding paper, shy|hands on own cheeks, happy
+잠든 사이 빌려준 어깨|desk, upper body|>head on another's shoulder|sleeping|reading, smile
+높은 칸의 책을 꺼내다|ladder, full body|>behind another|arm up, leaning forward|looking back, blush
+@art|미술실의 모델|classroom, easel|apron, sleeves rolled up|school uniform, beret
+모델의 시선을 고정하고|paintbrush, close-up|>hand on another's chin|holding paintbrush, looking at another|sitting, blush
+물감 묻은 볼|paint, from above|<drawing on another's face|one eye closed, pout|smile, leaning forward
+완성한 건 네 초상화|portrait (object), cowboy shot|>giving|holding photo, blush|surprised, hand on own chest
+데생 대신 잠든 너|sketchbook, from side|<headpat|head on table, closed eyes|smile, looking down
+캔버스 뒤 입맞춤|painting (object), backlighting, profile|=kiss|closed eyes, leaning forward|tiptoes, closed eyes
+@club|방송실의 비밀|microphone, headphones|school uniform, hairclip|school uniform, necktie
+마이크가 꺼진 줄 알고|confession, from side|>whispering in ear|blush, leaning forward|surprised, open mouth
+신청곡은 너에게|musical note, cowboy shot|=looking at another|singing, smile|listening, blush
+대본 아래로 손을 뻗어|paper, upper body|=holding hands|holding paper, looking at another|blush, looking to the side
+온에어 직전|recording, upper body|>finger to another's mouth|one eye closed, smirk|hand over own mouth, surprised
+마지막 곡이 끝나면|window, sunset, close-up|<kissing cheek|sitting, flustered|leaning forward, closed eyes
+@schoolfest|문화제의 연인|festival, classroom|maid, frilled dress, maid headdress|suit, vest
+발판에서 받아준 사람|banner, full body|<princess carry|arms around neck, surprised|surprised, blush
+풍선 뒤의 장난|heart balloon, from above|<covering another's eyes|surprised, open mouth|smirk, happy
+나비넥타이를 고쳐주다|bowtie, dutch angle|>adjusting another's clothes|leaning forward, blush|looking down, smile
+주문하신 하트입니다|omelet, rice, cowboy shot|=heart hands duo|one eye closed, happy|blush, looking at another
+종이꽃이 흩날릴 때|confetti, wide shot|=dancing|skirt hold, happy|holding hands, smile
+@gate|졸업식 날|school, gate, cherry blossoms|school uniform, blazer|serafuku, ribbon
+교문에서 달려와|petals, from side, full body|=hug|running, happy|tears, smile
+졸업 사진의 두 볼|selfie, upper body|=cheek-to-cheek|holding phone, smile|tears, v
+두 번째 단추|buttons, from side|<giving|hands on own cheeks, blush|open hand, nervous
+꽃다발과 작별 인사|bouquet, profile|>kissing cheek|tiptoes, closed eyes|holding bouquet, tears
+내년 봄에도|falling petals, sunlight, upper body|=pinky swear|smile, tears|looking at another, blush
+#여행·관광|둘이 떠난 여행
+@airport|공항의 연인|airport, airplane|beret, coat|jacket, pleated skirt
+탑승구 앞 마지막 포옹|sign, from above|=hug|closed eyes, tears|looking back, sad
+여권 사진 대신|selfie, upper body|=cheek-to-cheek|holding phone, happy|one eye closed, smile
+캐리어 위에 앉아서|suitcase, profile|>kissing forehead|leaning forward, smile|sitting, looking up
+목베개를 끼워주며|neck pillow, dutch angle|<adjusting another's clothes|sleepy, closed eyes|leaning forward, smile
+도착 게이트 너머로|glass, reflection, cowboy shot|=reaching towards another|open hand, surprised|smile, tears
+@rail|야간열차|train interior, window|long dress, cardigan|blouse, vest
+창에 비친 잠든 얼굴|reflection, from side|>head on another's shoulder|sleeping|looking at another, smile
+기차에서 나눠 먹는 간식|pocky, from side|=pocky kiss|leaning forward, smile|blush, pocky in mouth
+터널 속에서만|dark, close-up|=kiss|closed eyes, leaning forward|tiptoes, blush
+승차권에 적은 고백|ticket, pen, from side|>giving|holding ticket, shy|surprised, blush
+종점에 다다른 아침|sunrise, upper body|<headpat|sleepy, one eye closed|smile, looking down
+@temple|단풍 든 신사|shrine, autumn leaves|floral print, kimono|hakama, hair flower
+연애운 부적을 걸어주며|omamori, upper body|>giving|holding charm, nervous|happy, blush
+같은 소원을 빌고|ema, from above|=interlocked fingers|praying, closed eyes|looking at another, smile
+석등 앞의 고백|stone lantern, dutch angle|>kissing hand|closed eyes, leaning forward|blush, looking down
+토리이 뒤에서|torii, cowboy shot|<hug from behind|surprised, looking back|smile, closed eyes
+머리에 앉은 단풍잎|maple leaf, dutch angle|>adjusting another's hair|arm up, smile|blush, one eye closed
+@venice|곤돌라의 연인|canal, gondola|sundress, sun hat|sleeveless dress, shawl
+다리 밑을 지날 때|bridge, close-up|=imminent kiss|closed eyes, parted lips|smile, leaning forward
+물결에 비친 손깍지|reflection, from side|=interlocked fingers|looking down, smile|blush, looking at another
+배가 흔들린 순간|splashing, from side|<holding another's arm|looking back, surprised|one eye closed, flustered
+가면을 벗은 두 사람|masquerade mask, from above|=forehead-to-forehead|holding mask, happy|looking at another, blush
+물 위에 남긴 입맞춤|sunset, from side|>kissing cheek|leaning forward, closed eyes|blush, smile
+@desert|별이 쏟아지는 오아시스|desert, starry sky|dancer, veil|harem pants, jewelry
+모래언덕에서 손 내밀기|sand, footprints, upper body|>offering hand|looking back, smile|reaching, happy
+별을 가리키는 손|milky way, upper body|<head on another's shoulder|pointing, looking up|closed eyes, smile
+물병을 건네다 닿은 손|water bottle, from above|>hand on another's hand|holding bottle, looking at another|drinking, blush
+별빛 아래 맨발로|barefoot, moon, full body|=dancing|arm up, happy|looking at another, smile
+모래바람을 막아준 베일|wind, from above|<hiding behind another|holding veil, looking at another|closed eyes, blush
+@mountain|구름 위의 약속|mountain, sky|turtleneck, pleated skirt|poncho, boots
+정상에서 둘만의 사진|cloud, selfie, from below|=cheek-to-cheek|holding camera, smile|one eye closed, happy
+따뜻한 컵 위의 손|steam, mug, cowboy shot|>hand on another's hand|smile, looking at another|holding cup, blush
+안개 속에서 찾은 너|fog, wide shot|=imminent hug|surprised, reaching|outstretched arms, tears
+걷기 힘들면 업어줄게|path, from side, full body|<piggyback|closed eyes, arms around neck|looking back, happy
+첫 일출에 맞춘 키스|sunrise, profile|>kissing nose|leaning forward, smile|closed eyes, blush
+@inn|여관의 달밤|tatami, shouji|yukata, obi|floral print, yukata
+차를 내려놓고|green tea, upper body|>kissing hand|kneeling, closed eyes|seiza, blush
+베개를 나란히|futon, pillow, upper body|=forehead-to-forehead|lying, closed eyes|lying, looking at another
+달빛이 들어오는 문|full moon, upper body|>hug from behind|closed eyes, blush|looking back, smile
+머리끈을 풀어주며|hair tie, from above|<holding another's hair|sitting, closed eyes|looking down, smile
+과자를 반으로|taiyaki, from side|=sharing food|holding food, happy|open mouth, looking at another
+@city|도심 야경|city, night, neon lights|leather jacket, skirt|sweater dress, boots
+길을 잃어도 좋아|map, cowboy shot|>arm hug|smile, closed eyes|holding map, surprised
+택시 잡는 손을 붙들며|car, from side|<hand on another's wrist|arm up, looking back|looking at another, blush
+길거리 크레페|crepe, from side|>feeding|holding food, one eye closed|open mouth, happy
+사진 한 장의 추억|camera, upper body|>kissing cheek|tiptoes, closed eyes|holding camera, flustered
+초록불이 끝나기 전에|crosswalk, from side, full body|=holding hands|running, looking back|running, laughing
+#수영장·해변|한여름의 연인
+@shore|파도와 맨발|beach, waves, summer|sundress, frills, sun hat|shorts, off-shoulder shirt
+물보라 뒤의 포옹|splashing, upper body|=hug|happy, wet hair|one eye closed, smile
+파도를 넘는 순간|jumping, barefoot, upper body|=holding hands|arm up, happy|looking at another, smile
+소라껍데기 너머 목소리|seashell, from above|>whispering in ear|leaning forward, smile|closed eyes, blush
+샌들을 벗고 달려|footprints, full body|<grabbing another's hand|running, happy|running, looking back
+젖은 모래 위의 공주님|sand, from above, full body|>princess carry|looking at another, smile|arms around neck, one eye closed
+@sand|조개껍데기 해변|sand, ocean, blue sky|sailor dress, sun hat|long skirt, crop top
+모래성 앞의 청혼|bucket, dutch angle|>kissing hand|kneeling, closed eyes|surprised, blush
+네 이름 옆에 하트|heart, cowboy shot|>guiding hand|squatting, smile|looking down, blush
+둘이 묻어둔 약속|glass bottle, from side|=pinky swear|sitting, smile|looking at another, blush
+모래투성이 볼|dirty face, from side|<hand on another's cheek|one eye closed, pout|happy, leaning forward
+조개 장식을 꽂아줄게|shell, hair ornament, upper body|>adjusting another's hair|holding shell, leaning forward|closed eyes, blush
+@pool|밤의 수영장|pool, night, reflection|sundress, flower bracelet|shorts, halterneck
+수면에 번진 두 사람|ripples, close-up|=forehead-to-forehead|closed eyes, smile|looking at another, blush
+풀 가장자리에서|poolside, upper body|>head on another's shoulder|sitting, closed eyes|sitting, looking at another
+등 뒤의 폭죽 소리|fireworks, upper body|>hug from behind|looking up, happy|looking back, blush
+불빛 아래의 스텝|bokeh, from above, full body|=dancing|barefoot, looking at another|barefoot, happy
+분홍빛 물결 위로|pink theme, from side|=imminent kiss|half-closed eyes, leaning forward|parted lips, blush
+@resort|바닷가 테라스|balcony, ocean, palm tree|long dress, bracelet|sundress, straw hat
+체리 한 알의 유혹|tropical drink, cherry, cowboy shot|>feeding|holding fruit, smirk|open mouth, blush
+파라솔 그늘에서|parasol, from above|<lap pillow|sleeping|sitting, smile
+바람이 빼앗은 모자|wind, cowboy shot|>grabbing another's arm|reaching, surprised|holding hat, happy
+선글라스 속 눈맞춤|sunglasses, upper body|=looking at another|adjusting eyewear, smirk|leaning forward, blush
+낮잠을 깨우는 뽀뽀|lounge chair, close-up|>kissing forehead|leaning forward, closed eyes|sleepy, smile
+@lagoon|푸른 산호섬|tropical, island, water|sundress, flower necklace|barefoot, white dress
+작은 물고기 사이|tropical fish, upper body|=interlocked fingers|looking down, happy|smile, looking down
+징검돌을 건너|rock, upper body|>offering hand|standing, smile|reaching, looking up
+물속에서 손끝이 닿아|underwater, bubble, from below|=reaching towards another|floating hair, blush|open hand, smile
+섬의 요정에게 화관을|hibiscus, upper body|<dressing another|flower wreath, smile|arm up, blush
+물의 장막 뒤에서|waterfall, profile|=kiss|closed eyes, leaning forward|closed eyes, wet hair
+@sunset|노을빛 모래사장|beach, sunset, backlighting|long dress, shawl|blouse, skirt
+그림자가 입을 맞출 때|silhouette, full body|>tiptoe kiss|tiptoes, blush|leaning forward, closed eyes
+기타 연주가 끝나면|acoustic guitar, upper body|<kissing cheek|holding instrument, surprised|closed eyes, happy
+유리 조각 같은 눈물|lens flare, from side|>hands on another's cheeks|smile, looking at another|tears, closed eyes
+저녁 바다의 왈츠|reflection, cowboy shot|=dancing|happy, looking up|smile, looking at another
+돌아가는 길엔 업혀서|footprints, wide shot|>piggyback|looking back, smile|arms around neck, closed eyes
+#코스프레·이벤트|무대와 웨딩
+@maid|메이드 카페|maid cafe, sunlight|maid, frilled dress, maid headdress|ribbon, lace trim, dress
+딸기 케이크 서비스|cake, from side|>feeding|holding fork, one eye closed|open mouth, smile
+하트 주문|dessert, from side|=heart hands duo|one eye closed, happy|blush, shy
+그릇에 적어둔 고백|omurice, heart, upper body|>looking at another|holding plate, nervous|surprised, blush
+체키 촬영 중 깜짝 뽀뽀|photo (object), close-up|<kissing cheek|paw pose, surprised|tiptoes, closed eyes
+손등에 충성을|tea set, upper body|>kissing hand|kneeling, closed eyes|blush, looking down
+@idol|비밀 연애 중인 아이돌|concert, stage lights|idol clothes, hair bow|idol clothes, frilled skirt
+마이크 하나로 부르는 후렴|microphone, from above|=forehead-to-forehead|singing, closed eyes|singing, looking at another
+엔딩 요정의 반칙|spotlight, from side|<kissing cheek|one eye closed, surprised|smile, closed eyes
+교차하는 안무|confetti, from below|>hand on another's waist|dancing, looking at another|dancing, arm up
+두 팔로 만든 하트|glowstick, from side|=heart hands duo|smile, one eye closed|happy, blush
+커튼콜에 숨긴 손깍지|stage, light particles, from side|=interlocked fingers|tears, smile|looking back, happy
+@witch|마녀의 할로윈|halloween, jack-o'-lantern|witch hat, black dress|cat ears, capelet
+사탕 대신 뽀뽀|candy, from side|>kissing cheek|tiptoes, closed eyes|holding candy, surprised
+안 보이는 척|ghost, close-up|<hiding behind another|holding lantern, smirk|one eye closed, flustered
+모자를 바꿔 쓴 둘|full moon, upper body|>adjusting another's clothes|arm up, happy|looking at another, blush
+장난스러운 볼 찌르기|lollipop, upper body|<cheek poking|pout, one eye closed|holding lollipop, smirk
+마법의 망토 속에서|bat (animal), moonlight, from above|>hug from behind|smile, closed eyes|looking back, blush
+@xmas|크리스마스 이브|christmas tree, christmas lights|santa dress, fur trim|reindeer antlers, sweater
+리본을 풀기 전에|gift box, dutch angle|<covering another's eyes|holding gift, happy|leaning forward, smirk
+별을 다는 너를 안고|star (symbol), wide shot|>arms around waist|looking up, happy|tiptoes, arm up
+전구에 둘이 엉켜서|bokeh, upper body|=cheek-to-cheek|flustered, pout|happy, one eye closed
+빨간 목도리 하나|red scarf, snowing, cowboy shot|=shared scarf|blush, closed eyes|looking at another, smile
+겨우살이 아래 키스|mistletoe, from side|=kiss|closed eyes, tiptoes|closed eyes, smile
+@ball|자정의 가면무도회|ballroom, chandelier|evening gown, masquerade mask|frilled dress, elbow gloves
+첫 춤을 청합니다|sparkle, from side|>offering hand|bowing, smile|reaching, shy
+가면 벗은 자정|clock, close-up|<hand on another's chin|holding mask, blush|looking at another, leaning forward
+부채 뒤 귓속말|folding fan, from side|>whispering in ear|holding fan, smirk|blush, surprised
+붉은 계단을 내려오며|stairs, red carpet, upper body|>holding another's arm|looking down, blush|smile, looking at another
+마지막 왈츠|rose petals, full body|=dancing|hand on another's waist, looking at another|skirt hold, smile
+@hanbok|달 밝은 궁궐|palace, full moon, korean clothes|hanbok, braided ponytail|hanbok, hair flower
+매듭을 고쳐주다가|ribbon, from above|>adjusting another's clothes|looking down, smile|looking at another, blush
+담장 뒤 숨은 두 사람|stone wall, bamboo, dutch angle|>finger to another's mouth|leaning forward, looking at another|surprised, parted lips
+연못에 비친 약속|pond, reflection, cowboy shot|=pinky swear|looking down, smile|blush, looking at another
+등불을 든 채|paper lantern, dutch angle|>sleeve grab|reaching, shy|holding lantern, looking back
+매화 아래 손등에|plum blossoms, cowboy shot|<kissing hand|looking down, surprised|kneeling, closed eyes
+@expo|두 신부의 결혼식|wedding, church, stained glass|wedding dress, bridal veil|wedding dress, white gloves
+베일을 걷는 순간|backlighting, from side|>hand in another's hair|arm up, smile|tears, blush
+너의 손에 반지를|wedding ring, from side|<hand on another's hand|hand up, tears|looking at another, smile
+하객 앞 첫 키스|rose petals, from above|=kiss|closed eyes, arms around neck|closed eyes, leaning forward
+꽃다발을 던지기 전에|bouquet, upper body|>hug from behind|closed eyes, happy|holding bouquet, looking back
+신부가 신부를 안고|confetti, from below|>princess carry|smile, looking at another|arms around neck, happy
+@circus|달빛 서커스|circus, stage, spotlight|top hat, tailcoat|tutu, star hair ornament
+쇼의 끝에서 네 손에|playing card, upper body|>kissing hand|bowing, closed eyes|smile, blush
+공중에서 만난 두 손|rope, from above, full body|=reaching towards another|upside-down, reaching|looking up, reaching
+리본을 따라 한 바퀴|ribbon, confetti, full body|=dancing|smile, looking at another|arm up, happy
+모자에서 나온 장미|rose, cowboy shot|>giving|holding flower, smirk|surprised, smile
+커튼이 닫히는 순간|curtains, from side|=hug|closed eyes, tears|smile, arms around neck
+#판타지·이세계|판타지 백합
+@spell|마법사의 서고|library, floating book, magic|witch hat, capelet|hooded cloak, dress
+둘이서만 읽히는 주문|magic circle, cowboy shot|>guiding hand|glowing hand, looking down|arm up, looking up
+금지된 페이지|open book, from side|<holding another's wrist|reaching, surprised|looking at another, nervous
+별빛이 닿은 손끝|light particles, from side, full body|=reaching towards another|floating hair, looking at another|looking up, blush
+마법이 풀리기 전에|clock, moonlight, profile|=imminent kiss|parted lips, tears|closed eyes, leaning forward
+무중력의 키스|floating, upper body|=kiss|upside-down, closed eyes|floating hair, closed eyes
+@potion|사랑의 묘약|potion, glass bottle, candle|apron, blouse, frills|witch hat, shawl
+마시지 않아도 알아|heart, from above|>whispering in ear|holding bottle, smirk|blush, surprised
+분홍 연기 속 누구게|pink theme, smoke, upper body|<covering another's eyes|closed eyes, flustered|happy, leaning forward
+향기를 머리카락에|purple flower, from above|>kissing hair|closed eyes, leaning forward|looking back, blush
+물약보다 뜨거운 이마|steam, upper body|=forehead-to-forehead|worried, looking at another|blush, closed eyes
+첫눈에 반하는 실험|sparkle, from below|=looking at another|holding flask, surprised|hands on own cheeks, blush
+@forest|반딧불 요정의 숲|forest, fairy wings, night|flower wreath, white dress|short dress, leaf hair ornament
+길을 밝히는 반딧불|fireflies, from side|>offering hand|looking back, smile|reaching, looking up
+나뭇잎 위의 잠든 요정|leaf, water drop, from above, upper body|>lap pillow|sitting, smile|lying, sleeping
+두 날개의 포옹|butterfly, from side|=hug|floating, happy|arms around neck, closed eyes
+이슬 왕관을 네게|tiara, from side|>dressing another|arm up, looking at another|kneeling, smile
+나무 문 앞의 키스|door, vines, from side|<kissing cheek|holding lantern, blush|tiptoes, closed eyes
+@dragon|용과 공주|castle, treasure|dragon horns, dragon wings, dress|princess, tiara, gown
+날개 안에 숨겨줄게|rain, full body|>wing hug|smile, looking down|closed eyes, blush
+뿔 사이 꽃 한 송이|white flower, from above|<adjusting another's hair|kneeling, blush|holding flower, happy
+구름 너머로 데려가|above clouds, full body|>princess carry|flying, smile|arms around neck, looking up
+황금보다 귀한 약속|gold, ring, from above|>kissing hand|kneeling, closed eyes|smile, tears
+왕좌를 나눠 앉아|throne, dutch angle|>hand on another's cheek|sitting, looking at another|sitting on lap, blush
+@moon|달의 신전|full moon, temple, night sky|ancient greek clothes, gold, jewelry|veil, white dress
+별자리를 잇는 두 손|constellation, cowboy shot|=interlocked fingers|looking up, smile|closed eyes, arm up
+수면 위의 발레|reflection, water, wide shot|=dancing|barefoot, looking up|barefoot, looking at another
+봉인을 깨는 키스|chain, light particles, upper body|>kissing forehead|leaning forward, closed eyes|closed eyes, tears
+달의 축복|halo, upper body|>hand on another's head|smile, looking down|kneeling, closed eyes
+빛의 다리에서|starry sky, bridge, from side, full body|=imminent hug|outstretched arms, happy|running, tears
+@skyship|구름 위의 비행선|airship, cloud, sky|steampunk, frilled shirt|pilot, goggles, jacket
+키를 잡은 네 등 뒤|railing, upper body|>hug from behind|closed eyes, smile|looking back, blush
+망원경보다 가까운 너|telescope, upper body|<looking at another|holding telescope, one eye closed|head tilt, smile
+바람에 풀린 리본|wind, red ribbon, from above|<tying another's hair|floating hair, looking back|looking at another, smile
+하늘고래가 지날 때|whale, dutch angle|>head on another's shoulder|looking up, happy|pointing, smile
+착륙 전의 고백|sunset, lens flare, close-up|=kiss|tiptoes, closed eyes|arms around neck, blush
+@mermaid|인어의 나라|underwater, coral, mermaid|pearl necklace, hair flower|gold, jewelry, shell hair ornament
+조개 속 진주를 네게|pearl (gemstone), seashell, dutch angle|>giving|open hand, smile|reaching, surprised
+거품 속의 첫 입맞춤|bubble, from above|=imminent kiss|floating hair, parted lips|closed eyes, blush
+물결에 흐르는 머리|caustics, from side|<playing with another's hair|floating hair, closed eyes|smile, looking at another
+산호 왕관의 주인|crown, close-up|>kissing forehead|looking down, leaning forward|closed eyes, smile
+해저 왈츠|fish, light rays, from below|=dancing|holding hands, happy|smile, looking up
+@bakery|천사와 악마의 약속|floating island, heaven|angel wings, halo, white dress|demon wings, horns, black dress
+떨어지던 너를 안고|falling feathers, full body|>princess carry|flying, surprised|arms around neck, tears
+빛과 어둠의 경계|shadow, light rays, upper body|=back-to-back|closed eyes, tears|looking back, blush
+검은 날개로 감싼 천사|eclipse, full body|<wing hug|closed eyes, blush|smile, looking down
+금단의 열매를 반씩|apple, from above|>feeding|holding fruit, leaning forward|open mouth, blush
+같은 하늘을 고른 날|sunrise, cloud, dutch angle|=interlocked fingers|flying, happy|flying, looking back
+#스포츠·취미|무대 밖의 연인
+@volley|노을빛 배구 코트|beach volleyball, net, sunset|volleyball uniform, shorts|tank top, shorts
+승리의 세리머니|volleyball, cowboy shot|=hug|jumping, happy|smile, arms around neck
+리본 매듭은 단단히|hair tie, from side|<tying another's hair|sitting, looking back|holding hair tie, looking at another
+쉬는 시간의 수건|towel, cowboy shot|>hand on another's cheek|wiping sweat, smile|one eye closed, blush
+둘만의 하이파이브|sparkle, wide shot|=high five|jumping, happy|one eye closed, smile
+모래 위의 내민 손|sand, from side|>offering hand|looking down, smile|sitting, reaching
+@tennis|테니스부의 여름|tennis court, sunlight|tennis uniform, visor cap|polo shirt, pleated skirt
+라켓을 쥔 두 손|tennis racket, upper body|>guiding hand|behind another, smile|holding racket, blush
+네트 너머의 비밀|net, upper body|>whispering in ear|leaning forward, smirk|surprised, blush
+시합 전 행운의 볼키스|tennis ball, close-up|<kissing cheek|surprised, holding ball|closed eyes, tiptoes
+신발끈을 매어주며|bench, shoes, upper body|>adjusting another's clothes|kneeling, looking down|sitting, blush
+시원한 캔으로 장난|soda can, from above|>cheek poking|holding can, happy|one eye closed, surprised
+@dance|발레리나의 연인|ballet, mirror, wooden floor|tutu, hair ribbon|tutu, off shoulder, lace trim
+손을 잡고 회전|ballet slippers, full body|=dancing|arm up, smile|tiptoes, closed eyes
+거울 속 똑같은 포즈|reflection, cowboy shot|=back-to-back|arm up, looking at another|arm up, looking back
+박자를 놓쳐도|sunbeam, cowboy shot|>hand on another's waist|looking at another, surprised|leaning back, blush
+마지막 딥|spotlight, from side|>hand on another's back|leaning forward, smile|leaning back, looking at another
+토슈즈의 리본|ribbon, from side|<adjusting another's clothes|sitting, smile|kneeling, looking down
+@pottery|도예 공방의 연인|pottery, workshop, sunlight|apron, blouse|overalls, sweater
+물레 위의 손|clay, from side|>guiding hand|behind another, leaning forward|sitting, blush
+흙 묻은 뺨|dirty face, upper body|>finger to another's cheek|smirk, one eye closed|pout, blush
+같은 무늬의 컵|mug, heart, upper body|>giving|holding cup, happy|looking at another, smile
+가마 앞 따뜻한 포옹|fire, glowing, from above|>hug from behind|closed eyes, happy|looking back, blush
+앞치마 끈을 다시|bow, dutch angle|<adjusting another's clothes|looking back, smile|looking down, blush
+@band|밴드부의 첫사랑|stage, amplifier|leather jacket, miniskirt|sleeveless shirt, pleated skirt
+기타 솔로는 등을 맞대고|electric guitar, bass guitar, from above|=back-to-back|playing instrument, happy|playing instrument, smile
+이어폰으로 듣는 데모곡|musical note, dutch angle|=shared earphones|closed eyes, smile|blush, looking at another
+후렴의 마지막 음|microphone, from above|=imminent kiss|singing, leaning forward|singing, blush
+둘이 쓴 첫 곡|sheet music, piano, from side|>head on another's shoulder|sleepy, smile|holding pen, looking down
+앙코르의 답례|spotlight, confetti, close-up|>kissing cheek|tiptoes, closed eyes|holding microphone, surprised
+@canvas|두 사람의 아틀리에|easel, window, paintbrush|beret, apron|long dress, hair ribbon
+풍경보다 예쁜 너|sunset, cowboy shot|=looking at another|holding paintbrush, blush|sitting, smile
+손을 포개 그린 선|paint, from side|>guiding hand|smile, looking down|holding paintbrush, looking at another
+너의 뺨에 그린 하트|heart on cheek, from side|<drawing on another's face|one eye closed, blush|holding paintbrush, smirk
+나란히 놓인 초상화|portrait (object), close-up|=cheek-to-cheek|holding photo, happy|surprised, smile
+커튼이 닫히기 전에|wind, curtains, profile|=kiss|leaning forward, closed eyes|closed eyes, hand on another's cheek
 `;
   for (const line of source.trim().split('\n')) {
     if (line.startsWith('#')) {
-      group = line.slice(1);
-      groups.push(group);
+      const [key,label] = line.slice(1).split('|');
+      group = key;
+      groups.push(key);
+      labels[key] = label;
     } else if (line.startsWith('@')) {
       setting = line.slice(1).split('|');
       index = 0;
     } else {
-      const [key, location, scene, outfitA, outfitB] = setting;
-      const [title, actionA, actionB] = line.split('|');
-      const frame = /jumping|dancing|spiking|running|climbing|footprints|stepping|waltz|standing on|swing|tiptoe|dipping|kneeling|on stairs/.test(actionA + ' ' + actionB)
-        ? ['full body', 'from side, full body', 'dynamic angle', 'from above, full body', 'wide shot'][index]
-        : frames[index];
-      rows.push({id:key + '-' + index++, group, title:location + ' · ' + title,
-        scene:scene + ', ' + frame,
-        a:outfitA + ', ' + actionA, b:outfitB + ', ' + actionB});
+      const [key, location, settingTags, outfitA, outfitB] = setting;
+      const [title, details, action, a, b] = line.split('|');
+      const [sideA, sideB] = sides[action[0]], tag = '#' + action.slice(1);
+      rows.push({
+        id:key + '-' + index++, group, title:location + ' · ' + title,
+        scene:['yuri', settingTags, details].join(', '),
+        a:[outfitA, sideA + tag, a].join(', '),
+        b:[outfitB, sideB + tag, b].join(', ')
+      });
     }
   }
-  window.NAIDuoCatalog = {groups, rows};
+  window.NAIDuoCatalog = {groups, labels, rows};
 }());

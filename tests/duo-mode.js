@@ -166,31 +166,64 @@ node('duoToggle').click();
 assert.equal(evaluate(picker,'NAIDuo.active()'),true);
 
 // Verify the catalog's action pairs independently of the random C1/C2 order.
+// Compare to the same Danbooru general-tag snapshot used for autocomplete.
+// The prefix is NovelAI syntax. User-created prompts remain unrestricted.
+const tagWindow={};
+require('node:vm').runInNewContext(require('node:fs').readFileSync(
+  require('node:path').join(__dirname,'../app/src/main/assets/tag-data.js'),'utf8'),{window:tagWindow});
+const dictionary=new Set(tagWindow.NAITagData.split('\n').filter(t=>t.startsWith('g')).map(t=>t.slice(1).replace(/_/g,' ')));
+const actions=new Set(), vocabulary=new Set();
 let directed=0, mutual=0;
 for (const row of all) {
   const getAction=role=>role.split(', ').filter(tag=>tag.includes('#'));
   const a=getAction(row.a), b=getAction(row.b);
   assert.equal(a.length,b.length,row.id);
-  if (!a.length) continue;
+  assert.equal(a.length,1,row.id);
+  const sceneTags=row.scene.split(', ');
+  assert.equal(sceneTags.filter(t=>t==='yuri').length,1);
+  assert(!sceneTags.includes('2girls'));
+  for (const field of [row.scene,row.a,row.b]) {
+    const tags=field.split(', ');
+    assert.equal(new Set(tags).size,tags.length,row.id);
+    for (const token of tags) {
+      const word=token.replace(/^(source|target|mutual)#/,'');
+      assert(dictionary.has(word),row.id+' unknown tag '+word);
+      if (field!==row.scene) assert(!sceneTags.includes(token),row.id+' repeated '+token);
+      vocabulary.add(word);
+    }
+  }
   const [side,tag]=a[0].split('#');
+  actions.add(tag);
   assert(tag && ['source','target','mutual'].includes(side));
   assert.equal(b[0],{source:'target',target:'source',mutual:'mutual'}[side]+'#'+tag);
   assert(!row.scene.includes('#'));
   if (side==='mutual') mutual++; else directed++;
 }
-assert(directed>=100 && mutual>=28);
+assert(directed>=250 && mutual>=130 && directed+mutual===400 && actions.size>=75);
+console.log(vocabulary.size+' tags verified against autocomplete, '+actions.size+' distinct actions');
+const edited=createContext();
+evaluate(edited,`state.autoSettings.duo={off:['일상·친구'],onlyStars:true,stars:['bake-0','maid-1'],changes:[
+  {id:'maid-1',title:'테스트',scene:'my custom setting',a:'personal role A',b:'personal role B'},
+  {id:'user-123',title:'개인',scene:'my other scene',a:'my A',b:'my B'}
+]};NAIDraft.mark();NAIDraft.flush()`);
+const saved=createContext(edited.savedDraft,[],edited.savedPreferences);
+assert.equal(evaluate(saved,'NAIDuo.allRows().length'),401);
+assert.equal(evaluate(saved,'NAIDuo.eligibleRows().length'),1);
+assert.equal(evaluate(saved,'NAIDuo.eligibleRows()[0].a'),'personal role A');
+assert.equal(evaluate(saved,'NAIDuo.eligibleRows()[0].scene'),'my custom setting');
+assert.equal(evaluate(saved,'NAIDuo.allRows().at(-1).b'),'my B');
 const scene=createContext();
 const edit=expr=>evaluate(scene,expr);
-edit(`state.mainPositive='2girls, 1.2::Maid_Cafe::, from side';
+edit(`state.mainPositive='2girls, yuri, 1.2::Maid_Cafe::, from side';
   NAIDuo.setActive(true);
   Object.assign(state.autoSettings.duo,{pair:['37_(reverse:1999)','regulus_(reverse:1999)'],stars:['maid-1'],onlyStars:true,fixedRoles:true});
   openPanel(1)`);
 const draw=()=>edit('NAIDuo.draw().request');
 const order=draw();
-assert.equal(order.prompt,'2girls, 1.2::Maid_Cafe::, from side,\ndessert stand, afternoon');
-assert(order.characters[0].positive.includes('target#looking at another, making heart hands'));
-assert(order.characters[1].positive.includes('source#looking at another, imitating heart'));
-assert(order.characters.every(ch=>!/maid cafe|dessert stand|afternoon|from side/.test(ch.positive)));
+assert.equal(order.prompt,'2girls, yuri, 1.2::Maid_Cafe::, from side,\nsunlight, dessert');
+assert(order.characters[0].positive.includes('mutual#heart hands duo, one eye closed, happy'));
+assert(order.characters[1].positive.includes('mutual#heart hands duo, blush, shy'));
+assert(order.characters.every(ch=>!/maid cafe|sunlight|dessert|from side|yuri/.test(ch.positive)));
 assert.equal(scene.document.querySelector('#mainPrompt').value,order.prompt);
 const swapped=edit(`(() => {
   const random=Math.random;
@@ -199,17 +232,26 @@ const swapped=edit(`(() => {
   try { return NAIDuo.draw().request; } finally { Math.random=random; }
 })()`);
 assert.deepEqual(Array.from(swapped.duo.names),Array.from(order.duo.names));
-assert(swapped.characters[0].positive.includes('source#looking at another, imitating heart'));
-assert(swapped.characters[1].positive.includes('target#looking at another, making heart hands'));
+assert(swapped.characters[0].positive.includes('mutual#heart hands duo, blush, shy'));
+assert(swapped.characters[1].positive.includes('mutual#heart hands duo, one eye closed, happy'));
+edit("state.autoSettings.duo.stars=['bake-1']");
+const reversed=edit(`(() => {
+  const random=Math.random; Math.random=()=>0.1;
+  try {return NAIDuo.draw().request;} finally {Math.random=random;}
+})()`);
+assert(reversed.characters[0].positive.includes("target#hand on another's cheek, food on face"));
+assert(reversed.characters[1].positive.includes("source#hand on another's cheek, leaning forward"));
+edit("state.autoSettings.duo.stars=['maid-1']");
+draw();
 const main=scene.document.querySelector('#mainPrompt');
 function typeMain(value){main.value=value;main.oninput();}
 typeMain('artist:test, '+order.prompt);
 typeMain(main.value.replace('from side','from side, lineart'));
-typeMain(main.value.replace('dessert stand','tea table'));
+typeMain(main.value.replace('sunlight','tea table'));
 typeMain(main.value+', extra detail');
 edit("state.autoSettings.duo.stars=['cafe-0']");
-const modified='artist:test, 2girls, 1.2::Maid_Cafe::, from side, lineart,\ntea table, extra detail';
-assert.equal(draw().prompt,modified+',\n'+all.find(row=>row.id==='cafe-0').scene);
+const modified='artist:test, 2girls, yuri, 1.2::Maid_Cafe::, from side, lineart,\ntea table, extra detail';
+assert.equal(draw().prompt,modified+',\n'+all.find(row=>row.id==='cafe-0').scene.replace(/^yuri, /,''));
 assert.equal(draw().prompt,main.value);
 edit('NAIDuo.setActive(false)');
 assert.equal(main.value,modified);

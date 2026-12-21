@@ -25,11 +25,12 @@ async function checkDuo(page) {
   await click('#duoSettings');
   assert.strictEqual(await page.locator('#duoGroups button').count(),10);
   await click('#duoBrowse');
-  await page.locator('#duoFind').fill('밀가루 자국');
+  assert((await page.locator('#duoGroups').textContent()).includes('무대와 웨딩'));
+  await page.locator('#duoFind').fill('볼에 묻은 생크림');
   assert.strictEqual(await page.locator('.duo-row').count(),1);
   await click('.duo-row button');
   await click('.duo-row button:last-child');
-  assert((await page.locator('#duo-a').inputValue()).includes('flour'));
+  assert((await page.locator('#duo-a').inputValue()).includes("source#hand on another's cheek"));
   await click('#duoBack');
   await click('#duoBack');
   await click('#duoOnly');
@@ -47,11 +48,11 @@ async function checkDuo(page) {
   await click('#gen');
   const request = await page.evaluate(() => duoRequests[0]);
   const manual='2girls, artist:example, my custom scene';
-  assert.strictEqual(request.prompt,manual+',\nsunlit kitchen, morning, flour, mixing bowl, from side');
+  assert.strictEqual(request.prompt,manual+',\nyuri, kitchen, sunlight, whipped cream, close-up');
   await page.evaluate(()=>openPanel(1));
   assert.strictEqual(await page.locator('#mainPrompt').inputValue(),request.prompt);
   assert.strictEqual(request.characters.length,2);
-  assert(request.characters.every(c=>!c.positive.includes('sunlit kitchen')));
+  assert(request.characters.every(c=>!c.positive.includes('kitchen') && !c.positive.includes('yuri')));
   assert(request.characters.some(c=>c.positive.includes("source#hand on another's cheek")));
   assert(request.characters.some(c=>c.positive.includes("target#hand on another's cheek")));
   assert(request.duo.names.every(n=>n.includes('miside')));

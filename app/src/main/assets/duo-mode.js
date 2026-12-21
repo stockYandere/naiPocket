@@ -2,6 +2,7 @@
   'use strict';
   const catalog = window.NAIDuoCatalog;
   const groups = catalog.groups.concat('내 패키지');
+  const groupLabel = group => catalog.labels[group] || group;
   const builtins = new Map(catalog.rows.map(row => [row.id, row]));
   const identity = NAIAutoUI.characterIdentity;
   const known = new Set(NAIAutoUI.builtinCharacterNames().map(identity));
@@ -382,7 +383,7 @@
     q('duoRoles').classList.toggle('hidden',!names);
     q('duoRoles').textContent = cfg.fixedRoles ? '역할 고정 A · B' : '역할 무작위';
     q('duoStats').textContent = '여성 후보 ' + people.available.length + '명 · 사용 ' + count + ' / ' + rows.length + '개';
-    q('duoHint').textContent = problem(people, eligibleRows()) || '그룹을 눌러 켜고 끌 수 있어요. 한 바퀴 돌 때까지 중복 없이 추첨해요.';
+    q('duoHint').textContent = problem(people, eligibleRows()) || '기본 패키지는 메인에 yuri를 넣어요. 2girls는 직접 입력하세요. 한 바퀴 돌 때까지 같은 장면은 반복하지 않아요.';
     q('duoPeopleOpen').classList.toggle('hidden', !people.unknown.length);
     q('duoPeopleOpen').textContent = '사용자 캐릭터 확인 (' + people.unknown.length + ')';
     q('duoOnly').setAttribute('aria-pressed', String(!!cfg.onlyStars));
@@ -392,7 +393,7 @@
     for (const group of groups) {
       const n = rows.filter(row => row.group === group).length;
       if (!n) continue;
-      button(box,group + ' ' + n, () => {
+      button(box,groupLabel(group) + ' ' + n, () => {
         save(data => toggle(data.off,group));
         home();
       }, !cfg.off.includes(group));
@@ -410,7 +411,7 @@
     }
   }
   function listView(reset) {
-    show('List','상황 패키지');
+    show('List','백합 · 로맨스 패키지');
     const list = q('duoRows'), cfg = settings(), rows = allRows();
     if (reset) {
       filter = '';
@@ -422,7 +423,7 @@
     list.innerHTML = '';
     for (const row of rows) {
       if (filter && !(filter === '*' ? stars.has(row.id) : row.group === filter)) continue;
-      if (term && ![row.group,row.title,row.scene,row.a,row.b].join(' ').toLowerCase().includes(term)) continue;
+      if (term && ![groupLabel(row.group),row.title,row.scene,row.a,row.b].join(' ').toLowerCase().includes(term)) continue;
       const line = document.createElement('div');
       line.className = 'duo-row';
       const star = button(line, stars.has(row.id) ? '★' : '☆', () => {
@@ -483,7 +484,8 @@
   };
   for (const group of groups) {
     const option = document.createElement('option');
-    option.value = option.textContent = group;
+    option.value = group;
+    option.textContent = groupLabel(group);
     q('duoFilter').appendChild(option);
   }
   q('duoFilter').onchange = () => {filter = q('duoFilter').value; q('duoRows').scrollTop = 0; listView(false);};
