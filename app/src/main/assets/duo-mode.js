@@ -100,6 +100,37 @@
     }
     return problem(pool(),eligibleRows());
   }
+  // Keep the shuffle as the tie breaker. A skipped card keeps its place
+  // near the front, so common poses do not pile up at the end of a cycle.
+  const recent = [];
+  function describe(row) {
+    const action = row.a.match(/(?:source|target|mutual)#([^,]+)/)?.[1] || '';
+    const family = [
+      /hug|arms around|embrace/, /another's (?:hand|wrist)|holding hands|interlocked fingers|hand to hand|guiding hand|pinky swear/,
+      /cheek|another's (?:face|chin)/, /another's hair|headpat|another's head/,
+      /eye contact|looking at another|facing another/, /feeding|sharing food/,
+      /carry|carrying|piggyback|lifting person/, /chasing|running|racing/,
+      /kiss/, /another's shoulder|another's arm/, /dancing|spinning/
+    ].findIndex(pattern => pattern.test(action));
+    // User edits are free-form and can change the original pose and setting.
+    const setting = builtins.get(row.id)===row ? row.id.split('-')[0] : row.scene;
+    const frame = row.scene.split(', ').pop();
+    return {id:row.id, group:row.group, setting, action, family, frame};
+  }
+  const traits = new Map(catalog.rows.map(row => [row.id,describe(row)]));
+  function penalty(card) {
+    if (card.id === last.id) return Infinity;
+    let score=0;
+    for (let i=0; i<recent.length; i++) {
+      const prev=recent[i];
+      if (card.setting===prev.setting) score+=12-i;
+      if (i<6 && card.action && card.action===prev.action) score+=2*(6-i);
+      if (i<3 && card.family>=0 && card.family===prev.family) score+=3-i;
+      if (i<2 && card.frame===prev.frame) score+=2-i;
+      if (i===0 && card.group===prev.group) score++;
+    }
+    return score;
+  }
   function take(bag, rows) {
     if (!bag.length) {
       for (const row of rows) bag.push(row.id);
@@ -107,11 +138,24 @@
         const j = Math.floor(Math.random() * (i + 1));
         [bag[i],bag[j]] = [bag[j],bag[i]];
       }
-      const end = bag.length - 1;
-      if (end > 0 && bag[end] === last.id) [bag[0],bag[end]] = [bag[end],bag[0]];
     }
-    last.id = bag.pop();
-    return rows.find(row => row.id === last.id);
+    // Resolve current rows by ID even if the user edited one after shuffling.
+    const byId = new Map(rows.map(row=>[row.id,row]));
+    let best, index, min=Infinity;
+    for (let i=bag.length-1; i>=0; i--) {
+      const row=byId.get(bag[i]);
+      const card=builtins.get(row.id)===row ? traits.get(row.id) : describe(row);
+      const score=penalty(card);
+      if (!best || score<min) {
+        best=card; index=i; min=score;
+        if (!score) break;
+      }
+    }
+    bag.splice(index,1);
+    recent.unshift(best);
+    if (recent.length>12) recent.pop();
+    last.id=best.id;
+    return byId.get(best.id);
   }
   // A random phase gives one lip kiss per 50 draws from the default set.
   // Keep explicit favorites and user-written packages under the user's control.

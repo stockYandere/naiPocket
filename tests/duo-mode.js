@@ -6,13 +6,13 @@ const run = expr => evaluate(c,expr);
 const click = id => c.document.querySelector('#'+id).click();
 const success = id => run('NAIApp.onGenerationSuccess(JSON.stringify({cacheId:"'+id+'",thumbnailDataUrl:"data:image/png;base64,thumb",seed:12}))');
 const all = run('NAIDuo.allRows()');
-assert.equal(all.length,400);
-for (const key of ['id','title','scene']) assert.equal(new Set(all.map(row=>row[key])).size,400);
+assert.equal(all.length,600);
+for (const key of ['id','title','scene']) assert.equal(new Set(all.map(row=>row[key])).size,600);
 for (const row of all) {
   assert(row.a && row.b && row.a !== row.b && row.scene);
   assert(!/undefined|\|/.test(JSON.stringify(row)));
 }
-assert.deepEqual(Array.from(run('NAIDuoCatalog.groups'),group=>all.filter(row=>row.group===group).length),[50,50,40,40,40,40,30,40,40,30]);
+assert.deepEqual(Array.from(run('NAIDuoCatalog.groups'),group=>all.filter(row=>row.group===group).length),[100,50,40,40,40,90,30,40,90,80]);
 assert.equal(run('NAIDuo.active()'),false);
 run(`state.mainPositive='  1girl, solo, 1.2::artist:test::, sunset  ';
   state.mainNegative='  blurry, text  ';
@@ -43,6 +43,9 @@ function checkSlots(request, context=c) {
     assert.equal((prompt.match(/alternate[ _]+costume/ig)||[]).length,1);
   });
 }
+// Repeatable draw order for the recent-history checks below.
+run(`window.oldRandom=Math.random;
+  Math.random=(()=>{let seed=42;return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)})();`);
 const before = snapshot();
 click('duoToggle');
 assert.equal(c.generatedRequest,null);
@@ -75,7 +78,7 @@ run("state.autoSettings.copyrightFilter=['no match']");
 const isLip=r=>r.characters.some(c=>/#(?:tiptoe )?kiss(?:,|$)/.test(c.positive));
 const kisses=[isLip(first)];
 const ids = new Set([first.duo.id]);
-for(let i=1;i<400;i++){
+for(let i=1;i<600;i++){
   const r = run('NAIDuo.draw().request');
   assert.deepEqual(Array.from(r.duo.names),first.duo.names);
   checkSlots(r);
@@ -85,9 +88,19 @@ for(let i=1;i<400;i++){
   ids.add(r.duo.id);
   kisses.push(isLip(r));
 }
-assert.equal(ids.size,400);
-for (let i=0;i<=350;i++) assert.equal(kisses.slice(i,i+50).filter(Boolean).length,1);
-assert.equal(all.filter(r=>/#(?:tiptoe )?kiss(?:,|$)/.test(r.a)).length,8);
+run('Math.random=window.oldRandom; delete window.oldRandom');
+assert.equal(ids.size,600);
+const ordered=Array.from(ids,id=>all.find(row=>row.id===id));
+const setting=row=>row.id.split('-')[0];
+assert.equal(new Set(all.map(setting)).size,148);
+const repeated=(key,depth)=>ordered.filter((row,i)=>
+  ordered.slice(Math.max(0,i-depth),i).some(other=>key(row)===key(other))).length;
+// Relax the preference near exhaustion, never discard the remaining rows.
+assert(repeated(setting,12)<10);
+assert(repeated(row=>row.a.match(/#([^,]+)/)[1],6)<10);
+assert(repeated(row=>row.scene.split(', ').at(-1),1)<10);
+for (let i=0;i<=550;i++) assert.equal(kisses.slice(i,i+50).filter(Boolean).length,1);
+assert.equal(all.filter(r=>/#(?:tiptoe )?kiss(?:,|$)/.test(r.a)).length,12);
 assert.equal(snapshot(),before);
 click('duoSettings');
 click('duoUnlock');
@@ -107,8 +120,8 @@ click('duoAll');
 click('duoNew');
 for(const [key,val] of Object.entries({title:'새 장면',scene:'quiet moon garden',a:'alternate_costume, flower dress, smiling, quiet moon garden, source#hug',b:'knit skirt, Alternate Costume, waving, target#hug, quiet_moon_garden'})) c.document.querySelector('#duo-'+key).value=val;
 click('duoSave');
-assert.equal(run('NAIDuo.allRows().length'),401);
-run('state.autoSettings.duo.stars=[NAIDuo.allRows()[400].id]');
+assert.equal(run('NAIDuo.allRows().length'),601);
+run('state.autoSettings.duo.stars=[NAIDuo.allRows()[600].id]');
 click('duoOnly');
 const custom = run('NAIDuo.draw().request');
 checkSlots(custom);
@@ -204,7 +217,7 @@ for (const row of all) {
   assert(!row.scene.includes('#'));
   if (side==='mutual') mutual++; else directed++;
 }
-assert(directed>=250 && mutual>=130 && directed+mutual===400 && actions.size>=75);
+assert(directed>=380 && mutual>=200 && directed+mutual===all.length && actions.size>=140);
 console.log(vocabulary.size+' tags verified against autocomplete, '+actions.size+' distinct actions');
 const edited=createContext();
 evaluate(edited,`state.autoSettings.duo={off:['일상·친구'],onlyStars:true,stars:['bake-0','maid-1'],changes:[
@@ -212,7 +225,7 @@ evaluate(edited,`state.autoSettings.duo={off:['일상·친구'],onlyStars:true,s
   {id:'user-123',title:'개인',scene:'my other scene',a:'my A',b:'my B'}
 ]};NAIDraft.mark();NAIDraft.flush()`);
 const saved=createContext(edited.savedDraft,[],edited.savedPreferences);
-assert.equal(evaluate(saved,'NAIDuo.allRows().length'),401);
+assert.equal(evaluate(saved,'NAIDuo.allRows().length'),601);
 assert.equal(evaluate(saved,'NAIDuo.eligibleRows().length'),1);
 assert.equal(evaluate(saved,'NAIDuo.eligibleRows()[0].a'),'personal role A');
 assert.equal(evaluate(saved,'NAIDuo.eligibleRows()[0].scene'),'my custom setting');
@@ -267,4 +280,4 @@ typeMain('new manual positive');
 draw();
 edit('NAIDuo.setActive(false)');
 assert.equal(edit('state.mainPositive'),'new manual positive');
-console.log('Duo mode passed: 400 main scenes, '+directed+' directed and '+mutual+' mutual pairs, slots, manual edits, filters, lock, restart, custom, single, auto and OFF');
+console.log('Duo mode passed: 600 main scenes, '+directed+' directed and '+mutual+' mutual pairs, slots, manual edits, filters, lock, restart, custom, single, auto and OFF');
