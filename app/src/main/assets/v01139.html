@@ -265,6 +265,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <p id="mixNotice"></p>
       <div class="duo-bar">
         <button id="mixOff">비율 끄기</button>
+        <button id="mixPause" class="hidden">일시중지</button>
         <button id="mixSave">적용</button>
         <button id="mixStart">자동생성</button>
       </div>
@@ -293,6 +294,8 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   </section>
 </div>
 <footer><button id="gen">생성 <span id="genCost">(0)</span></button>
+<button id="autoPause" class="hidden">일시중지</button>
+<button id="autoEditCount" class="hidden">장수 변경</button>
 <div class="duo-switch"><button id="duoToggle" aria-pressed="false">2인 OFF</button><button id="duoSettings" aria-label="2인 상황 설정">⋯</button></div>
 <button id="auto">자동생성</button></footer>
 </div>

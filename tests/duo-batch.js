@@ -120,3 +120,95 @@ control(1,4).click();
 assert.equal(cards().length,3);
 click('duoClose');
 console.log('Mix passed: weights normalized, exact totals, registration order, retry, edits, single generation and persistence');
+
+// Target edits are totals. Preserve finished pairs even through a second resize.
+const status=()=>run('NAIAutoUI.mixStatus()');
+run(`state.autoSettings.count=300;
+ state.autoSettings.duo.mixRows=${JSON.stringify(pairs)}.map((names,i)=>({names,weight:[1,24,12,13][i]}));
+ state.autoSettings.duo.mixEnabled=true;`);
+click('auto');
+for(let i=0;i<6;i++){
+  assert.deepEqual(pair(),pairs[0]);
+  if(i===5){click('duoSettings');click('mixPause');assert(status().pausing);assert(get('mixCount').disabled);}
+  success(30+i);
+  if(i<5)next();
+}
+assert(status().paused);
+assert.equal(get('autoPause').textContent,'재개');
+assert.equal(+get('mixCount').value,300);
+assert(!get('mixCount').disabled);
+assert.equal(get('mixUnit').textContent,'총');
+const frozen=app.generatedRequest;
+next();next();
+assert.equal(app.generatedRequest,frozen);
+for(const bad of [0,5,6,7.5,10000,'']){
+  input(get('mixCount'),bad);
+  assert(get('mixSave').disabled);
+  assert(get('mixPause').disabled);
+}
+input(get('mixCount'),100);
+assert(get('mixStatus').textContent.includes('94장 남음'));
+assert.deepEqual(cards().map((_,i)=>control(i,1).textContent.split('\n').at(-1)),['완료','46장','23장','25장']);
+app.bridge.saveDraft=()=>false;
+click('mixSave');
+assert(status().paused);
+assert.equal(status().target,300);
+assert.equal(run('state.autoSettings.count'),300);
+app.bridge.saveDraft=save;
+click('mixSave');
+assert(status().paused);
+assert.equal(status().target,100);
+assert.equal(status().completed,6);
+assert.equal(status().remaining,94);
+assert.equal(run('state.autoSettings.duo.mixRows[0].weight'),1);
+assert.equal(app.generatedRequest,frozen);
+click('autoEditCount');
+assert.equal(+get('mixCount').value,100);
+input(get('mixCount'),104);
+click('mixPause');
+assert(!status().paused);
+assert.equal(status().target,104);
+assert.deepEqual(pair(),pairs[1]);
+const resumed=app.generatedRequest;
+next();assert.equal(app.generatedRequest,resumed);
+success(36);
+click('autoPause');
+assert(status().paused);
+assert.equal(status().completed,7);
+click('autoEditCount');input(get('mixCount'),100);click('mixPause');
+for(let i=0;i<93;i++){
+  assert.deepEqual(pair(),pairs[i<45?1:i<68?2:3]);
+  success(37+i);
+  if(i<92)next();
+}
+assert(!status());
+assert.equal(app.lastForegroundCompletion.completed,100);
+assert.equal(app.lastForegroundCompletion.target,100);
+assert.equal(run('state.autoSettings.count'),100);
+assert.equal(get('auto').textContent,'자동생성');
+assert(get('autoPause').classList.contains('hidden'));
+// A recoverable error while pausing must not consume an image or lose the scene.
+click('auto');
+const retry=app.generatedRequest;
+click('autoPause');
+run('NAIApp.onGenerationError(JSON.stringify({status:500,message:"retry"}))');
+assert(status().paused && status().completed===0);
+click('autoPause');assert.equal(app.generatedRequest.duo.id,retry.duo.id);
+assert.deepEqual(pair(),pairs[0]);
+success(170);click('autoPause');click('auto');
+assert(!status());next();assert(!status());
+// Regular mode uses the same target without switching on pair mode.
+run("NAIDuo.setActive(false);state.autoSettings.count=7;state.autoSettings.infinite=false");
+click('auto');
+success(180);click('autoPause');click('autoEditCount');
+assert.equal(run('state.activePanel'),4);
+get('autoInterval').value='2';get('autoJitter').value='0';
+get('autoInfinite').checked=false;get('autoCount').value='3';get('autoCount').onchange();
+assert.equal(status().target,3);
+assert.equal(status().remaining,2);
+run("state.mainPositive='new prompt while paused'");
+click('autoPause');
+assert.equal(app.generatedRequest.prompt,'new prompt while paused');
+success(181);next();success(182);
+assert(!status());assert.equal(app.lastForegroundCompletion.completed,3);
+console.log('Pause, late timers, 6/300 to 6/100, repeated resizing, skipped pairs, retry and regular edits passed');

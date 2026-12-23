@@ -108,6 +108,24 @@ async function checkDuo(page) {
     NAIAutoUI.nextFromNativeTimer();
   });
   assert.notDeepStrictEqual(await page.evaluate(()=>duoRequests[2].duo.names),request.duo.names);
+  await click('#autoPause');
+  assert(await page.locator('#autoPause').isDisabled());
+  await page.evaluate(()=>{
+    NAIApp.onGenerationSuccess(JSON.stringify({cacheId:'duo-test2',thumbnailDataUrl:state.history[0].thumbnailSrc}));
+    NAIAutoUI.nextFromNativeTimer();
+  });
+  assert.strictEqual(await page.evaluate(()=>duoRequests.length),3);
+  assert.strictEqual(await page.locator('#autoPause').textContent(),'재개');
+  await click('#autoEditCount');
+  assert.strictEqual(await page.locator('#mixCount').inputValue(),'7');
+  await page.locator('#mixCount').fill('2');
+  assert(await page.locator('#mixPause').isDisabled());
+  await page.locator('#mixCount').fill('10');
+  assert((await page.locator('#mixStatus').textContent()).includes('8장 남음'));
+  assert(await page.evaluate(()=>document.querySelector('#mixPause').getBoundingClientRect().bottom<=innerHeight));
+  await click('#mixPause');
+  assert.strictEqual(await page.evaluate(()=>NAIAutoUI.mixStatus().target),10);
+  assert.deepStrictEqual(await page.evaluate(()=>duoRequests[3].duo.names),await page.evaluate(()=>duoRequests[2].duo.names));
   await page.evaluate(()=>NAIApp.onGenerationError(JSON.stringify({status:403,message:'finished test'})));
   await click('#duoSettings');
   await click('#duoMixOpen');

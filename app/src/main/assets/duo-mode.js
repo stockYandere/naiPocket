@@ -86,11 +86,11 @@
     return '';
   }
   function mixEnabled() { return settings().mixEnabled === true; }
-  function autoPlan(total, start=0) {
+  function autoPlan(total, start=0, first=0) {
     if (!mixEnabled()) return null;
     const rows = settings().mixRows;
     if (!Array.isArray(rows) || rows.some(r=>!r || !validPair(r.names))) return null;
-    return NAIDuoMix.plan(rows,total,start);
+    return NAIDuoMix.plan(NAIDuoMix.remainingRows(rows,first),total,start);
   }
   function validate(auto=false) {
     if (auto && mixEnabled()) {

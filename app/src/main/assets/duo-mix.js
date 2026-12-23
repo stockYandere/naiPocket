@@ -33,38 +33,77 @@
     const index = batch.start + (completed-batch.start) % batch.total;
     return batch.blocks.find(b => index < b.end);
   }
+  // Keep original indices even when resizing twice in the same run.
+  function remainingRows(rows, first) {
+    return rows.map((row,i)=>i<first ? {...row,weight:0} : row);
+  }
   function editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity}) {
-    let rows=[], outputs=[], live=false, initial='';
+    let rows=[], outputs=[], live=false, initial='', initialRows='', editingTotal=false;
     const count=q('mixCount'), list=q('mixRows'), notice=q('mixNotice');
-    const snapshot=()=>JSON.stringify([rows,live?null:count.value]);
+    const changedRows=()=>JSON.stringify(rows)!==initialRows;
+    const snapshot=()=>JSON.stringify([JSON.stringify(rows),live&&!editingTotal?null:String(count.value)]);
     const status=()=>live ? NAIAutoUI.mixStatus() : null;
     const pairKey=names=>JSON.stringify(names.map(identity).sort());
     function update() {
       const progress=status();
-      q('mixUnit').textContent=live ? (progress && progress.infinite ? '주기' : '남은') : '총';
-      if(live) count.value=progress ? progress.remaining : 0;
-      const total=Number(count.value);
-      const counts=allocate(rows,total);
-      const sum=rows.reduce((n,r)=>n+r.weight,0);
-      const valid=!!counts && rows.every(r=>validPair(r.names));
-      const empty=counts && counts.filter(n=>n===0).length;
+      const paused=!!progress?.paused;
+      const editable=paused && !progress.infinite;
+      if(editable && !editingTotal){
+        count.value=progress.target;
+        initial=JSON.stringify([initialRows,String(progress.target)]);
+      }
+      editingTotal=editable;
+      if(live&&!editable)count.value=progress ? progress.remaining : 0;
+      count.disabled=live&&!editable;
+      count.min=editable ? progress.completed+1 : 1;
+      const unit=live&&!editable ? (progress?.infinite ? '주기' : '남은') : '총';
+      q('mixUnit').textContent=unit;
+      count.setAttribute('aria-label',unit+' 생성 장수');
+      const target=Number(count.value);
+      const total=editable ? target-progress.completed : target;
+      const resized=editable && target!==progress.target;
+      const keepOrder=paused && !changedRows();
+      const first=keepOrder && !progress.infinite ? progress.first : 0;
+      const planned=remainingRows(rows,first);
+      const counts=keepOrder && !resized && progress.pending ? progress.pending : allocate(planned,total);
+      const sum=planned.reduce((n,r)=>n+r.weight,0);
+      const countOnly=keepOrder && !settings().mixEnabled;
+      const validTarget=Number.isInteger(target)&&target<=9999&&total>0;
+      const valid=(!live||!!progress) && validTarget &&
+        (countOnly ? resized : !!counts && rows.every(r=>validPair(r.names)));
+      const empty=counts && counts.slice(first).filter(n=>n===0).length;
+      const pause=q('mixPause');
+      pause.classList.toggle('hidden',!live||!progress);
+      pause.textContent=paused?'적용 후 재개':progress?.pausing?'완료 대기':'일시중지';
+      pause.setAttribute('data-resume',String(paused));
+      pause.disabled=!!progress?.pausing || (paused&&!valid&&snapshot()!==initial);
       q('mixStatus').textContent=live
-        ? !progress ? '자동생성이 끝났어요.' : progress.completed+'장 완료 · '+(progress.waiting ? '대기 중' : '1장 생성 중')+' · 변경 시 배분'
+        ? !progress ? '자동생성이 끝났어요.' : progress.completed+'장 완료 · '+
+          (paused ? '일시중지'+(editable && validTarget?' · '+total+'장 남음':'') :
+           progress.pausing ? '현재 장 완료 후 일시중지' : progress.waiting ? '대기 중' : '1장 생성 중')
         : '등록 순서대로 생성 · 비율 합계 '+(Number.isFinite(sum)?sum:0)+' → 100%';
       outputs.forEach((output,i)=>{
-        output.textContent=valid ? (100*rows[i].weight/sum).toFixed(1)+'%\n'+counts[i]+'장' : '—';
-        output.classList.toggle('zero',valid && counts[i]===0);
+        output.textContent=i<first?'완료':valid && !countOnly
+          ? (100*planned[i].weight/sum).toFixed(1)+'%\n'+counts[i]+'장' : '—';
+        output.classList.toggle('zero',!!counts && counts[i]===0);
       });
       q('mixSave').disabled=!valid;
       q('mixStart').disabled=!valid;
-      q('mixSave').textContent=live ? '다음 장부터 적용' : '비율 적용';
+      q('mixSave').textContent=paused?'적용만':live?'다음 장부터 적용':'비율 적용';
       q('mixStart').textContent=valid ? total+'장 자동생성' : '자동생성';
-      notice.textContent=live && !total ? '변경할 장수가 없어요.' :
+      notice.textContent=live && !progress ? '자동생성을 다시 시작해 주세요.' :
+        editable && !validTarget ? '전체 목표는 '+(progress.completed+1)+'~9999장으로 입력하세요.' :
+        live && !total ? '변경할 장수가 없어요.' :
+        paused && progress.infinite ? '총 장수를 정하려면 4번 탭에서 무한 반복을 해제하세요.' :
+        countOnly ? '총 장수만 바꾸면 현재 2인 설정을 유지해요.' :
         !rows.length ? '조합을 추가하세요. 같은 인물을 여러 조합에 넣을 수 있어요.' :
-        !Number.isInteger(total)||total<1||total>9999 ? '총 장수는 1~9999 사이로 입력하세요.' :
+        !validTarget ? '총 장수는 1~9999 사이로 입력하세요.' :
         !valid ? '비율은 0~9999 정수로 입력하고 한 조합 이상에 1 이상을 넣으세요.' :
         (empty ? empty+'개 조합은 0장입니다. ' : '')+
-        (live ? '적용하면 등록 순서대로 남은 장수를 다시 나눠요.' : '이름을 눌러 변경 · 0은 건너뛰기. 정한 장수만 생성해요.');
+        (paused ? keepOrder ? '장수만 바꾸면 진행 중인 조합부터 남은 장수를 나눠요.' :
+          '조합이나 비율을 바꾸면 전체 조합에 남은 장수를 다시 나눠요.' :
+          live ? '장수 변경은 일시중지를 누르세요. 비율은 다음 장부터 적용돼요.' :
+          '이름을 눌러 변경 · 0은 건너뛰기. 정한 장수만 생성해요.');
       return valid;
     }
     function move(i,j) {
@@ -122,6 +161,7 @@
         .map(r=>({names:r.names.slice(),weight:r.weight}));
       const pair=locked();
       if (!rows.length && pair) rows.push({names:pair.slice(),weight:10});
+      editingTotal=false;initialRows=JSON.stringify(rows);
       count.value=state.autoSettings.count;
       initial=snapshot();
       resume();
@@ -141,8 +181,10 @@
       if(!update())return;
       const auto=state.autoSettings;
       const oldCount=auto.count, oldInfinite=auto.infinite;
-      if(!live){auto.count=Number(count.value);auto.infinite=false;}
+      const changePlan=!live || !status()?.paused || changedRows();
+      if(!live || editingTotal){auto.count=Number(count.value);auto.infinite=false;}
       if(!save(data=>{
+        if(!changePlan)return;
         data.mixRows=rows.map(r=>({names:r.names.slice(),weight:r.weight}));
         data.mixEnabled=true;
         data.enabled=true;
@@ -154,15 +196,24 @@
       modal.classList.add('hidden');
       sync();
       if(live){
-        NAIAutoUI.updateMix();
-        toast('다음 장부터 새 조합을 적용해요.');
+        NAIAutoUI.updateMix(changePlan);
+        if(start)NAIAutoUI.resume();
+        else toast(status()?.paused?'변경 적용 · 일시중지 유지':'다음 장부터 새 조합을 적용해요.');
       }else{
         if(state.activePanel===4)openPanel(4);
         if(start)NAIAutoUI.start();
         else toast('조합 저장 완료 · 자동생성 '+auto.count+'장');
       }
     }
+    count.onfocus=()=>{if(count.select)count.select();};
     count.oninput=update;
+    q('mixPause').onclick=()=>{
+      if(!status()?.paused){NAIAutoUI.pause();return;}
+      if(snapshot()===initial){
+        modal.classList.add('hidden');
+        NAIAutoUI.resume();
+      }else commit(true);
+    };
     q('mixAdd').onclick=()=>pickPair(rows.length);
     q('mixSave').onclick=()=>commit(false);
     q('mixStart').onclick=()=>commit(true);
@@ -174,5 +225,5 @@
     };
     return {open,resume,picked,update,live:()=>live,canLeave:()=>snapshot()===initial||confirm('저장하지 않은 조합 변경을 취소할까요?')};
   }
-  window.NAIDuoMix = {allocate,plan,blockAt,editor};
+  window.NAIDuoMix = {allocate,plan,blockAt,remainingRows,editor};
 }());

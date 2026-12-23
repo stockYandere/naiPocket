@@ -2,7 +2,7 @@
 'use strict';
 var CATS=[{key:'characters',label:'캐릭터',file:'characters.tsv'},{key:'outfits',label:'의상',file:'outfit.txt'},{key:'locations',label:'장소',file:'location.txt'},{key:'emotions',label:'감정',file:'emotion.txt'},{key:'actions',label:'행동',file:'action.txt'},{key:'compositions',label:'구도',file:'composition.txt'},{key:'weather',label:'날씨',file:'weather.txt'}];
 var CHARACTER_ALIASES=Object.create(null),BUILTIN={},BUILTIN2={},fullPage=0,ENTRY_PAGE_SIZE=8,editingId='',selectedGroups={},pressTimer=null,actionGroup=null,randomConfigIndex=-1,randomConfigDraft=null,returnToRandomSettings=false,entrySearch='',searchAllGroups=false;
-var run={active:false,waiting:false,stop:false,completed:0,target:0,errors:0,timer:null,tick:null,lastSelections:null};
+var run={active:false,waiting:false,paused:false,pausing:false,stop:false,completed:0,target:0,errors:0,timer:null,tick:null,lastSelections:null};
 function q(s,r){return(r||document).querySelector(s)}
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function id(){return'g_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)}
@@ -181,22 +181,57 @@ function renderPreview(){ensure();var enabled=previewCategories(),selections=sta
 function openPreview(){generatePreviewRandom();renderPreview();q('#autoPreviewModal').classList.remove('hidden')}
 function closePreview(){q('#autoPreviewModal').classList.add('hidden')}
 function filterSummary(){return state.autoSettings.copyrightFilter.length?(state.autoSettings.copyrightSearch+' · '+characterPool().length+'명'):('필터 없음 · 전체 캐릭터 '+activePool('characters').length+'명')}
-function progressText(){if(!run.active)return'';return'<strong>'+(run.stop?'중단 대기 중':run.waiting?'다음 생성 대기':'이미지 생성 중')+'</strong><small>'+run.completed+' / '+(state.autoSettings.infinite?'∞':run.target)+' 완료</small>'}
-function renderPanel4(){ensure();var a=state.autoSettings,cats=CATS.map(function(c){var n=c.key==='characters'?characterPool().length:activePool(c.key).length;return'<button class="auto-category-shortcut" data-manage-category="'+c.key+'"><span>'+c.label+'</span><small>'+n+'</small></button>'}).join('');return'<div class="auto-settings"><div class="auto-settings-head"><div><h1>4. 자동생성 설정</h1><p>캐릭터별 랜덤 프롬프트 설정으로 매회 새 조합을 생성합니다.</p></div><button id="openAutoDataEditor" class="auto-small-button">데이터 관리</button></div><div class="auto-settings-scroll"><section class="auto-card"><div class="auto-section-title"><strong>랜덤 데이터 관리</strong><small>분류를 누르면 해당 데이터 관리 화면으로 이동합니다.</small></div><div class="auto-category-grid">'+cats+'</div></section><section class="auto-card"><div class="auto-filter-head"><div class="auto-section-title"><strong>캐릭터 작품 필터</strong><small>쉼표로 여러 작품을 함께 검색할 수 있습니다.</small></div><button id="openCopyrightList" class="auto-list-button">작품 목록</button></div><div class="auto-search-row"><input id="copyrightSearch" value="'+esc(a.copyrightSearch)+'" placeholder="예: blue archive, touhou"><button id="applyCopyrightSearch" class="action">'+(a.copyrightFilter.length?'검색 해제':'검색')+'</button></div><div class="auto-filter-summary">'+esc(filterSummary())+'</div></section><details class="auto-card auto-run-options" open><summary>자동생성 옵션 · '+a.interval+'초 ± '+a.jitter+'초 · '+(a.infinite?'무한':a.count+'장')+'</summary><div class="auto-option-grid"><label>기본 간격(초)<input id="autoInterval" type="number" min="0.5" max="60" step="0.1" value="'+a.interval+'"></label><label>흔들림 ±(초)<input id="autoJitter" type="number" min="0" max="30" step="0.1" value="'+a.jitter+'"></label><label>생성 수<input id="autoCount" type="number" min="1" max="9999" value="'+a.count+'"'+(a.infinite?' disabled':'')+'></label><label class="auto-check"><input id="autoInfinite" type="checkbox"'+(a.infinite?' checked':'')+'>무한 반복</label></div><div class="auto-cost-line">예상 비용 '+(a.infinite?'—':(estimateAnlas()*a.count).toLocaleString())+' Anlas</div></details><section id="autoProgress" class="auto-card auto-progress'+(run.active?'':' hidden')+'">'+progressText()+'</section><button id="openAutoPreview" class="action auto-preview-open">랜덤 미리보기</button></div></div>'}
+function progressText(){if(!run.active)return'';return'<strong>'+notificationStatus()+'</strong><small>'+run.completed+' / '+(state.autoSettings.infinite?'∞':run.target)+' 완료</small>'}
+function renderPanel4(){ensure();var a=state.autoSettings,cats=CATS.map(function(c){var n=c.key==='characters'?characterPool().length:activePool(c.key).length;return'<button class="auto-category-shortcut" data-manage-category="'+c.key+'"><span>'+c.label+'</span><small>'+n+'</small></button>'}).join('');return'<div class="auto-settings"><div class="auto-settings-head"><div><h1>4. 자동생성 설정</h1><p>캐릭터별 랜덤 프롬프트 설정으로 매회 새 조합을 생성합니다.</p></div><button id="openAutoDataEditor" class="auto-small-button">데이터 관리</button></div><div class="auto-settings-scroll"><section class="auto-card"><div class="auto-section-title"><strong>랜덤 데이터 관리</strong><small>분류를 누르면 해당 데이터 관리 화면으로 이동합니다.</small></div><div class="auto-category-grid">'+cats+'</div></section><section class="auto-card"><div class="auto-filter-head"><div class="auto-section-title"><strong>캐릭터 작품 필터</strong><small>쉼표로 여러 작품을 함께 검색할 수 있습니다.</small></div><button id="openCopyrightList" class="auto-list-button">작품 목록</button></div><div class="auto-search-row"><input id="copyrightSearch" value="'+esc(a.copyrightSearch)+'" placeholder="예: blue archive, touhou"><button id="applyCopyrightSearch" class="action">'+(a.copyrightFilter.length?'검색 해제':'검색')+'</button></div><div class="auto-filter-summary">'+esc(filterSummary())+'</div></section><details class="auto-card auto-run-options" open><summary>자동생성 옵션 · '+a.interval+'초 ± '+a.jitter+'초 · '+(a.infinite?'무한':a.count+'장')+'</summary><div class="auto-option-grid"><label>기본 간격(초)<input id="autoInterval" type="number" min="0.5" max="60" step="0.1" value="'+a.interval+'"></label><label>흔들림 ±(초)<input id="autoJitter" type="number" min="0" max="30" step="0.1" value="'+a.jitter+'"></label><label>총 목표(장)<input id="autoCount" type="number" inputmode="numeric" min="'+(run.paused?run.completed+1:1)+'" max="9999" value="'+a.count+'"'+(a.infinite||run.active&&!run.paused?' disabled':'')+'></label><label class="auto-check"><input id="autoInfinite" type="checkbox"'+(run.active&&!run.paused?' disabled':'')+(a.infinite?' checked':'')+'>무한 반복</label></div><div class="auto-cost-line">'+(run.active?'남은 예상 비용 ':'예상 비용 ')+(a.infinite?'—':(estimateAnlas()*(run.active?Math.max(0,run.target-run.completed):a.count)).toLocaleString())+' Anlas</div></details><section id="autoProgress" class="auto-card auto-progress'+(run.active?'':' hidden')+'">'+progressText()+'</section><button id="openAutoPreview" class="action auto-preview-open">랜덤 미리보기</button></div></div>'}
 function refresh(){if(state.activePanel===4)openPanel(4);else if(state.activePanel===2)openPanel(2)}
-function saveOptions(){var a=state.autoSettings;a.interval=Math.max(.5,Number(q('#autoInterval',panelContent).value)||2);a.jitter=Math.max(0,Math.min(a.interval-.1,Number(q('#autoJitter',panelContent).value)||0));a.count=Math.max(1,parseInt(q('#autoCount',panelContent).value,10)||50);a.infinite=q('#autoInfinite',panelContent).checked;persist();refresh()}
-function bindPanel4(){Array.prototype.forEach.call(panelContent.querySelectorAll('[data-manage-category]'),function(x){x.onclick=function(){openData(x.dataset.manageCategory)}});q('#openAutoDataEditor',panelContent).onclick=function(){openData()};q('#openCopyrightList',panelContent).onclick=openCopyright;q('#openAutoPreview',panelContent).onclick=openPreview;q('#applyCopyrightSearch',panelContent).onclick=function(){if(state.autoSettings.copyrightFilter.length){setCopyright([]);refresh();return}var r=applySearch(q('#copyrightSearch',panelContent).value);if(!r.ok)toast(r.message);else refresh()};['autoInterval','autoJitter','autoCount'].forEach(function(n){q('#'+n,panelContent).onchange=saveOptions});q('#autoInfinite',panelContent).onchange=saveOptions}
+function saveOptions(){
+ var a=state.autoSettings, before={interval:a.interval,jitter:a.jitter,count:a.count,infinite:a.infinite};
+ var infinite=q('#autoInfinite',panelContent).checked, total=Number(q('#autoCount',panelContent).value);
+ if(run.active&&!run.paused){infinite=a.infinite;total=a.count;}
+ if(infinite)total=a.count;
+ if(run.paused && a.infinite && !infinite && total<=run.completed)total=run.completed+1;
+ var min=run.paused?run.completed+1:1;
+ if(!infinite && (!Number.isInteger(total)||total<min||total>9999)){
+   toast('전체 목표는 '+min+'~9999장으로 입력해 주세요.');
+   if(run.paused){q('#autoPause').disabled=true;return;}
+   refresh();return;
+ }
+ a.interval=Math.max(.5,Number(q('#autoInterval',panelContent).value)||2);
+ a.jitter=Math.max(0,Math.min(a.interval-.1,Number(q('#autoJitter',panelContent).value)||0));
+ a.count=total;a.infinite=infinite;
+ if(!persist()){
+   Object.assign(a,before);toast('자동생성 설정 저장 실패');
+   if(run.paused){q('#autoPause').disabled=true;return;}
+   refresh();return;
+ }
+ if(run.paused)q('#autoPause').disabled=false;
+ if(run.paused && (before.count!==total || before.infinite!==infinite)){
+   applyPausedTarget(total,infinite);
+   toast(infinite?'무한 반복으로 변경했어요.':'총 '+total+'장 · '+(total-run.completed)+'장 남음');
+ }
+ refresh();
+}
+function bindPanel4(){
+ if(run.paused){
+   const totalInput=q('#autoCount',panelContent);
+   q('#autoPause').disabled=false;
+   totalInput.oninput=()=>{
+     const n=Number(totalInput.value);
+     q('#autoPause').disabled=!Number.isInteger(n)||n<=run.completed||n>9999;
+   };
+ }
+ Array.prototype.forEach.call(panelContent.querySelectorAll('[data-manage-category]'),function(x){x.onclick=function(){openData(x.dataset.manageCategory)}});q('#openAutoDataEditor',panelContent).onclick=function(){openData()};q('#openCopyrightList',panelContent).onclick=openCopyright;q('#openAutoPreview',panelContent).onclick=openPreview;q('#applyCopyrightSearch',panelContent).onclick=function(){if(state.autoSettings.copyrightFilter.length){setCopyright([]);refresh();return}var r=applySearch(q('#copyrightSearch',panelContent).value);if(!r.ok)toast(r.message);else refresh()};['autoInterval','autoJitter','autoCount'].forEach(function(n){q('#'+n,panelContent).onchange=saveOptions});q('#autoInfinite',panelContent).onchange=saveOptions}
 function requestObject(){
  var characters = window.NAICharacters ? NAICharacters.requestCharacters() : state.characters.map(function(c){return{positive:c.positive||'',negative:c.negative||'',x:c.x,y:c.y}});
  return NAISeed.applyToRequest({prompt:state.mainPositive,negativePrompt:state.mainNegative,characters:characters,positionMode:state.positionMode,model:modelWireId(state.model),sampler:state.sampler,width:state.width,height:state.height,steps:state.steps,scale:state.scale})}
-function notificationStatus(){return run.stop?'중단 대기 중':run.waiting?'다음 생성 대기':'이미지 생성 중'}
+function notificationStatus(){return run.stop?'중단 대기 중':run.paused?'일시중지':run.pausing?'현재 장 완료 후 일시중지':run.waiting?'다음 생성 대기':'이미지 생성 중'}
 function startForegroundRun(){try{if(AndroidNovelAI.startAutoGenerationForeground)AndroidNovelAI.startAutoGenerationForeground(run.completed,run.target,state.autoSettings.infinite,notificationStatus())}catch(_){} }
-function updateForegroundRun(){if(!run.active||run.stop)return;try{if(AndroidNovelAI.updateAutoGenerationForeground)AndroidNovelAI.updateAutoGenerationForeground(run.completed,run.target,state.autoSettings.infinite,notificationStatus())}catch(_){} }
+function updateForegroundRun(){if(!run.active||run.stop||run.paused)return;try{if(AndroidNovelAI.updateAutoGenerationForeground)AndroidNovelAI.updateAutoGenerationForeground(run.completed,run.target,state.autoSettings.infinite,notificationStatus())}catch(_){} }
 function stopForegroundRun(){try{if(window.AndroidNovelAI&&AndroidNovelAI.stopAutoGenerationForeground)AndroidNovelAI.stopAutoGenerationForeground()}catch(_){} }
 function completeForegroundRun(){try{if(window.AndroidNovelAI&&AndroidNovelAI.completeAutoGenerationForeground)AndroidNovelAI.completeAutoGenerationForeground(run.completed,run.target,'자동생성 완료')}catch(_){} }
 function cancelScheduledNext(){clearTimeout(run.timer);run.timer=null;try{if(window.AndroidNovelAI&&AndroidNovelAI.cancelAutoGenerationNext)AndroidNovelAI.cancelAutoGenerationNext()}catch(_){} }
 function randomConfigError(){if(window.NAIDuo && NAIDuo.active())return NAIDuo.validate(true);if(window.NAICharacters)NAICharacters.normalizeState();for(var i=0;i<state.characters.length;i++){var character=state.characters[i];if(character.randomEnabled!==true)continue;var categories=effectiveCategories(character);if(!categories.length)return'C'+(i+1)+'의 랜덤 분류를 하나 이상 선택해 주세요.';for(var n=0;n<categories.length;n++){var category=categories[n],pool=category==='characters'?characterPool():activePool(category);if(!pool.length){var found=categoryByKey(category);return'C'+(i+1)+'의 '+(found?found.label:category)+' 분류에 사용할 데이터가 없습니다.'}}}return''}
-function startRun(){ensure();if(run.active||state.generating)return;if(window.NAICharacters)NAICharacters.normalizeState();if(!window.AndroidNovelAI||!AndroidNovelAI.generateImage){toast('Android APK에서 생성할 수 있습니다.');return}if(AndroidNovelAI.hasToken&&AndroidNovelAI.hasToken()!==true){openSettings();toast('먼저 API 키를 연결해 주세요.');return}var configError=randomConfigError();if(configError){toast(configError);return}var acc=accountValues();if(acc.total!=null&&acc.total<estimateAnlas()){toast('Anlas가 부족합니다.');return}if(AndroidNovelAI.isBackgroundExecutionAllowed&&AndroidNovelAI.isBackgroundExecutionAllowed()!==true){try{if(AndroidNovelAI.requestBackgroundExecution)AndroidNovelAI.requestBackgroundExecution()}catch(_){}toast('배터리 제한을 해제한 뒤 자동생성을 다시 눌러 주세요.');return}if(AndroidNovelAI.prepareAutoGenerationNotification&&AndroidNovelAI.prepareAutoGenerationNotification()!==true){toast('알림 권한을 허용하면 자동생성을 시작합니다.');return}run.active=true;run.stop=false;run.completed=0;run.errors=0;run.target=state.autoSettings.count;
+function startRun(){ensure();if(run.active||state.generating)return;if(window.NAICharacters)NAICharacters.normalizeState();if(!window.AndroidNovelAI||!AndroidNovelAI.generateImage){toast('Android APK에서 생성할 수 있습니다.');return}if(AndroidNovelAI.hasToken&&AndroidNovelAI.hasToken()!==true){openSettings();toast('먼저 API 키를 연결해 주세요.');return}var configError=randomConfigError();if(configError){toast(configError);return}var acc=accountValues();if(acc.total!=null&&acc.total<estimateAnlas()){toast('Anlas가 부족합니다.');return}if(AndroidNovelAI.isBackgroundExecutionAllowed&&AndroidNovelAI.isBackgroundExecutionAllowed()!==true){try{if(AndroidNovelAI.requestBackgroundExecution)AndroidNovelAI.requestBackgroundExecution()}catch(_){}toast('배터리 제한을 해제한 뒤 자동생성을 다시 눌러 주세요.');return}if(AndroidNovelAI.prepareAutoGenerationNotification&&AndroidNovelAI.prepareAutoGenerationNotification()!==true){toast('알림 권한을 허용하면 자동생성을 시작합니다.');return}run.active=true;run.stop=false;run.waiting=false;run.paused=false;run.pausing=false;run.completed=0;run.errors=0;run.target=state.autoSettings.count;
  run.mix=window.NAIDuo && NAIDuo.active() ? NAIDuo.autoPlan(run.target) : null;
  run.changeMix=false;
  run.retryScene=null;
@@ -206,16 +241,57 @@ function startRun(){ensure();if(run.active||state.generating)return;if(window.NA
 function mixStatus(){
  if(!run.active || run.stop)return null;
  var next=run.completed+(run.waiting?0:1);
+ var batch=run.changeMix?null:run.mix;
+ var current=batch && NAIDuoMix.blockAt(batch,next);
  return {completed:run.completed, target:run.target, waiting:run.waiting,
+   paused:run.paused, pausing:run.pausing, first:current?batch.blocks.indexOf(current):0,
+   pending:batch && !state.autoSettings.infinite ? batch.blocks.map(b=>Math.max(0,Math.min(b.count,b.end-next))) : null,
    remaining:state.autoSettings.infinite?run.target:Math.max(0,run.target-next), infinite:state.autoSettings.infinite};
 }
-function updateMix(){
- if(run.active&&!run.stop)run.changeMix=true;
+// Keep the saved weights intact. Resizing only affects the remaining batch.
+function applyPausedTarget(total,infinite){
+ if(!run.paused)return;
+ var first=mixStatus().first;
+ run.target=total;
+ if(run.mix && !run.changeMix){
+   run.mix=NAIDuo.autoPlan(infinite?total:total-run.completed,run.completed,infinite?0:first);
+ }
+ updateButtons();
+}
+function updateMix(changed){
+ if(!run.active||run.stop)return;
+ if(changed)run.changeMix=true;
+ var auto=state.autoSettings;
+ if(run.paused && (auto.count!==run.target || changed))applyPausedTarget(auto.count,auto.infinite);
+ if(state.activePanel===4)openPanel(4);
+}
+function enterPause(){
+ run.waiting=true;run.pausing=false;run.paused=true;
+ cancelScheduledNext();clearInterval(run.tick);
+ stopForegroundRun();updateButtons();refresh();
+ toast('일시중지 · '+run.completed+'장 완료');
+}
+function pauseRun(){
+ if(!run.active||run.stop||run.paused||run.pausing)return;
+ if(run.waiting){enterPause();return;}
+ run.pausing=true;updateButtons();refresh();
+ toast('현재 요청이 끝나면 일시중지해요.');
+}
+function resumeRun(){
+ if(!run.active||!run.paused||run.stop)return;
+ var error=randomConfigError();
+ if(error){toast(error);return;}
+ if(AndroidNovelAI.hasToken&&AndroidNovelAI.hasToken()!==true){toast('API 키를 확인해 주세요.');return;}
+ var acc=accountValues();
+ if(acc.total!=null&&acc.total<estimateAnlas()){toast('Anlas가 부족합니다.');return;}
+ run.paused=false;run.waiting=false;
+ startForegroundRun();refresh();nextGeneration();
 }
 function notifyMix(){
  if(window.NAIDuo && NAIDuo.updateMixView)NAIDuo.updateMixView();
 }
 function nextGeneration(){
+ if(run.paused||run.pausing)return;
  if(!run.active||run.stop||(!state.autoSettings.infinite&&run.completed>=run.target)){
    finishRun(run.stop?'사용자 중단':'완료');return;
  }
@@ -243,11 +319,31 @@ function nextGeneration(){
    AndroidNovelAI.generateImage(JSON.stringify(request));
  } catch(e){handleAutoError({message:e.message||'요청 실패'});}
 }
-function scheduleNext(){var a=state.autoSettings,delay=Math.max(.1,a.interval+(Math.random()*2-1)*a.jitter),delayMs=Math.round(delay*1000),nativeScheduled=false;run.waiting=true;var end=Date.now()+delayMs;clearTimeout(run.timer);run.timer=null;clearInterval(run.tick);run.tick=setInterval(function(){if(!run.active){clearInterval(run.tick);return}var el=q('#autoProgress',panelContent);if(el)el.innerHTML=progressText()+'<small> · '+Math.max(0,(end-Date.now())/1000).toFixed(1)+'초</small>'},200);try{if(window.AndroidNovelAI&&AndroidNovelAI.scheduleAutoGenerationNext)nativeScheduled=AndroidNovelAI.scheduleAutoGenerationNext(delayMs)===true}catch(_){}if(!nativeScheduled)run.timer=setTimeout(nextFromNativeTimer,delayMs);updateButtons()}
-function nextFromNativeTimer(){if(!run.active||run.stop)return;clearTimeout(run.timer);run.timer=null;clearInterval(run.tick);nextGeneration()}
+function scheduleNext(){
+ if(run.stop){finishRun('사용자 중단');return;}
+ if(run.pausing){enterPause();return;}
+ var a=state.autoSettings,delay=Math.max(.1,a.interval+(Math.random()*2-1)*a.jitter),delayMs=Math.round(delay*1000),nativeScheduled=false;run.waiting=true;var end=Date.now()+delayMs;clearTimeout(run.timer);run.timer=null;clearInterval(run.tick);run.tick=setInterval(function(){if(!run.active){clearInterval(run.tick);return}var el=q('#autoProgress',panelContent);if(el)el.innerHTML=progressText()+'<small> · '+Math.max(0,(end-Date.now())/1000).toFixed(1)+'초</small>'},200);try{if(window.AndroidNovelAI&&AndroidNovelAI.scheduleAutoGenerationNext)nativeScheduled=AndroidNovelAI.scheduleAutoGenerationNext(delayMs)===true}catch(_){}if(!nativeScheduled)run.timer=setTimeout(nextFromNativeTimer,delayMs);updateButtons()}
+function nextFromNativeTimer(){if(!run.active||!run.waiting||run.paused||run.pausing||run.stop)return;clearTimeout(run.timer);run.timer=null;clearInterval(run.tick);nextGeneration()}
 function stopRun(reason){if(!run.active)return;run.stop=true;cancelScheduledNext();clearInterval(run.tick);stopForegroundRun();if(run.waiting)finishRun(reason||'중단');else{updateButtons();refresh()}}
-function finishRun(reason){cancelScheduledNext();clearInterval(run.tick);run.active=false;run.waiting=false;run.mix=null;run.retryScene=null;state.generating=false;if(reason==='완료')completeForegroundRun();else stopForegroundRun();persist();updateButtons();refresh();toast('자동생성 '+reason+' · '+run.completed+'장 완료')}
-function updateButtons(){notifyMix();var gen=q('#gen'),auto=q('#auto');if(gen)gen.disabled=run.active;if(auto){auto.disabled=false;auto.textContent=run.active?'자동생성 중단':'자동생성'}var b=q('#startAutoRun',panelContent);if(b)b.textContent=run.active?'자동생성 중단':'자동생성 시작';updateForegroundRun()}
+function finishRun(reason){cancelScheduledNext();clearInterval(run.tick);run.active=false;run.waiting=false;run.paused=false;run.pausing=false;run.mix=null;run.retryScene=null;state.generating=false;if(reason==='완료')completeForegroundRun();else stopForegroundRun();persist();updateButtons();refresh();toast('자동생성 '+reason+' · '+run.completed+'장 완료')}
+function updateButtons(){
+ notifyMix();
+ var gen=q('#gen'),auto=q('#auto'),pause=q('#autoPause'),edit=q('#autoEditCount');
+ gen.disabled=run.active;
+ gen.classList.toggle('hidden',run.active);
+ pause.classList.toggle('hidden',!run.active);
+ pause.disabled=run.stop||run.pausing;
+ pause.textContent=run.paused?'재개':run.pausing?'완료 대기':'일시중지';
+ pause.setAttribute('data-resume',String(run.paused));
+ q('.duo-switch').classList.toggle('hidden',run.paused);
+ edit.classList.toggle('hidden',!run.paused);
+ edit.textContent='장수 변경\n'+run.completed+' / '+(state.autoSettings.infinite?'∞':run.target);
+ auto.disabled=run.active&&run.stop;
+ auto.textContent=run.active?(run.stop?'중단 대기':'자동생성 중단'):'자동생성';
+ var b=q('#startAutoRun',panelContent);
+ if(b)b.textContent=run.active?'자동생성 중단':'자동생성 시작';
+ updateForegroundRun();
+}
 function handleAutoSuccess(payload){try{var r=JSON.parse(payload);if(!r.cacheId||!r.thumbnailDataUrl)throw new Error('임시 이미지 데이터가 없습니다.');run.completed++;run.errors=0;run.retryScene=null;addGeneratedImage(r,generationResultMeta({fileName:r.fileName,seed:r.seed,model:r.model,auto:true,iteration:run.completed,selections:run.lastSelections,generatedAt:new Date().toISOString()}));if(run.stop||(!state.autoSettings.infinite&&run.completed>=run.target))finishRun(run.stop?'사용자 중단':'완료');else scheduleNext()}catch(e){handleAutoError({message:e.message})}}
 function handleAutoError(payload){state.pendingGenerationRequest=null;var e={};try{e=typeof payload==='string'?JSON.parse(payload):payload||{}}catch(_){e={message:payload}}var msg=String(e.message||'알 수 없는 오류'),fatal=e.status===401||e.status===403||e.status===402||/auth|token|anlas|subscription|quota/i.test(msg);run.errors++;if(fatal||run.errors>=3){finishRun(fatal?'인증 또는 잔여량 오류':'연속 오류 3회');toast(msg)}else scheduleNext()}
 function openCopyright(){q('#copyrightGroupList').innerHTML=works().map(function(w){return'<label class="copyright-group-row"><input type="checkbox" data-copyright-key="'+esc(w.key)+'"'+(state.autoSettings.copyrightFilter.indexOf(w.key)>=0?' checked':'')+'><span>'+esc(w.label)+'</span><b>'+w.count+'</b></label>'}).join('');q('#copyrightModal').classList.remove('hidden')}
@@ -420,7 +516,7 @@ function stats(current,incoming){var have={};current.forEach(function(e){have[ke
 async function importFile(file){var c=selectedCategory(),targets=state.autoLibrary.groups[c].filter(function(g){return g.enabled});if(targets.length!==1){toast(targets.length?'사용 중인 사용자 그룹이 여러 개입니다. 하나만 선택해 주세요.':'파일을 추가할 사용자 그룹 하나를 사용 상태로 켜 주세요.');return}var g=targets[0],incoming=parseText(c,await file.text()),s=stats(g.entries,incoming);if(!incoming.length){toast('추가할 항목을 찾지 못했습니다.');return}g.entries=dedupe(g.entries.concat(incoming));persist();renderGroups();refresh();toast('신규 '+s.fresh.length+'개 추가 · 중복 '+s.duplicates+'개 제외')}
 function closeTop(){var ids=['#autoWorkPickerModal','#autoGroupActionModal','#autoEditModal','#autoFullListModal','#autoDataModal','#characterRandomModal','#autoPreviewModal','#copyrightModal'];for(var i=0;i<ids.length;i++){var e=q(ids[i]);if(e&&!e.classList.contains('hidden')){if(ids[i]==='#autoDataModal')closeData();else if(ids[i]==='#characterRandomModal')closeCharacterRandomSettings();else if(ids[i]==='#autoGroupActionModal')closeGroupActions();else{e.classList.add('hidden');if(ids[i]==='#autoFullListModal')renderGroups()}return true}}return false}
 loadBuiltins();ensure();var oldRender=renderPanel,oldBind=bindPanel;renderPanel=function(n){return n===4?renderPanel4():oldRender(n)};bindPanel=function(n){if(n===4)bindPanel4();else oldBind(n)};
-var normalSuccess=window.NAIApp.onGenerationSuccess,normalError=window.NAIApp.onGenerationError;window.NAIApp.onGenerationSuccess=function(p){if(run.active)return handleAutoSuccess(p);return normalSuccess.call(this,p)};window.NAIApp.onGenerationError=function(p){if(run.active)return handleAutoError(p);return normalError.call(this,p)};
+var normalSuccess=window.NAIApp.onGenerationSuccess,normalError=window.NAIApp.onGenerationError;window.NAIApp.onGenerationSuccess=function(p){if(run.active){if(!run.waiting)return handleAutoSuccess(p);return;}return normalSuccess.call(this,p)};window.NAIApp.onGenerationError=function(p){if(run.active){if(!run.waiting)return handleAutoError(p);return;}return normalError.call(this,p)};
 q('#closeAutoPreviewModal').onclick=closePreview;q('#rerollAutoPreview').onclick=function(){generatePreviewRandom();renderPreview()};q('#addAutoCharacterFromPreview').onclick=function(){var r=addCharacter();if(r.ok){closePreview();openPanel(2);toast('새 캐릭터를 추가했습니다.')}};
 q('#closeCharacterRandomModal').onclick=closeCharacterRandomSettings;q('#cancelCharacterRandom').onclick=closeCharacterRandomSettings;q('#applyCharacterRandom').onclick=applyCharacterRandomSettings;q('#characterRandomModal').addEventListener('click',function(e){if(e.target.id==='characterRandomModal')closeCharacterRandomSettings()});
 q('#closeCopyrightModal').onclick=function(){q('#copyrightModal').classList.add('hidden')};q('#applyCopyrightGroups').onclick=function(){var a=[];Array.prototype.forEach.call(q('#copyrightGroupList').querySelectorAll('[data-copyright-key]'),function(x){if(x.checked)a.push(x.dataset.copyrightKey)});setCopyright(a);q('#copyrightModal').classList.add('hidden');refresh()};q('#clearCopyrightGroups').onclick=function(){setCopyright([]);q('#copyrightModal').classList.add('hidden');refresh()};
@@ -464,8 +560,17 @@ q('#autoEntrySearch').oninput=function(){
 q('#autoEntrySearchAll').onchange=function(){searchAllGroups=this.checked;fullPage=0;renderFullList()};
 q('#cancelAutoGroupAction').onclick=closeGroupActions;q('#renameAutoGroupAction').onclick=function(){var g=actionGroupValue(),c=actionGroup&&actionGroup.category;closeGroupActions();if(g)renameGroup(c,g)};q('#deleteAutoGroupAction').onclick=deleteActionGroup;q('#editAutoGroupEntries').onclick=function(){if(!actionGroup)return;var c=actionGroup.category,groupId=actionGroup.id;closeGroupActions();q('#autoDataCategory').value=c;openFullList(groupId)};
 q('#importAutoFile').onclick=function(){q('#autoFileInput').click()};q('#autoFileInput').onchange=function(){if(this.files&&this.files[0])importFile(this.files[0]);this.value=''};
+q('#autoPause').onclick=function(){if(run.paused)resumeRun();else pauseRun()};
+q('#autoEditCount').onclick=function(){
+ if(!run.paused)return;
+ if(window.NAIDuo&&NAIDuo.active()){q('#duoSettings').click();return;}
+ openPanel(4);
+ var input=q(state.autoSettings.infinite?'#autoInfinite':'#autoCount',panelContent);
+ if(input.scrollIntoView)input.scrollIntoView({block:'center'});
+ input.focus();if(!state.autoSettings.infinite&&input.select)input.select();
+};
 q('#auto').onclick=function(){if(run.active)stopRun('사용자 중단');else startRun()};
 window.NAIAutoUI={
  builtinCharacterNames:function(){return BUILTIN.characters.concat(BUILTIN2.characters).map(function(e){return e.prompt;});},
- categories:CATS.slice(),ensureState:ensure,copyrightGroups:works,characterPool:characterPool,activePool:activePool,applyCopyrightSearch:applySearch,clearCopyrightFilter:function(){setCopyright([])},setCategoryEnabled:setCategoryEnabled,setGroupEnabled:setGroupEnabled,setEntryEnabled:setEntryEnabled,libraryGroups:groups,characterCatalog:characterCatalog,characterIdentity:characterIdentity,appendCharacterTags:appendCharacterTags,appendRandomPrompt:appendRandomPrompt,renameLibraryGroup:renameLibraryGroup,deleteLibraryGroup:deleteLibraryGroup,openData:openData,openCharacterCategoryData:openCharacterCategoryData,generateRandom:generateRandom,generatePreviewRandom:generatePreviewRandom,addLastPromptAsCharacter:addCharacter,addGroup:addGroup,saveLibraryEntry:saveEntry,removeLibraryEntry:removeEntry,setCharacterRandomCategories:setCharacterRandomCategories,openCharacterRandomSettings:openCharacterRandomSettings,buildRequest:requestObject,renderPanel:renderPanel4,renderPreview:renderPreview,openPreview:openPreview,closePreview:closePreview,closeTopModal:closeTop,isRunning:function(){return run.active},mixStatus:mixStatus,updateMix:updateMix,start:startRun,stop:stopRun,nextFromNativeTimer:nextFromNativeTimer,stopFromNotification:function(){stopRun('알림에서 중단')},stopFromNativeError:function(){if(run.active)finishRun('백그라운드 알림 오류')},onNotificationPermissionResult:function(granted){if(granted===true)startRun();else toast('알림 권한이 필요합니다.')},openFullList:openFullList,searchEntries:function(text,all){entrySearch=String(text||'');searchAllGroups=all===true;fullPage=0;renderFullList()},parseText:parseText};
+ categories:CATS.slice(),ensureState:ensure,copyrightGroups:works,characterPool:characterPool,activePool:activePool,applyCopyrightSearch:applySearch,clearCopyrightFilter:function(){setCopyright([])},setCategoryEnabled:setCategoryEnabled,setGroupEnabled:setGroupEnabled,setEntryEnabled:setEntryEnabled,libraryGroups:groups,characterCatalog:characterCatalog,characterIdentity:characterIdentity,appendCharacterTags:appendCharacterTags,appendRandomPrompt:appendRandomPrompt,renameLibraryGroup:renameLibraryGroup,deleteLibraryGroup:deleteLibraryGroup,openData:openData,openCharacterCategoryData:openCharacterCategoryData,generateRandom:generateRandom,generatePreviewRandom:generatePreviewRandom,addLastPromptAsCharacter:addCharacter,addGroup:addGroup,saveLibraryEntry:saveEntry,removeLibraryEntry:removeEntry,setCharacterRandomCategories:setCharacterRandomCategories,openCharacterRandomSettings:openCharacterRandomSettings,buildRequest:requestObject,renderPanel:renderPanel4,renderPreview:renderPreview,openPreview:openPreview,closePreview:closePreview,closeTopModal:closeTop,isRunning:function(){return run.active},mixStatus:mixStatus,updateMix:updateMix,pause:pauseRun,resume:resumeRun,start:startRun,stop:stopRun,nextFromNativeTimer:nextFromNativeTimer,stopFromNotification:function(){stopRun('알림에서 중단')},stopFromNativeError:function(){if(run.active)finishRun('백그라운드 알림 오류')},onNotificationPermissionResult:function(granted){if(granted===true)startRun();else toast('알림 권한이 필요합니다.')},openFullList:openFullList,searchEntries:function(text,all){entrySearch=String(text||'');searchAllGroups=all===true;fullPage=0;renderFullList()},parseText:parseText};
 }());

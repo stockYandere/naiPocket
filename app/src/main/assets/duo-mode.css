@@ -81,3 +81,10 @@
 #duoMix #mixStart { background:#e7eef6; color:#101820; flex:1.6; }
 #duoMix #mixSave { background:#153732; color:#a1fce1; }
 #duoMix #mixNotice { overflow-wrap:anywhere; }
+
+#autoPause, #mixPause { background:#342b1e; border-color:#ad8a56; color:#ffda9e; }
+#autoPause[data-resume=true], #mixPause[data-resume=true] { background:#153732; border-color:#4c9e90; color:#a1fce1; }
+#autoEditCount { font-size:12px; line-height:1.25; white-space:pre-line; color:#cde3ff; }
+#mixCount:disabled { opacity:.7; }
+#mixCount:invalid:not(:disabled) { border-color:#ff968d; }
+#duoMix #mixPause { flex:1.3; }
