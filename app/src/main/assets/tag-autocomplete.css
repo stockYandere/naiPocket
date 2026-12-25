@@ -12,3 +12,5 @@ body { position:relative; height:calc(100% - var(--tag-suggest-space)); }
 .tag-suggest-chip.learned { border-color:#5b7da6; background:#1a2a3d; color:#f2f7ff; }
 .tag-suggest-chip.character { color:#ffe1b0; }
 .tag-suggest-chip.outfit { color:#b5f1e3; background:#122b2b; border-color:#34635e; }
+.tag-suggest-chip.full { max-width:55vw; border-color:#735ab0; background:#262039; }
+.tag-suggest-chip.full::before { content:'전체'; margin-right:6px; color:#cfb6ff; font-size:11px; }

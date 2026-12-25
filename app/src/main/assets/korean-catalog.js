@@ -38,4 +38,6 @@
     }
     return { catalog: catalog, search: search };
   };
+  window.NAIKoreanCatalog.compact = compact;
+  window.NAIKoreanCatalog.matches = matches;
 }());

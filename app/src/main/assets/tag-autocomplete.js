@@ -2,10 +2,8 @@
  * Tag autocomplete: a row of suggestions right above the keyboard for every
  * prompt textarea. Tapping one replaces the tag being typed and adds ", ".
  *
- * Sources, in order: tags learned when 생성 is pressed (state.tagMemory,
- * saved with the random preferences), then the bundled Danbooru list
- * (tag-data.js, loaded on first focus). Characters always carry their work:
- * "hatsune miku (vocaloid)". Long press hides a suggestion for good.
+ * Saved entries match from the first letter. Learned tags and the bundled
+ * dictionary (tag-data.js) start at two letters. Long press hides an item.
  * The row stays up while a prompt field is focused and takes its own space
  * (--tag-suggest-space), so it never covers buttons or jumps while typing.
  */
@@ -119,34 +117,119 @@
     return candidateKey.indexOf(query) >= 0 ? 2 : -1;
   }
 
-  /** Learned tags first, then bundled ones; tags already in the field are skipped. */
+  // Build once per library change. Never copy saved phrases into learned history.
+  var library = null;
+  function invalidateLibrary() {
+    library = lastState = null;
+    if (activeInput && activeInput === document.activeElement) update(activeInput);
+  }
+
+  function savedItem(text, kind, full) {
+    return { text: text, key: key(text), kind: kind, full: full };
+  }
+
+  function buildLibrary() {
+    var custom = [], defaults = [];
+    function add(text, kind, personal, alias) {
+      text = text.trim();
+      if (!text) return;
+      var parts = text.split(/::|[,\n{}\[\]|]/).map(function (t) { return t.trim(); })
+        .filter(function (t) { return t && !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t); });
+      var whole = savedItem(text, kind, parts.length > 1);
+      var tags = parts.map(function (part) { return savedItem(part, 'tag', false); })
+        .filter(function (tag) { return tag.key !== whole.key; });
+      var keys = [whole.key].concat(tags.map(function (t) { return t.key; }));
+      if (alias) keys.push(key(alias));
+      var korean = keys.filter(function (k) { return /[ㄱ-ㅎᄀ-ᄒ가-힣]/.test(k); }).map(NAIKoreanCatalog.compact);
+      (personal ? custom : defaults).push({ whole: whole, tags: tags, keys: keys, korean: korean });
+    }
+    NAIAutoUI.forEachSuggestion(function (entry, category, personal) {
+      // Keep the exact spelling of user presets, including underscores and weights.
+      var text = personal ? entry.prompt : entry.prompt.replace(/_/g, ' ');
+      add(text, category === 'characters' ? 'h' : 'random', personal, personal ? entry.copyright || entry.label : entry.copyright);
+    });
+    ['main', 'characters'].forEach(function (scope) {
+      state.frequentWords[scope].forEach(function (word) { add(word.text, 'word', true); });
+    });
+    return { custom: custom.reverse(), defaults: defaults };
+  }
+
+  function libraryMatches(rows, query, personal) {
+    var hits = [], korean = /[ㄱ-ㅎᄀ-ᄒ가-힣]/.test(query) && NAIKoreanCatalog.compact(query);
+    rows.forEach(function (row) {
+      var best = 3;
+      if (korean) {
+        if (row.korean.some(function (k) { return NAIKoreanCatalog.matches(k, korean); })) best = 0;
+      } else {
+        for (var i = 0; i < row.keys.length; i++) {
+          var s = score(row.keys[i], query);
+          if (s >= 0 && s < best) best = s;
+          if (!best) break;
+        }
+      }
+      if (best === 3 || (query.length === 1 && best === 2)) return;
+      hits.push({ row: row, score: best });
+    });
+    hits.sort(function (a, b) { return a.score - b.score; });
+    var results = [], related = [];
+    hits.forEach(function (hit) {
+      var row = hit.row;
+      results.push(row.whole);
+      row.tags.forEach(function (tag) {
+        if (score(tag.key, query) === 0) results.push(tag);
+        else if (personal) related.push(tag);
+      });
+    });
+    return results.concat(related);
+  }
+
   function suggest(query, present) {
     query = key(query);
+    if (!query) return [];
+    if (!library) library = buildLibrary();
+    var hidden = hiddenSet(), seen = Object.assign(Object.create(null), present), result = [];
+    function take(items) {
+      for (var i = 0; i < items.length && result.length < MAX_SUGGESTIONS; i++) {
+        var item = items[i], k = item.key || key(item.text);
+        if (!k || seen[k] || hidden[k]) continue;
+        seen[k] = true;
+        result.push(item);
+      }
+    }
+    take(libraryMatches(library.custom, query, true));
     if (window.NAIOutfits && /^[ㄱ-ㅎᄀ-ᄒ가-힣 ]+$/.test(query)) {
-      return NAIOutfits.search(query).map(function (item) {
+      // Keep the existing outfit replacement action and its complete list of aliases.
+      var outfits = NAIOutfits.search(query).map(function (item) {
         return { kind: 'outfit', label: item.name, text: item.text };
       });
+      outfits.forEach(function (item) { seen[key(item.text)] = true; });
+      take(libraryMatches(library.defaults, query, false));
+      return result.concat(outfits);
     }
-    if (query.length < MIN_QUERY) return [];
-    var hidden = hiddenSet(), seen = Object.create(null), learned = [], others = [];
-    Object.keys(present || {}).forEach(function (k) { seen[k] = true; });
-    memory().tags.forEach(function (entry) {
-      var k = key(entry[0]), s = score(k, query);
-      if (s < 0 || hidden[k] || seen[k]) return;
-      seen[k] = true;
-      learned.push({ text: entry[0], key: k, learned: true, score: s, count: entry[1], at: entry[2] });
-    });
-    learned.sort(function (a, b) { return a.score - b.score || b.count - a.count || b.at - a.at; });
-    (bundled || []).some(function (entry) {
-      if (seen[entry.key] || hidden[entry.key]) return false;
-      var s = score(entry.key, query);
-      if (s < 0) return false;
-      seen[entry.key] = true;
-      others.push({ text: entry.text, key: entry.key, kind: entry.kind, score: s, rank: entry.rank });
-      return others.length >= MAX_SUGGESTIONS * 6;
-    });
-    others.sort(function (a, b) { return a.score - b.score || a.rank - b.rank; });
-    return learned.concat(others).slice(0, MAX_SUGGESTIONS);
+    if (result.length === MAX_SUGGESTIONS) return result;
+    var others = [];
+    if (query.length >= MIN_QUERY) {
+      var learned = [];
+      memory().tags.forEach(function (entry) {
+        var k = key(entry[0]), s = score(k, query);
+        if (s < 0 || hidden[k] || seen[k]) return;
+        learned.push({ text: entry[0], key: k, learned: true, score: s, count: entry[1], at: entry[2] });
+      });
+      learned.sort(function (a, b) { return a.score - b.score || b.count - a.count || b.at - a.at; });
+      take(learned);
+      (bundled || []).some(function (entry) {
+        if (seen[entry.key] || hidden[entry.key]) return false;
+        var s = score(entry.key, query);
+        if (s < 0) return false;
+        others.push({ text: entry.text, key: entry.key, kind: entry.kind, score: s, rank: entry.rank });
+        return others.length >= MAX_SUGGESTIONS * 6;
+      });
+      others.sort(function (a, b) { return a.score - b.score || a.rank - b.rank; });
+      take(others.filter(function (item) { return item.score === 0; }).slice(0, 8));
+    }
+    if (result.length < MAX_SUGGESTIONS) take(libraryMatches(library.defaults, query, false));
+    take(others);
+    return result;
   }
 
   /** The tag around the caret: between separators (comma, newline, braces, "::"). */
@@ -163,7 +246,14 @@
 
   function insert(input, token, text) {
     var value = input.value, after = value.slice(token.end);
-    var joined = /^\s*(?:,|::|[}\]])/.test(after) ? text : text + ', ';
+    var before = value.slice(0, token.start);
+    if (/[ㄱ-ㅎᄀ-ᄒ가-힣]/.test(token.query) && !/(?:^|[,\n{\[|]|::)\s*$/.test(before)) text = ', ' + text;
+    if (/^\s*,/.test(after)) text = text.replace(/,\s*$/, '');
+    var joined = /^\s*(?:,|::|[}\]\n|])/.test(after) || /,\s*$/.test(text) ? text : text + ', ';
+    if (input.maxLength >= 0 && before.length + joined.length + after.length > input.maxLength) {
+      toast('문구를 넣을 공간이 부족합니다.');
+      return;
+    }
     var caret = token.start + joined.length;
     if (joined === text) {
       var comma = after.match(/^\s*,\s?/);
@@ -347,7 +437,7 @@
     if (!items.length) {
       var hint = document.createElement('span');
       hint.className = 'tag-suggest-hint';
-      hint.textContent = '의상은 ㄱ·ㅁ·메이드 등으로 검색 · 영문은 두 글자부터';
+      hint.textContent = '등록 항목은 한 글자부터 · 기본 사전은 두 글자부터';
       element.appendChild(hint);
     }
     items.forEach(function (item) {
@@ -355,6 +445,11 @@
       button.type = 'button';
       button.className = 'tag-suggest-chip' + (item.learned ? ' learned' : '') + (item.kind === 'h' ? ' character' : '');
       button.textContent = item.label || item.text;
+      if (item.full) {
+        button.classList.add('full');
+        button.title = item.text;
+        button.setAttribute('aria-label', '전체 ' + item.text);
+      }
       if (item.kind === 'outfit') {
         button.classList.add('outfit');
         button.title = item.text;
@@ -449,7 +544,7 @@
   });
 
   window.NAITagAutocomplete = {
-    learn: learn, hide: hide, suggest: suggest, tokenAt: tokenAt, promptTags: promptTags,
+    invalidateLibrary: invalidateLibrary, learn: learn, hide: hide, suggest: suggest, tokenAt: tokenAt, promptTags: promptTags,
     parseBundled: parseBundled, update: update, close: close
   };
 }());

@@ -16,6 +16,42 @@ async function open(browser,preferences,options){
 const chips=page=>page.locator('#tagSuggest .tag-suggest-chip').allTextContents();
 async function typeInto(page,selector,text){await page.locator(selector).click();await page.keyboard.press('Control+A');await page.keyboard.press('Delete');await page.keyboard.type(text);}
 
+function checkRegisteredItems() {
+  const auto = NAIAutoUI, words = NAIFrequentWords;
+  const list = q => NAITagAutocomplete.suggest(q).map(row => row.text);
+  function ok(test, label) { if (!test) throw Error(label); }
+  const line = 'zinnia_(pocket), blue hair, red ribbon';
+  ok(!list('z').includes(line), 'initial cache');
+  const entry = auto.saveLibraryEntry('characters', line, '미타');
+  ok(entry && list('Z')[0] === line, 'added to built-in list');
+  ok(list('z').includes('zinnia_(pocket)') && list('z').includes('blue hair'), 'separate tags');
+  ok(list('b').includes(line) && list('ㅁ').includes(line), 'later tag and Korean work');
+  ok(list('blue_hair').filter(t => t === 'blue hair').length === 1, 'no duplicates');
+  auto.saveLibraryEntry('characters','zz edited', '미타', entry.id);
+  ok(!list('z').includes(line) && list('z').includes('zz edited'), 'edit invalidation');
+  auto.removeLibraryEntry('characters',entry.id);
+  ok(!list('z').includes('zz edited'), 'remove invalidation');
+  auto.categories.forEach(({key}) => {
+    const group = auto.addGroup(key, 'saved');
+    const tag = 'z-test-' + key;
+    auto.appendRandomPrompt(key,group.id,tag,'');
+    auto.setGroupEnabled(key,group.id,false);
+    ok(list('z').includes(tag), key+' registration');
+    auto.deleteLibraryGroup(key,group.id);
+    ok(!list('z').includes(tag), key+' deletion');
+  });
+  const saved = words.save('characters', '별빛, evening sky');
+  ok(list('ㅂ').includes('별빛') && list('e').includes('별빛, evening sky'), 'character phrase');
+  words.save('characters','zebra finch',saved.id);
+  ok(list('z').includes('zebra finch') && !list('ㅂ').includes('별빛'), 'phrase edit');
+  words.remove('characters',saved.id);
+  ok(!list('z').includes('zebra finch'), 'phrase delete');
+  ok(!state.tagMemory.tags.length,'saved entries stay separate from generation history');
+  words.save('main', line);
+  state.mainPositive = '';
+  openPanel(1);
+}
+
 function checkWardrobe() {
   const checks = [];
   function ok(pass, message) {
@@ -92,6 +128,17 @@ function checkWardrobe() {
 (async()=>{
  const browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
+  const registered = await open(browser,'');
+  await registered.page.evaluate(checkRegisteredItems);
+  const savedPage = registered.page;
+  await typeInto(savedPage,'#mainPrompt','z');
+  await savedPage.locator('#tagSuggest .full').first().click();
+  assert.strictEqual(await savedPage.evaluate(()=>state.mainPositive),'zinnia_(pocket), blue hair, red ribbon, ');
+  await typeInto(savedPage,'#mainPrompt','b');
+  await savedPage.locator('#tagSuggest .tag-suggest-chip',{hasText:/^blue hair$/}).click();
+  assert.strictEqual(await savedPage.evaluate(()=>state.mainPositive),'blue hair, ');
+  assert.deepStrictEqual(registered.errors,[]);
+  await registered.context.close();
   const wardrobe=await open(browser,'');
   await wardrobe.page.addScriptTag({path:path.join(assets,'tag-data.js')});
   assert((await wardrobe.page.evaluate(checkWardrobe))>30);
@@ -106,7 +153,7 @@ function checkWardrobe() {
   await page.evaluate(()=>{state.mainPositive='';openPanel(1);});
   await typeInto(page,'#mainPrompt','hatsune mi');
   // The bar appears on focus, before the bundled dictionary finishes loading.
-  await page.locator('#tagSuggest .tag-suggest-chip').first().waitFor({state:'visible'});
+  await page.locator('#tagSuggest .tag-suggest-chip',{hasText:'hatsune miku (vocaloid)'}).waitFor({state:'visible'});
   assert.strictEqual((await chips(page))[0],'hatsune miku (vocaloid)','characters carry their work');
   const bar=await page.locator('#tagSuggest').boundingBox();
   assert(Math.abs(bar.y+bar.height-640)<=1&&bar.x===0&&bar.width===360,'row sits at the viewport bottom: '+JSON.stringify(bar));
@@ -133,7 +180,7 @@ function checkWardrobe() {
   await typeInto(page,'#mainPrompt','artist:hat');
   assert.deepStrictEqual(await chips(page),[],'artist tags are not completed');
   await typeInto(page,'#mainPrompt','h');
-  assert.deepStrictEqual(await chips(page),[],'one letter is too short to suggest');
+  assert((await chips(page)).includes('hatsune miku'),'random library starts at one letter');
 
   // Character prompt field: same row, and the character's composed prompt updates.
   await page.evaluate(()=>{if(!state.characters.length)state.characters.push(NAICharacters.normalizeCharacter({}));state.currentCharacterIndex=0;state.currentCharTab='positive';openPanel(2);});

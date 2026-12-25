@@ -150,6 +150,7 @@
       Object.assign(state, before);
       throw error;
     }
+    if (window.NAITagAutocomplete) NAITagAutocomplete.invalidateLibrary();
     return report;
   }
 

@@ -35,6 +35,7 @@
     } catch (_) { return false; }
   }
   function persist() {
+    if (window.NAITagAutocomplete) NAITagAutocomplete.invalidateLibrary();
     var saved = flush();
     if (window.NAIDraft) { NAIDraft.mark(); NAIDraft.flush(); }
     if (!saved) toast('자주 쓰는 문구를 저장하지 못했습니다. 저장 공간을 확인해 주세요.');
