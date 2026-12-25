@@ -41,7 +41,7 @@
 
   var previousRenderHistory = renderHistory;
   renderHistory = function (preservePrependAnchor) {
-    previousRenderHistory(preservePrependAnchor);
+    previousRenderHistory.apply(this, arguments);
     updateTail();
     // Adding a generated image adjusts the scroll anchor. That is not a swipe.
     programmaticTop = Math.max(0, historySlots.scrollTop || 0);

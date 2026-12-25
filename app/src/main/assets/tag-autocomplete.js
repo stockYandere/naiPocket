@@ -23,6 +23,7 @@
 
   // ---- learned tags -------------------------------------------------------
 
+  var learnedKeys = new WeakMap();
   function memory() {
     var value = state.tagMemory && typeof state.tagMemory === 'object' ? state.tagMemory : {};
     if (!Array.isArray(value.tags)) value.tags = [];
@@ -81,33 +82,56 @@
   // ---- bundled Danbooru list ----------------------------------------------
 
   /** tag-data.js lines, most used first: <kind><tag>[\t<work>]; kind g/c/h/m. */
+  function parseLine(line, rank) {
+    var kind = line.charAt(0), parts = line.slice(1).split('\t'), name = parts[0].replace(/_/g, ' ');
+    var work = (parts[1] || '').replace(/_/g, ' ');
+    var text = kind === 'h' && work && !/\([^()]+\)$/.test(name) ? name + ' (' + work + ')' : name;
+    return { text: text, key: key(text), kind: kind, rank: rank };
+  }
   function parseBundled(raw) {
-    var list = [];
-    String(raw || '').split('\n').forEach(function (line, rank) {
-      if (line.length < 2) return;
-      var kind = line.charAt(0), parts = line.slice(1).split('\t'), name = parts[0].replace(/_/g, ' ');
-      var work = (parts[1] || '').replace(/_/g, ' ');
-      var text = kind === 'h' && work && !/\([^()]+\)$/.test(name) ? name + ' (' + work + ')' : name;
-      list.push({ text: text, key: key(text), kind: kind, rank: rank });
-    });
-    return list;
+    return String(raw || '').split('\n').map(parseLine).filter(function (entry) { return entry.key; });
+  }
+  // Every adjacent pair is indexed, including matches inside words. Keep source
+  // order in each bucket so the existing ranking and 120-hit limit are unchanged.
+  function indexBundled(raw) {
+    var lines = String(raw || '').split('\n'), pos = 0;
+    var index = Object.create(null);
+    function batch() {
+      var end = Math.min(lines.length, pos + 800), until = Date.now() + 5;
+      while (pos < end) {
+        var line = lines[pos++];
+        if (line.length < 2) continue;
+        var item = parseLine(line, pos - 1), k = item.key;
+        for (var j = 0; j + 1 < k.length; j++) {
+          var pair = k.slice(j,j+2), bucket = index[pair] || (index[pair] = []);
+          if (bucket[bucket.length-1] !== item) bucket.push(item);
+        }
+        if ((pos & 63) === 0 && Date.now() >= until) break;
+      }
+      if (pos < lines.length) { setTimeout(batch, 0); return; }
+      bundled = index;
+      bundledLoading = false;
+      lastState = null;
+      if (activeInput) update(activeInput);
+    }
+    batch();
   }
   function loadBundled() {
     if (bundled || bundledLoading) return;
-    if (typeof window.NAITagData === 'string') { bundled = parseBundled(window.NAITagData); return; }
     bundledLoading = true;
+    if (typeof window.NAITagData === 'string') { indexBundled(window.NAITagData); return; }
     var script = document.createElement('script');
     script.src = 'tag-data.js';
-    script.onload = function () {
-      bundledLoading = false;
-      bundled = parseBundled(window.NAITagData);
-      window.NAITagData = null;
-      lastState = null;
-      if (activeInput) update(activeInput);
-    };
-    script.onerror = function () { bundledLoading = false; bundled = []; };
+    script.onload = function () { indexBundled(window.NAITagData); window.NAITagData = null; };
+    script.onerror = function () { bundledLoading = false; };
     document.head.appendChild(script);
   }
+  function warmup() {
+    if (!library) library = buildLibrary();
+    loadBundled();
+  }
+  if (window.requestIdleCallback) window.requestIdleCallback(warmup, {timeout:1500});
+  else setTimeout(warmup, 450);
 
   // ---- matching -------------------------------------------------------------
 
@@ -211,13 +235,15 @@
     if (query.length >= MIN_QUERY) {
       var learned = [];
       memory().tags.forEach(function (entry) {
-        var k = key(entry[0]), s = score(k, query);
+        var k = learnedKeys.get(entry);
+        if (!k) { k = key(entry[0]); learnedKeys.set(entry,k); }
+        var s = score(k, query);
         if (s < 0 || hidden[k] || seen[k]) return;
         learned.push({ text: entry[0], key: k, learned: true, score: s, count: entry[1], at: entry[2] });
       });
       learned.sort(function (a, b) { return a.score - b.score || b.count - a.count || b.at - a.at; });
       take(learned);
-      (bundled || []).some(function (entry) {
+      (bundled && bundled[query.slice(0,2)] || []).some(function (entry) {
         if (seen[entry.key] || hidden[entry.key]) return false;
         var s = score(entry.key, query);
         if (s < 0) return false;

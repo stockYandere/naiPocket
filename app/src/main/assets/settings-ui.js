@@ -476,11 +476,15 @@
     markDraftChanged();
     flushDraft();
   }, false);
-  document.addEventListener('click', function () {
-    setTimeout(markDraftChanged, 0);
+  // Selection, scrolling and thumbnail taps change only session state.
+  // Keep the fallback for legacy buttons which mutate the draft directly.
+  document.addEventListener('click', function (event) {
+    if (event.target.closest && event.target.closest('#historySlots, #historyViewerModal, [data-panel], #saveCurrentImage')) return;
+    if (!draftDirty) markDraftChanged();
   }, false);
-  document.addEventListener('pointermove', markDraftChanged, false);
-  document.addEventListener('pointerup', flushDraft, false);
+  document.addEventListener('pointerup', function () {
+    if (draftDirty) flushDraft();
+  }, false);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) flushDraft();
   });

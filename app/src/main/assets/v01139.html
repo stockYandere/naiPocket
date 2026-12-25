@@ -11,7 +11,7 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 main{min-height:0;position:relative;overflow:hidden}.view{position:absolute;inset:0}.hidden{display:none!important}.background-run-indicator{position:absolute;z-index:70;top:7px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 11px;border:1px solid #526173;border-radius:999px;background:rgba(18,25,34,.94);box-shadow:0 5px 18px #000a;color:#f2f5f8;font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none}.background-run-indicator::before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#74e49a;box-shadow:0 0 8px #74e49a;vertical-align:1px}.result{background:#000}.stage{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:0 7px}.viewer-grid{position:relative;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:7px;padding:10px 0 8px;transition:grid-template-columns .16s ease}.viewer-grid.history-collapsed{grid-template-columns:minmax(0,1fr)}.viewer-grid.history-collapsed .history-rail{display:none}.image-pane{min-width:0;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}.current-image{max-width:100%;max-height:100%;object-fit:contain;display:block}.empty-preview{width:min(100%,390px);height:78%;max-height:78%;aspect-ratio:832/1216;border:1px solid #4c5664;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,#19212b,#344455);color:#e8edf3}.empty-preview b{display:block;font-size:16px;margin-bottom:6px}.empty-preview small{color:#b6c0cc;line-height:1.45}.image-pane-import{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:0;border:0;background:transparent;color:transparent;cursor:pointer}.image-pane-import:active{background:rgba(255,255,255,.035)}.image-pane-import:focus-visible{outline:2px solid #dce5ef;outline-offset:-3px}.image-actions{position:absolute;z-index:2;left:8px;bottom:8px;display:flex;gap:6px}.save-image,.load-image{height:36px;padding:0 13px;border:1px solid #626d7a;border-radius:8px;background:rgba(13,18,25,.88);color:#fff;font-weight:800;backdrop-filter:blur(4px)}.load-image{background:rgba(25,31,40,.92)}.save-image:disabled{opacity:.4;cursor:default}
 .history-toggle{position:absolute;z-index:8;right:75px;bottom:14px;width:42px;height:42px;border:1px solid #46505d;border-radius:10px;background:rgba(42,48,63,.94);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 14px #0008;transition:right .16s ease}.history-collapsed .history-toggle{right:8px}.history-toggle svg{width:25px;height:25px;display:block}.history-toggle:active{transform:scale(.96)}
 .history-slot img{object-fit:contain!important;background:#000}
-.history-rail{min-height:0;display:grid;grid-template-rows:minmax(0,1fr);background:#07090d;border-left:1px solid #171c23;padding-left:6px;overflow:hidden}.history-slots{min-height:0;display:flex;flex-direction:column;gap:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;user-select:none;scrollbar-width:none}.history-slots::-webkit-scrollbar{display:none}.history-slot{flex:0 0 calc((100% - 18px)/4);min-height:72px;width:100%;padding:2px;border:1px solid #343e4a;border-radius:7px;background:#10151d;overflow:hidden;position:relative}.history-slot.active{border-color:#fff;box-shadow:0 0 0 1px #fff inset}.history-slot img{width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;pointer-events:none}.history-slot .slot-empty{height:100%;display:flex;align-items:center;justify-content:center;color:#56616f;font-size:10px}.history-slot .slot-index{position:absolute;right:3px;bottom:3px;background:#000b;color:#fff;border-radius:4px;padding:1px 4px;font-size:9px;pointer-events:none}
+.history-rail{min-height:0;display:grid;grid-template-rows:minmax(0,1fr);background:#07090d;border-left:1px solid #171c23;padding-left:6px;overflow:hidden}.history-slots{counter-reset:slot;overflow-anchor:none;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;user-select:none;scrollbar-width:none}.history-slots::-webkit-scrollbar{display:none}.history-slot .slot-index::after{content:counter(slot)}.history-slot{counter-increment:slot;flex:0 0 calc((100% - 18px)/4);min-height:72px;width:100%;padding:2px;border:1px solid #343e4a;border-radius:7px;background:#10151d;overflow:hidden;position:relative}.history-slot.active{border-color:#fff;box-shadow:0 0 0 1px #fff inset}.history-slot img{width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;pointer-events:none}.history-slot .slot-empty{height:100%;display:flex;align-items:center;justify-content:center;color:#56616f;font-size:10px}.history-slot .slot-index{position:absolute;right:3px;bottom:3px;background:#000b;color:#fff;border-radius:4px;padding:1px 4px;font-size:9px;pointer-events:none}
 .controls-zone{border-top:1px solid #1d232b;background:#05070a;padding:8px 0}.lower-tools{display:flex;align-items:center;justify-content:space-between;gap:10px}.account-summary{flex:1;min-width:0;font-size:11px;color:#8994a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav{display:flex;gap:4px}.nav button{width:31px;height:31px;border:1px solid #505966;border-radius:5px;background:#171c24;color:#e5e9ee;font-weight:700;font-size:12px}.nav button.active{background:#e8edf3;color:#10141b;border-color:#e8edf3}
 .panel{background:#0d1117}.panel-content{width:100%;max-width:100%;min-width:0;height:100%;overflow:hidden;padding:16px 14px 54px}h1{font-size:18px;margin:0 0 8px}.desc{font-size:12px;color:#929ba8;margin:0 0 14px;line-height:1.5}.field{margin-bottom:14px}.field label{display:block;font-size:12px;color:#aeb6c2;margin-bottom:7px}textarea,input,select{width:100%;border:1px solid #343b46;border-radius:8px;background:#080b10;color:#eee;padding:11px;outline:0}textarea{resize:none;overflow-y:auto}.tabs,.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tabs{margin-bottom:10px}.prompt-layout{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0}.prompt-layout .field{height:100%;min-height:0;margin:0}.prompt-layout textarea{height:100%;min-height:0}.tab-btn,.action{height:42px;border:1px solid #414955;border-radius:8px;background:#171c24;color:#eee;font-weight:700}.tab-btn.active,.primary{background:#e8edf3!important;color:#10141b!important;border-color:#e8edf3!important}.placeholder-panel{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:#697482}.placeholder-panel b{display:block;color:#cfd6de;font-size:18px;margin-bottom:6px}
 footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;border-top:1px solid #292f38;background:#11151b}footer button{border:1px solid #3d4550;border-radius:8px;background:#171c24;color:#fff;font-weight:800}footer button:disabled{opacity:.48;cursor:default}#gen{background:#e8edf3;color:#10141b;border-color:#e8edf3}.generating #gen{background:#c7ced8;color:#303844}
@@ -347,20 +347,99 @@ document.querySelector('#saveConnect').onclick=()=>{const s=document.querySelect
 document.querySelector('#refreshAccount').onclick=()=>{const s=document.querySelector('#accountStatus');if(!window.AndroidNovelAI){s.textContent='Android APK에서 동작합니다.';s.classList.add('bad');return}state.loading=true;s.textContent='갱신 중…';s.classList.remove('bad');AndroidNovelAI.refreshAccount()};
 document.querySelector('#clearToken').onclick=()=>{const s=document.querySelector('#accountStatus');if(window.AndroidNovelAI)AndroidNovelAI.clearToken();else{s.textContent='Android APK에서 동작합니다.';s.classList.add('bad')}};
 function selectedHistory(){return state.history.find(v=>v.id===state.selectedHistoryId)||null}
-function selectHistory(id){if(!state.history.some(v=>v.id===id))return;state.selectedHistoryId=id;Array.from(historySlots.children).forEach((slot,i)=>slot.classList.toggle('active',state.history[i]?.id===id));renderCurrentImage();persistHistory()}
+const historyButtons=new Map();
+let activeHistoryButton=null;
+function highlightHistory(){
+ const button=historyButtons.get(state.selectedHistoryId)||null;
+ if(activeHistoryButton===button)return;
+ if(activeHistoryButton)activeHistoryButton.classList.remove('active');
+ if(button)button.classList.add('active');
+ activeHistoryButton=button;
+}
+function selectHistory(id){
+ if(!state.history.some(v=>v.id===id))return;
+ state.selectedHistoryId=id;
+ highlightHistory();
+ renderCurrentImage();
+}
 function cachedImageUrl(cacheId){return'https://nai-pocket.invalid/cache/'+encodeURIComponent(cacheId)}
 function cachedThumbnailUrl(cacheId){return'https://nai-pocket.invalid/cache-thumb/'+encodeURIComponent(cacheId)}
 function updateSaveButton(item){const stateName=item?.saveState||'';saveCurrentImage.textContent=stateName==='saving'?'저장 중…':stateName==='saved'?'저장됨':'저장';saveCurrentImage.disabled=!item||stateName==='saving'||stateName==='saved'}
-function renderCurrentImage(){const item=selectedHistory(),src=item?.cacheId?cachedImageUrl(item.cacheId):item?.src;if(src){currentImage.removeAttribute('src');currentImage.src=src;currentImage.classList.remove('hidden');emptyPreview.classList.add('hidden')}else{currentImage.removeAttribute('src');currentImage.classList.add('hidden');emptyPreview.classList.remove('hidden')}updateSaveButton(item)}
-function renderHistory(preservePrependAnchor=false){const oldScroll=historySlots.scrollTop||0,first=historySlots.firstElementChild,rowStep=first?first.getBoundingClientRect().height+6:0;historySlots.innerHTML='';const items=state.history.length?state.history:Array.from({length:HISTORY_PAGE},()=>null);items.forEach((item,i)=>{const b=document.createElement('button');b.className='history-slot'+(item?.id===state.selectedHistoryId?' active':'');if(item){b.innerHTML=`<img src="${esc(item.thumbnailSrc||item.src)}" alt="기록 이미지"><span class="slot-index">${i+1}</span>`;b.onclick=()=>selectHistory(item.id)}else{b.disabled=true;b.classList.add('empty');b.innerHTML=i===0?'<span class="slot-empty">기록<br>없음</span>':''}historySlots.appendChild(b)});historySlots.scrollTop=oldScroll+(preservePrependAnchor?rowStep:0)}
-function addGeneratedImage(image,meta={}){const payload=image&&typeof image==='object'?image:{dataUrl:image,thumbnailDataUrl:image},thumbnailSrc=String(payload.thumbnailDataUrl||payload.dataUrl||''),cacheId=String(payload.cacheId||'');if(!thumbnailSrc)return null;const item={id:'img_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),thumbnailSrc,cacheId,src:cacheId?'':String(payload.dataUrl||thumbnailSrc),fileName:meta.fileName||payload.fileName||('novelai_'+Date.now()+'.png'),meta,saveState:'',automaticSave:false},selectedBefore=state.selectedHistoryId,wasFollowingNewest=!selectedBefore||state.history[0]?.id===selectedBefore,keepBrowsing=!wasFollowingNewest||(historySlots.scrollTop||0)>2||window.NAIHistoryViewer?.isOpen()===true;state.history.unshift(item);state.history.splice(HISTORY_LIMIT);state.selectedHistoryId=keepBrowsing&&state.history.some(v=>v.id===selectedBefore)?selectedBefore:item.id;state.historyOffset=0;renderHistory(keepBrowsing);renderCurrentImage();if(cacheId&&window.AndroidNovelAI?.updateArchivedImageMetadata){try{AndroidNovelAI.updateArchivedImageMetadata(cacheId,JSON.stringify({fileName:item.fileName,meta:item.meta||{}}))}catch(_){}}persistHistory();if(window.NAIArchive?.refresh)NAIArchive.refresh();if(state.autoSaveGenerated===true)requestSaveItem(item,true);return item}
+function renderCurrentImage(){const item=selectedHistory(),src=item?.cacheId?cachedImageUrl(item.cacheId):item?.src;if(src){if(currentImage.src!==src)currentImage.src=src;currentImage.classList.remove('hidden');emptyPreview.classList.add('hidden')}else{currentImage.removeAttribute('src');currentImage.classList.add('hidden');emptyPreview.classList.remove('hidden')}updateSaveButton(item)}
+// Data URLs can bypass native lazy loading. Attach the JPEG only when
+// the row comes within one viewport of the visible rail.
+const thumbnailObserver=window.IntersectionObserver?new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  if(!entry.isIntersecting)continue;
+  const button=entry.target;
+  thumbnailObserver.unobserve(button);
+  if(button.isConnected)button.querySelector('img').src=button.thumb;
+  button.thumb=null;
+ }
+},{root:historySlots,rootMargin:'100% 0px'}):null;
+function historyButton(item,i){
+ const b=document.createElement('button');
+ b.className='history-slot';
+ if(item){
+  b.innerHTML='<img decoding="async" alt="기록 이미지"><span class="slot-index"></span>';
+  if(thumbnailObserver){
+   b.thumb=item.thumbnailSrc||item.src;
+   thumbnailObserver.observe(b);
+  }else b.querySelector('img').src=item.thumbnailSrc||item.src;
+  b.onclick=()=>selectHistory(item.id);
+  historyButtons.set(item.id,b);
+ }else{
+  b.disabled=true;b.classList.add('empty');
+  if(!i)b.innerHTML='<span class="slot-empty">기록<br>없음</span>';
+ }
+ return b;
+}
+function renderHistory(preservePrependAnchor=false,added=null,dropped=null){
+ const oldScroll=historySlots.scrollTop||0,first=historySlots.firstElementChild;
+ const rowStep=preservePrependAnchor&&first?first.getBoundingClientRect().height+6:0;
+ if(added){
+  if(!historyButtons.size)historySlots.innerHTML='';
+  if(dropped){
+   const old=historyButtons.get(dropped.id);
+   if(old && thumbnailObserver)thumbnailObserver.unobserve(old);
+   if(old)historySlots.removeChild(old);
+   historyButtons.delete(dropped.id);
+  }
+  const button=historyButton(added,0);
+  if(historySlots.firstElementChild)historySlots.insertBefore(button,historySlots.firstElementChild);
+  else historySlots.appendChild(button);
+ }else{
+  // Initial render or explicit removal of selected archive records.
+  historySlots.innerHTML='';
+  if(thumbnailObserver)thumbnailObserver.disconnect();
+  historyButtons.clear();
+  const items=state.history.length?state.history:Array(HISTORY_PAGE).fill(null);
+  items.forEach((item,i)=>historySlots.appendChild(historyButton(item,i)));
+ }
+ highlightHistory();
+ historySlots.scrollTop=oldScroll+rowStep;
+}
+// Balance snapshots run independently of generation. Batch only while there
+// is a comfortable margin; flush the last partial batch on pause or finish.
+let balancePending=0;
+function flushBalance(){
+ if(!balancePending || !window.AndroidNovelAI?.refreshAccount)return;
+ try{AndroidNovelAI.refreshAccount();balancePending=0}catch(_){}
+}
+function imageCompleted(auto){
+ balancePending++;
+ const account=accountValues(), cost=estimateAnlas();
+ const low=account.total<=Math.max(10,cost*10) || (account.rawPct!=null && account.rawPct<=5);
+ if(!auto || low || balancePending>=5)flushBalance();
+}
+function addGeneratedImage(image,meta={}){const payload=image&&typeof image==='object'?image:{dataUrl:image,thumbnailDataUrl:image},thumbnailSrc=String(payload.thumbnailDataUrl||payload.dataUrl||''),cacheId=String(payload.cacheId||'');if(!thumbnailSrc)return null;imageCompleted(meta.auto===true);const item={id:'img_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),thumbnailSrc,cacheId,src:cacheId?'':String(payload.dataUrl||thumbnailSrc),fileName:meta.fileName||payload.fileName||('novelai_'+Date.now()+'.png'),meta,saveState:'',automaticSave:false},selectedBefore=state.selectedHistoryId,wasFollowingNewest=!selectedBefore||state.history[0]?.id===selectedBefore,keepBrowsing=!wasFollowingNewest||(historySlots.scrollTop||0)>2||window.NAIHistoryViewer?.isOpen()===true;state.history.unshift(item);const dropped=state.history.length>HISTORY_LIMIT?state.history.pop():null;state.selectedHistoryId=keepBrowsing&&state.history.some(v=>v.id===selectedBefore)?selectedBefore:item.id;state.historyOffset=0;renderHistory(keepBrowsing,item,dropped);renderCurrentImage();if(cacheId&&window.AndroidNovelAI?.updateArchivedImageMetadata){try{AndroidNovelAI.updateArchivedImageMetadata(cacheId,JSON.stringify({fileName:item.fileName,meta:item.meta||{}}))}catch(_){}}persistHistory();if(window.NAIArchive?.refresh)NAIArchive.refresh();if(state.autoSaveGenerated===true)requestSaveItem(item,true);return item}
 function generationResultMeta(extra={}){const request=state.pendingGenerationRequest?JSON.parse(JSON.stringify(state.pendingGenerationRequest)):null;state.pendingGenerationRequest=null;if(request&&NAISeed.parse(extra.seed)!==null)request.seed=NAISeed.parse(extra.seed);return Object.assign({},extra,{request})}
 function setHistoryVisible(visible){state.historyVisible=!!visible;const grid=document.querySelector('#viewerGrid'),toggle=document.querySelector('#historyToggle');grid.classList.toggle('history-collapsed',!state.historyVisible);toggle.setAttribute('aria-pressed',String(!state.historyVisible));toggle.setAttribute('aria-label',state.historyVisible?'이미지 기록 접기':'이미지 기록 펼치기');toggle.title=state.historyVisible?'이미지 기록 접기':'이미지 기록 펼치기';persistHistory()}
 document.querySelector('#historyToggle').onclick=()=>setHistoryVisible(!state.historyVisible);
 function toast(msg){const el=document.querySelector('#saveToast'),header=document.querySelector('header');el.textContent=msg;el.title=msg;el.classList.remove('hidden');header.classList.add('guidance-visible');clearTimeout(toast.t);toast.t=setTimeout(()=>{el.classList.add('hidden');header.classList.remove('guidance-visible')},2800)}
 function requestSaveItem(item,automatic=false){if(!item||item.saveState==='saving'||item.saveState==='saved')return false;item.saveState='saving';item.automaticSave=automatic===true;if(item.id===state.selectedHistoryId)updateSaveButton(item);try{if(item.cacheId&&item.meta?.preferredFileName&&window.AndroidNovelAI?.saveCachedImageAs){AndroidNovelAI.saveCachedImageAs(item.cacheId,item.meta.preferredFileName);return true}if(item.cacheId&&window.AndroidNovelAI?.saveCachedImage){AndroidNovelAI.saveCachedImage(item.cacheId,item.fileName||'novelai.png');return true}if(item.src&&window.AndroidNovelAI?.saveImage){pendingLegacySaveId=item.id;AndroidNovelAI.saveImage(item.src,item.fileName||'novelai.png');return true}if(item.src){const a=document.createElement('a');a.href=item.src;a.download=item.fileName||'novelai.png';a.click();item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);toast('이미지 저장을 요청했습니다.');return true}}catch(error){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);toast((automatic?'자동저장':'저장')+' 실패 · '+(error?.message||'알 수 없는 오류'));return false}item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);toast((automatic?'자동저장':'저장')+'을 사용할 수 없습니다.');return false}
-function completeCachedSave(cacheId,name){const item=state.history.find(entry=>entry.cacheId===String(cacheId||''));const automatic=!!item?.automaticSave;if(item){item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);persistHistory()}if(window.NAIArchive?.onSaved)window.NAIArchive.onSaved(cacheId);toast((automatic?'자동저장 완료':'저장 완료')+' · '+name)}
-function failCachedSave(cacheId,message){const item=state.history.find(entry=>entry.cacheId===String(cacheId||''));const automatic=!!item?.automaticSave;if(item){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);persistHistory()}if(window.NAIArchive?.onSaveError)window.NAIArchive.onSaveError(cacheId);toast((automatic?'자동저장 실패':'저장 실패')+' · '+message)}
+function completeCachedSave(cacheId,name){const item=state.history.find(entry=>entry.cacheId===String(cacheId||''));const automatic=!!item?.automaticSave;if(item){item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}if(window.NAIArchive?.onSaved)window.NAIArchive.onSaved(cacheId);toast((automatic?'자동저장 완료':'저장 완료')+' · '+name)}
+function failCachedSave(cacheId,message){const item=state.history.find(entry=>entry.cacheId===String(cacheId||''));const automatic=!!item?.automaticSave;if(item){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}if(window.NAIArchive?.onSaveError)window.NAIArchive.onSaveError(cacheId);toast((automatic?'자동저장 실패':'저장 실패')+' · '+message)}
 saveCurrentImage.onclick=()=>requestSaveItem(selectedHistory(),false);
 
 // 불러오기는 생성 히스토리에 이미지를 추가하는 기능이 아니다.
@@ -528,7 +607,7 @@ function startGeneration(){
  try{AndroidNovelAI.generateImage(JSON.stringify(request))}catch(e){setGenerating(false);toast('생성 요청 실패 · '+(e?.message||'알 수 없는 오류'))}
 }
 
-window.NAIApp={addGeneratedImage,onAccountData(payload){try{state.account=JSON.parse(payload);state.loading=false;updateHeader();const s=document.querySelector('#accountStatus');if(s){s.textContent='계정 정보를 불러왔습니다.';s.classList.remove('bad')}}catch(e){this.onAccountError(JSON.stringify({message:'응답 처리 오류: '+e.message}))}},onAccountError(payload){state.loading=false;let e={};try{e=JSON.parse(payload)}catch(_){e={message:payload}}const s=document.querySelector('#accountStatus');if(s){s.textContent=(e.status?`HTTP ${e.status} · `:'')+(e.message||'계정 정보를 불러오지 못했습니다.');s.classList.add('bad')}},onTokenCleared(){state.account=null;state.loading=false;updateHeader();const s=document.querySelector('#accountStatus');if(s)s.textContent='저장된 토큰을 삭제했습니다.'},onCachedImageSaved(cacheId,name){completeCachedSave(cacheId,name)},onCachedImageSaveError(cacheId,message){failCachedSave(cacheId,message)},onImageSaved(name){const item=state.history.find(entry=>entry.id===pendingLegacySaveId),automatic=!!item?.automaticSave;if(item){item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}pendingLegacySaveId='';toast((automatic?'자동저장 완료':'저장 완료')+' · '+name)},onImageSaveError(message){const item=state.history.find(entry=>entry.id===pendingLegacySaveId),automatic=!!item?.automaticSave;if(item){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}pendingLegacySaveId='';toast((automatic?'자동저장 실패':'저장 실패')+' · '+message)}};
+window.NAIApp={addGeneratedImage,onAccountData(payload){try{state.account=JSON.parse(payload);state.loading=false;updateHeader();const s=document.querySelector('#accountStatus');if(s){s.textContent='계정 정보를 불러왔습니다.';s.classList.remove('bad')}}catch(e){this.onAccountError(JSON.stringify({message:'응답 처리 오류: '+e.message}))}},onAccountError(payload){state.loading=false;let e={};try{e=JSON.parse(payload)}catch(_){e={message:payload}}const s=document.querySelector('#accountStatus');if(s){s.textContent=(e.status?`HTTP ${e.status} · `:'')+(e.message||'계정 정보를 불러오지 못했습니다.');s.classList.add('bad')}},onTokenCleared(){balancePending=0;state.account=null;state.loading=false;updateHeader();const s=document.querySelector('#accountStatus');if(s)s.textContent='저장된 토큰을 삭제했습니다.'},onCachedImageSaved(cacheId,name){completeCachedSave(cacheId,name)},onCachedImageSaveError(cacheId,message){failCachedSave(cacheId,message)},onImageSaved(name){const item=state.history.find(entry=>entry.id===pendingLegacySaveId),automatic=!!item?.automaticSave;if(item){item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}pendingLegacySaveId='';toast((automatic?'자동저장 완료':'저장 완료')+' · '+name)},onImageSaveError(message){const item=state.history.find(entry=>entry.id===pendingLegacySaveId),automatic=!!item?.automaticSave;if(item){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}pendingLegacySaveId='';toast((automatic?'자동저장 실패':'저장 실패')+' · '+message)}};
 window.NAIApp.onGenerationSuccess=function(payload){try{const result=JSON.parse(payload);if(!result.cacheId||!result.thumbnailDataUrl)throw new Error('임시 이미지 데이터가 없습니다.');addGeneratedImage(result,generationResultMeta({fileName:result.fileName,seed:result.seed,model:result.model}));setGenerating(false);toast('생성 완료 · 잔여량 갱신 중')}catch(e){this.onGenerationError(JSON.stringify({message:'생성 결과 처리 오류: '+e.message}))}};
 window.NAIApp.onGenerationError=function(payload){state.pendingGenerationRequest=null;setGenerating(false);let e={};try{e=JSON.parse(payload)}catch(_){e={message:payload}}toast('생성 실패'+(e.status?' · HTTP '+e.status:'')+' · '+(e.message||'알 수 없는 오류'))};
 document.querySelector('#gen').onclick=startGeneration;document.querySelector('#auto').onclick=()=>openPanel(4);

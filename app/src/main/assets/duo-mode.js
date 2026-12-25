@@ -69,15 +69,20 @@
     const key = identity(name);
     return {name, key, work:entry.copyright || '', female:female || known.has(key)};
   }
+  let peopleCache;
   function pool() {
+    const source = NAIAutoUI.characterPool(), flags = JSON.stringify(settings().confirmed);
+    if (peopleCache && peopleCache.source === source && peopleCache.flags === flags) return peopleCache.people;
     const map = new Map(), confirmed = new Set(settings().confirmed);
-    for (const entry of NAIAutoUI.characterPool()) {
+    for (const entry of source) {
       const item = nameOf(entry);
       if (item && (!map.has(item.key) || item.female)) map.set(item.key, item);
     }
     const candidates = [...map.values()];
-    return {available:candidates.filter(c => c.female || confirmed.has(c.key)),
+    const people = {available:candidates.filter(c => c.female || confirmed.has(c.key)),
       unknown:candidates.filter(c => !c.female)};
+    peopleCache = {source,flags,people};
+    return people;
   }
   function problem(people, rows, pair=locked()) {
     if (!manualMain().trim()) return '메인 프롬프트를 입력해 주세요.';
@@ -295,7 +300,7 @@
     const people = names ? null : pool(), rows = eligibleRows(), error = problem(people,rows,names);
     if (error) return {error};
     if (!names) {
-      const list = people.available;
+      const list = people.available.slice();
       const first = list.splice(Math.floor(Math.random() * list.length), 1)[0];
       const pairKey = person => JSON.stringify([first.key, person.key].sort());
       const others = list.length > 1 ? list.filter(c => pairKey(c) !== last.pair) : list;

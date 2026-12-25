@@ -126,6 +126,14 @@ function createContext(initialDraft, cachedImages = [], initialPreferences = '',
       this.listeners[type].push(listener);
     }
     appendChild(child) { this.children.push(child); return child; }
+    insertBefore(child, before) {
+      const i=this.children.indexOf(before);
+      assert(i>=0); this.children.splice(i,0,child); return child;
+    }
+    removeChild(child) {
+      const i=this.children.indexOf(child);
+      assert(i>=0); this.children.splice(i,1); return child;
+    }
     removeAttribute(name) { this.attributes.delete(name); }
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
     getAttribute(name) { return this.attributes.get(name) || null; }

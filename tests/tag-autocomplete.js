@@ -60,7 +60,7 @@ function checkWardrobe() {
   }
   const q = s => document.querySelector(s);
   const rows = NAIOutfits.catalog;
-  const tags = new Set(window.NAITagData.split('\n').filter(s=>s[0]==='g').map(s=>s.slice(1).replaceAll('_',' ')));
+  const tags = new Set(window.wardrobeTags.split('\n').filter(s=>s[0]==='g').map(s=>s.slice(1).replaceAll('_',' ')));
   ok(rows.length>=80 && new Set(rows.map(r=>r.name)).size===rows.length && new Set(rows.map(r=>r.text)).size===rows.length,'unique outfits');
   ok(rows.every(r=>r.text.split(', ').every(t=>tags.has(t))), 'bundled tags');
   for(const c of 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ') {
@@ -140,7 +140,10 @@ function checkWardrobe() {
   assert.deepStrictEqual(registered.errors,[]);
   await registered.context.close();
   const wardrobe=await open(browser,'');
-  await wardrobe.page.addScriptTag({path:path.join(assets,'tag-data.js')});
+  // Keep an independent fixture: idle indexing can release the global source string.
+  const fixture = {};
+  require('vm').runInNewContext(fs.readFileSync(path.join(assets,'tag-data.js'),'utf8'), {window:fixture});
+  await wardrobe.page.evaluate(raw => {window.wardrobeTags=raw;}, fixture.NAITagData);
   assert((await wardrobe.page.evaluate(checkWardrobe))>30);
   assert.deepStrictEqual(wardrobe.errors,[]);
   await wardrobe.context.close();

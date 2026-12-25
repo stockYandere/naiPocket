@@ -83,6 +83,9 @@ pub struct App {
     transfer: Option<SharedImageFiles>,
     store: KvStore,
     api_worker: Worker,
+    account_worker: Worker,
+    refresh_queued: AtomicBool,
+    gallery_worker: Worker,
     incoming_worker: Worker,
     incoming_serial: AtomicI32,
     update_worker: Worker,
@@ -109,6 +112,9 @@ impl App {
             transfer: SharedImageFiles::new(cache_dir).ok(),
             store: KvStore::new(files_dir.join("native_store")),
             api_worker: Worker::new("nai-api", thread_init.clone()),
+            account_worker: Worker::new("nai-account", thread_init.clone()),
+            refresh_queued: AtomicBool::new(false),
+            gallery_worker: Worker::new("nai-gallery", thread_init.clone()),
             incoming_worker: Worker::new("nai-incoming", thread_init.clone()),
             incoming_serial: AtomicI32::new(0),
             update_worker: Worker::new("nai-update", thread_init),
@@ -154,6 +160,7 @@ impl App {
 
     pub fn save_and_refresh(self: &Arc<Self>, token: String) {
         let app = self.clone();
+        // An explicit credential change must finish before the next generation.
         self.api_worker.execute(move || {
             let candidate = token.trim().to_owned();
             let result = app.client.fetch_account_snapshot(&candidate).and_then(|data| {
@@ -169,12 +176,17 @@ impl App {
     }
 
     pub fn refresh_account(self: &Arc<Self>) {
+        // At most one trailing refresh when the previous network call is slow.
+        if self.refresh_queued.swap(true, Ordering::AcqRel) { return; }
         let app = self.clone();
-        self.api_worker.execute(move || {
-            let result = app
-                .read_token()
-                .ok_or_else(|| AppError::msg("저장된 API 토큰이 없습니다."))
-                .and_then(|token| app.client.fetch_account_snapshot(&token));
+        self.account_worker.execute(move || {
+            app.refresh_queued.store(false, Ordering::Release);
+            let Some(token) = app.read_token() else {
+                app.callback_account_error(&AppError::msg("저장된 API 토큰이 없습니다."));
+                return;
+            };
+            let result = app.client.fetch_account_snapshot(&token);
+            if app.read_token().as_deref() != Some(token.as_str()) { return; }
             match result {
                 Ok(data) => app.callback_account(&data),
                 Err(error) => app.callback_account_error(&error),
@@ -195,15 +207,7 @@ impl App {
                 return;
             };
             match app.client.generate_image(&token, &request) {
-                Ok(result) => {
-                    if !app.callback_generation_success(&result) {
-                        return;
-                    }
-                    // The generated image is still valid if the follow-up balance refresh fails.
-                    if let Ok(data) = app.client.fetch_account_snapshot(&token) {
-                        app.callback_account(&data);
-                    }
-                }
+                Ok(result) => app.callback_generation_success(&result),
                 Err(error) => app.callback_generation_error(&error),
             }
         });
@@ -226,12 +230,12 @@ impl App {
         self.eval(format!("window.NAIApp&&window.NAIApp.onAccountError({payload})"));
     }
 
-    fn callback_generation_success(&self, result: &client::GenerationResult) -> bool {
+    fn callback_generation_success(&self, result: &client::GenerationResult) {
         let entry = match self.cache.store(&result.image_bytes, result.mime_type) {
             Ok(entry) => entry,
             Err(error) => {
                 self.callback_generation_error(&error);
-                return false;
+                return;
             }
         };
         let response = json!({
@@ -243,7 +247,6 @@ impl App {
         });
         let payload = js_string_literal(&response.to_string());
         self.eval(format!("window.NAIApp&&window.NAIApp.onGenerationSuccess({payload})"));
-        true
     }
 
     fn callback_generation_error(&self, error: &AppError) {
@@ -412,7 +415,7 @@ impl App {
 
     pub fn delete_cached_image(self: &Arc<Self>, cache_id: String) {
         let app = self.clone();
-        self.api_worker.execute(move || app.cache.delete(&cache_id));
+        self.gallery_worker.execute(move || app.cache.delete(&cache_id));
     }
 
     /// Backs `https://nai-pocket.invalid/{cache,cache-thumb}/<id>` in the WebView.
@@ -429,7 +432,7 @@ impl App {
 
     pub fn save_image(self: &Arc<Self>, data_url: String) {
         let app = self.clone();
-        self.api_worker.execute(move || match app.write_image_to_gallery(&data_url) {
+        self.gallery_worker.execute(move || match app.write_image_to_gallery(&data_url) {
             Ok(saved) => {
                 let name = js_string_literal(&saved.display_name);
                 app.eval(format!("window.NAIApp&&window.NAIApp.onImageSaved({name})"));
@@ -445,7 +448,7 @@ impl App {
     /// monthly `yyMM_N` sequence.
     pub fn save_cached_image(self: &Arc<Self>, cache_id: String, requested_name: Option<String>) {
         let app = self.clone();
-        self.api_worker.execute(move || {
+        self.gallery_worker.execute(move || {
             let quoted_id = js_string_literal(&cache_id);
             match app.write_cached_image_to_gallery(&cache_id, requested_name.as_deref()) {
                 Ok(saved) => {
@@ -842,6 +845,28 @@ mod tests {
             assert!(Instant::now() < deadline, "timed out");
             thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn generation_is_independent_of_balance_and_gallery_work() {
+        let (app, platform, root) = setup("independent-workers");
+        let (release, wait) = mpsc::channel();
+        app.account_worker.execute(move || { let _ = wait.recv(); });
+        let (saved, saving) = mpsc::channel();
+        app.gallery_worker.execute(move || { let _ = saving.recv(); });
+        // No token is installed. All refreshes before the worker is ready
+        // should result in one callback, while generation can finish now.
+        for _ in 0..10 { app.refresh_account(); }
+        app.generate_image("{}".to_owned());
+        wait_until(|| !platform.scripts.lock().unwrap().is_empty());
+        assert!(platform.scripts.lock().unwrap()[0].contains("onGenerationError"));
+        release.send(()).unwrap();
+        saved.send(()).unwrap();
+        let (done, finished) = mpsc::channel();
+        app.account_worker.execute(move || { let _ = done.send(()); });
+        finished.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(platform.scripts.lock().unwrap().len(), 2);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

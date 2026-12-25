@@ -50,7 +50,8 @@ pub struct GeneratedImageCache {
     directory: PathBuf,
     thumbnail_directory: PathBuf,
     metadata_directory: PathBuf,
-    lock: Mutex<()>,
+    // Newest first. Rebuilt from originals on launch, never persisted separately.
+    index: Mutex<Vec<(PathBuf, i64)>>,
 }
 
 impl GeneratedImageCache {
@@ -59,44 +60,47 @@ impl GeneratedImageCache {
             directory: files_directory.join("generated_image_archive"),
             thumbnail_directory: files_directory.join("generated_image_archive_thumbnails"),
             metadata_directory: files_directory.join("generated_image_archive_metadata"),
-            lock: Mutex::new(()),
+            index: Mutex::new(Vec::new()),
         };
         if let Some(legacy) = legacy_cache_directory {
             migrate_directory(&legacy.join("generated_images"), &cache.directory);
             migrate_directory(&legacy.join("generated_image_thumbnails"), &cache.thumbnail_directory);
         }
-        cache.prune_to_limit(MAX_ENTRIES);
+        {
+            let mut files = cache.guard();
+            *files = cache.scan_originals();
+            cache.prune_to_limit(&mut files, MAX_ENTRIES);
+        }
         cache
     }
 
-    fn guard(&self) -> std::sync::MutexGuard<'_, ()> {
-        self.lock.lock().unwrap_or_else(|e| e.into_inner())
+    fn guard(&self) -> std::sync::MutexGuard<'_, Vec<(PathBuf, i64)>> {
+        self.index.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn store(&self, image_bytes: &[u8], mime_type: &str) -> AppResult<Entry> {
-        let _guard = self.guard();
         if image_bytes.is_empty() {
             return Err(AppError::msg("빈 이미지입니다."));
         }
+        // Decoding a large image must not block reads of unrelated thumbnails.
+        let thumbnail = create_thumbnail_bytes(image_bytes)?;
+        let thumbnail_data_url = format!("data:image/jpeg;base64,{}", STANDARD.encode(&thumbnail));
         let mime_type = normalize_mime(mime_type);
-        fs::create_dir_all(&self.directory).map_err(|_| AppError::msg("임시 이미지 폴더를 만들 수 없습니다."))?;
         let id = format!("img_{}", random_hex(16));
         let original = self.directory.join(format!("{id}{}", extension_for(mime_type)));
-        write_file(&original, image_bytes)?;
-
-        match create_thumbnail_bytes(image_bytes) {
-            Ok(thumbnail) => {
-                // The original remains usable; a thumbnail can be regenerated on demand.
-                let _ = self.write_thumbnail(&id, &thumbnail);
-                let thumbnail_data_url = format!("data:image/jpeg;base64,{}", STANDARD.encode(&thumbnail));
-                self.prune_to_limit(MAX_ENTRIES);
-                Ok(Entry { id, mime_type, thumbnail_data_url })
-            }
-            Err(error) => {
-                let _ = fs::remove_file(&original);
-                Err(error)
-            }
+        let mut files = self.guard();
+        fs::create_dir_all(&self.directory).map_err(|_| AppError::msg("임시 이미지 폴더를 만들 수 없습니다."))?;
+        if let Err(error) = write_file(&original, image_bytes) {
+            let _ = fs::remove_file(&original);
+            return Err(error);
         }
+        // A missing thumbnail can be regenerated from the original.
+        let _ = self.write_thumbnail(&id, &thumbnail);
+        let modified = modified_millis(&original);
+        let at = files.partition_point(|(_, time)| *time > modified);
+        files.insert(at, (original, modified));
+        self.prune_to_limit(&mut files, MAX_ENTRIES);
+        Ok(Entry { id, mime_type, thumbnail_data_url })
     }
 
     pub fn resolve(&self, id: &str) -> Option<CachedFile> {
@@ -116,10 +120,9 @@ impl GeneratedImageCache {
 
     // A stable, lightweight snapshot. Only the visible original needs full metadata.
     pub fn archive_index(&self) -> Vec<(String, i64, &'static str)> {
-        let _guard = self.guard();
-        self.originals_newest_first().into_iter().filter_map(|(path, time)| {
+        self.guard().iter().filter_map(|(path, time)| {
             let (id, ext) = split_id(path.file_name()?.to_str()?)?;
-            Some((id.to_owned(), time, mime_for_extension(ext)))
+            Some((id.to_owned(), *time, mime_for_extension(ext)))
         }).collect()
     }
 
@@ -130,10 +133,11 @@ impl GeneratedImageCache {
 
     pub fn delete_archived(&self, id: &str) -> bool {
         if !valid_id(id) { return false; }
-        let _guard = self.guard();
+        let mut files = self.guard();
         if let Some(file) = self.resolve_unlocked(id) {
             if fs::remove_file(file.path).is_err() { return false; }
         }
+        files.retain(|(path, _)| path.file_stem().and_then(|s| s.to_str()) != Some(id));
         // Images auto-pruned since selection are also absent from this snapshot.
         self.remove_sidecars(id);
         true
@@ -164,13 +168,11 @@ impl GeneratedImageCache {
     }
 
     pub fn count_entries(&self) -> usize {
-        let _guard = self.guard();
-        self.originals_newest_first().len()
+        self.guard().len()
     }
 
     pub fn list_entries(&self, offset: usize, limit: usize) -> Vec<CachedEntry> {
-        let _guard = self.guard();
-        let files = self.originals_newest_first();
+        let files = self.guard();
         let start = offset.min(files.len());
         let end = files.len().min(start + limit.clamp(1, 50));
         files[start..end]
@@ -201,7 +203,7 @@ impl GeneratedImageCache {
         }
     }
 
-    fn originals_newest_first(&self) -> Vec<(PathBuf, i64)> {
+    fn scan_originals(&self) -> Vec<(PathBuf, i64)> {
         let mut files: Vec<(PathBuf, i64)> = list_files(&self.directory)
             .into_iter()
             .filter(|p| p.file_name().and_then(|n| n.to_str()).and_then(split_id).is_some())
@@ -248,25 +250,17 @@ impl GeneratedImageCache {
         }
     }
 
-    fn prune_to_limit(&self, limit: usize) {
-        let mut files: Vec<(PathBuf, i64)> = list_files(&self.directory)
-            .into_iter()
-            .map(|p| {
-                let modified = modified_millis(&p);
-                (p, modified)
-            })
-            .collect();
-        if files.len() <= limit {
-            return;
-        }
-        files.sort_by_key(|f| f.1);
-        let excess = files.len() - limit;
-        for (path, _) in files.into_iter().take(excess) {
-            let id = path.file_name().and_then(|n| n.to_str()).and_then(split_id).map(|(id, _)| id.to_owned());
-            let _ = fs::remove_file(&path);
-            if let Some(id) = id {
-                self.remove_sidecars(&id);
+    fn prune_to_limit(&self, files: &mut Vec<(PathBuf, i64)>, limit: usize) {
+        while files.len() > limit {
+            let path = &files.last().unwrap().0;
+            if let Err(e) = fs::remove_file(path) {
+                // Retry a failed eviction later, without deleting a newer image.
+                if e.kind() != std::io::ErrorKind::NotFound { break; }
             }
+            if let Some((id, _)) = path.file_name().and_then(|n| n.to_str()).and_then(split_id) {
+                self.remove_sidecars(id);
+            }
+            files.pop();
         }
     }
 }
@@ -450,6 +444,26 @@ mod tests {
     }
 
     #[test]
+    fn index_tracks_pruning_restart_and_delete() {
+        let root = temp_dir("index-lifecycle");
+        let cache = GeneratedImageCache::new(&root, None);
+        let png = sample_png(8, 8);
+        let old = cache.store(&png, "png").unwrap().id;
+        cache.save_metadata(&old, "{}");
+        let new = cache.store(&png, "png").unwrap().id;
+        cache.prune_to_limit(&mut cache.guard(), 1);
+        assert_eq!(cache.count_entries(), 1);
+        assert!(!cache.metadata_file(&old).exists());
+        assert!(cache.resolve(&old).is_none());
+        assert_eq!(cache.archive_index()[0].0, new);
+        let reopened = GeneratedImageCache::new(&root, None);
+        assert_eq!(cache.archive_index(), reopened.archive_index());
+        assert!(reopened.delete_archived(&new));
+        assert!(reopened.archive_index().is_empty());
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn listing_is_newest_first_and_paged() {
         let files = temp_dir("cache-order");
         let cache = GeneratedImageCache::new(&files, None);
@@ -459,6 +473,8 @@ mod tests {
             let path = cache.resolve(id).unwrap().path;
             set_modified_millis(&path, 1_000_000 + i as i64 * 1000).unwrap();
         }
+        // External timestamps are picked up on the next launch.
+        let cache = GeneratedImageCache::new(&files, None);
         let listed: Vec<String> = cache.list_entries(0, 2).into_iter().map(|e| e.id).collect();
         assert_eq!(listed, vec![ids[2].clone(), ids[1].clone()]);
         let second: Vec<String> = cache.list_entries(2, 2).into_iter().map(|e| e.id).collect();

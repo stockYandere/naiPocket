@@ -22,7 +22,7 @@ mkdir -p build-release/classes build-release/dex build-release/generated dist
 java -m jdk.compiler/com.sun.tools.javac.Main -source 17 -target 17 -encoding UTF-8 -cp "$NAI_ANDROID_JAR" -d build-release/classes app/src/main/java/com/example/novelaiaccount/*.java build-release/generated/com/example/novelaiaccount/R.java
 java -m jdk.jartool/sun.tools.jar.Main cf build-release/classes.jar -C build-release/classes .
 "$NAI_BUILD_TOOLS/d8" --min-api 23 --lib "$NAI_ANDROID_JAR" --output build-release/dex build-release/classes.jar
-for test in random-persistence seed-flow history-scroll history-viewer random-editing tag-tap-copyright random-group-details frequent-words prompt-characters prompt-set-characters prompt-set-results cleanup-favorites shared-image-import shared-prompt-set duo-mode duo-batch ui-smoke; do node "tests/$test.js"; done
+for test in random-persistence seed-flow history-scroll history-viewer random-editing tag-tap-copyright random-group-details frequent-words prompt-characters prompt-set-characters prompt-set-results cleanup-favorites shared-image-import shared-prompt-set duo-mode duo-batch performance ui-smoke; do node "tests/$test.js"; done
 cp build-release/resources.apk build-release/unsigned.apk
 (cd build-release/dex && zip -q -u ../unsigned.apk classes.dex)
 mkdir -p build-release/native/lib && cp -r app/src/main/jniLibs/. build-release/native/lib/

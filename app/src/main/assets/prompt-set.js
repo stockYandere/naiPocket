@@ -1076,6 +1076,7 @@
   }
 
   function finish(reason) {
+    flushBalance();
     clearTimeout(run.timer);
     var current = promptSet().items[run.currentIndex];
     if (current && current.status === 'generating') current.status = 'pending';

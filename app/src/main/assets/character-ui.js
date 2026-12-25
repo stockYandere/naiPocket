@@ -505,6 +505,7 @@
     if (!rect.width || !rect.height) return;
     var character = state.characters[state.positionEditorIndex];
     if (!character) return;
+    if (window.NAIDraft) NAIDraft.mark();
     character.x = Number(clamp((event.clientX - rect.left) / rect.width, 0.035, 0.965).toFixed(3));
     character.y = Number(clamp((event.clientY - rect.top) / rect.height, 0.035, 0.965).toFixed(3));
     var marker = q('[data-marker-index="' + state.positionEditorIndex + '"]', canvas);

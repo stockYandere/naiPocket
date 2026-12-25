@@ -900,6 +900,7 @@
   }
 
   function finish(reason) {
+    flushBalance();
     clearTimeout(run.timer);
     var p = project();
     var current = p.lines[run.currentIndex];
