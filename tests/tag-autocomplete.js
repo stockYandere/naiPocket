@@ -248,7 +248,8 @@ function checkWardrobe() {
   await phone.page.keyboard.press('Control+A');await phone.page.keyboard.press('Delete');await phone.page.keyboard.type('bad ha');
   assert(await phone.page.locator('#tagSuggest').isHidden(),'no row while the keyboard is closed');
   await phone.page.setViewportSize({width:360,height:340});
-  await phone.page.waitForFunction(()=>!document.querySelector('#tagSuggest').classList.contains('hidden'));
+  // The first keyboard resize can precede creation of the suggestion row.
+  await phone.page.locator('#tagSuggest').waitFor({state:'visible'});
   const phoneBar=await phone.page.locator('#tagSuggest').boundingBox(),phoneFooter=await phone.page.locator('footer').boundingBox();
   assert(Math.abs(phoneBar.y+phoneBar.height-340)<=1&&phoneFooter.y+phoneFooter.height<=phoneBar.y+1,JSON.stringify({phoneBar,phoneFooter}));
   assert.strictEqual((await chips(phone.page))[0],'bad hands');
