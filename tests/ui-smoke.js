@@ -961,7 +961,7 @@ promptSetRuntime.document.querySelector('#promptSetSourcePreviewModal').click();
 assert.strictEqual(promptSetRuntime.document.querySelector('#promptSetSourcePreviewModal').classList.contains('hidden'), true,
   'source image preview did not close after tapping outside the image');
 evaluate(promptSetRuntime, 'NAIPromptSet.openPromptEditor("main")');
-assert.strictEqual(promptSetRuntime.document.querySelector('.prompt-set-prompt-card').classList.contains('character-mode'), false,
+assert.strictEqual(promptSetRuntime.document.querySelector('#promptSetPromptModal .prompt-set-prompt-card').classList.contains('character-mode'), false,
   'main prompt editor incorrectly kept character-only grid rows');
 promptSetRuntime.document.querySelector('#promptSetPromptEditor').value = 'edited main prompt';
 promptSetRuntime.document.querySelector('#applyPromptSetPrompt').click();

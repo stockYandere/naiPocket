@@ -25,6 +25,10 @@ async function checkSetMainImport(page) {
     await chooser.setFiles({name:'source.png',mimeType:'image/png',buffer});
   };
   const snapshot = () => page.evaluate(()=>state.promptSet);
+  await page.click('[data-inline-expand="character"]');
+  assert(await page.isVisible('#promptSetPromptModal .prompt-set-prompt-card.character-mode'));
+  assert.strictEqual(await page.locator('#setMainImportModal .character-mode').count(),0);
+  await page.click('#cancelPromptSetPrompt');
   const before = await snapshot();
   const globalPrompts = () => page.evaluate(()=>[state.mainPositive,state.mainNegative,state.characters]);
   const original = await globalPrompts();

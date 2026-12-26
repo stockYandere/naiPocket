@@ -499,7 +499,7 @@
       : '캐릭터별 긍정·부정 프롬프트를 수정합니다.';
     q('#promptSetPositive').classList.toggle('active', editor.tab === 'positive');
     q('#promptSetNegative').classList.toggle('active', editor.tab === 'negative');
-    q('.prompt-set-prompt-card').classList.toggle('character-mode', editor.mode === 'character');
+    q('#promptSetPromptModal .prompt-set-prompt-card').classList.toggle('character-mode', editor.mode === 'character');
     renderCharacterNav();
     q('#promptSetPromptEditor').dataset.outfitTarget = (editor.mode === 'main' ? 'main' : 'C' + editor.characterIndex) + ':' + editor.tab;
     q('#promptSetPromptEditor').value = editorValue();
@@ -521,7 +521,7 @@
 
   function closePromptEditor() {
     q('#promptSetPromptModal').classList.add('hidden');
-    q('.prompt-set-prompt-card').classList.remove('character-mode');
+    q('#promptSetPromptModal .prompt-set-prompt-card').classList.remove('character-mode');
     editor.draft = null;
   }
 
