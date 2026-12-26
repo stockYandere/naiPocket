@@ -7,6 +7,72 @@ const executable=process.env.NAI_CHROMIUM_PATH;
 function chunk(type,text){const body=Buffer.from(text),n=Buffer.alloc(4);n.writeUInt32BE(body.length);return Buffer.concat([n,Buffer.from(type),body,Buffer.alloc(4)]);}
 const imageBase=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVb4AAAAASUVORK5CYII=','base64');
 const oneImage=Buffer.concat([imageBase.subarray(0,imageBase.length-12),chunk('tEXt','Software\0NovelAI'),chunk('tEXt','Comment\0'+JSON.stringify({prompt:'single image imported',uc:'bad quality',seed:42,width:640,height:960,steps:19,scale:4.2,sampler:'k_euler',model:'nai-diffusion-5-full',v4_prompt:{caption:{base_caption:'single image imported',char_captions:[{char_caption:'vila_(reverse:1999), dress',centers:[{x:.2,y:.4}]}]}}})),imageBase.subarray(imageBase.length-12)]);
+async function checkSetMainImport(page) {
+  await page.evaluate(() => {
+    state.promptSet = {title:'26 cuts', currentIndex:25, selectedIds:['cut1'],
+      items:Array.from({length:26}, (_, i) => ({
+        id:'cut'+i, storyboard:true, seed:100+i, positionMode:'custom', width:832, height:1216,
+        mainPositive:'scene '+i, mainNegative:'old negative '+i, status:'done', cacheId:'result'+i,
+        characters:Array.from({length:i%4}, (_, c)=>({
+          positive:'character '+i+'-'+c, negative:'negative '+c, x:.2*c, y:.7
+        }))
+      }))};
+    NAIPromptSet.open();
+  });
+  const pick = async buffer => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'),page.click('#importSetMain')]);
+    assert(!chooser.isMultiple());
+    await chooser.setFiles({name:'source.png',mimeType:'image/png',buffer});
+  };
+  const snapshot = () => page.evaluate(()=>state.promptSet);
+  const before = await snapshot();
+  const globalPrompts = () => page.evaluate(()=>[state.mainPositive,state.mainNegative,state.characters]);
+  const original = await globalPrompts();
+  await pick(imageBase);
+  await page.waitForFunction(()=>document.querySelector('#setMainImportHint').textContent.includes('없어요'));
+  assert(await page.isDisabled('#applySetMainImport'));
+  await page.click('#cancelSetMainImport');
+  await pick(oneImage);
+  await page.waitForSelector('#applySetMainImport:enabled');
+  assert.strictEqual(await page.inputValue('#setMainPositive'),'single image imported');
+  assert.strictEqual(await page.inputValue('#setMainNegative'),'bad quality');
+  assert.strictEqual(await page.textContent('#applySetMainImport'),'26개 일괄 적용');
+  await page.fill('#setMainPositive','discard me');
+  await page.evaluate(()=>NAIApp.handleSystemBack());
+  assert(await page.isHidden('#setMainImportModal'));
+  assert.deepStrictEqual(await snapshot(),before);
+  await pick(oneImage);
+  await page.waitForSelector('#applySetMainImport:enabled');
+  await page.fill('#setMainPositive','shared scene\nnew style');
+  await page.fill('#setMainNegative','shared negative');
+  assert(await page.evaluate(()=>['setMainPositive','setMainNegative','applySetMainImport'].every(id=>{
+    const r=document.getElementById(id).getBoundingClientRect();
+    return r.height>=36 && r.bottom<=innerHeight && r.right<=innerWidth;
+  })));
+  await page.evaluate(()=>{window.realSave=AndroidNovelAI.saveDraft; AndroidNovelAI.saveDraft=()=>false;});
+  await page.click('#applySetMainImport');
+  assert.deepStrictEqual(await snapshot(),before);
+  assert(await page.isVisible('#setMainImportModal'));
+  await page.evaluate(()=>{AndroidNovelAI.saveDraft=window.realSave;});
+  await page.click('#applySetMainImport');
+  assert(await page.isHidden('#setMainImportModal'));
+  const after = await snapshot();
+  assert.strictEqual(after.currentIndex,25);
+  assert.deepStrictEqual(after.selectedIds,before.selectedIds);
+  assert.deepStrictEqual(after.items,before.items.map(item=>({...item,
+    mainPositive:'shared scene\nnew style',mainNegative:'shared negative',status:'pending'})));
+  assert.deepStrictEqual(await globalPrompts(),original);
+  assert.deepStrictEqual(await page.evaluate(()=>JSON.parse(window._savedDraft).promptSet.items),after.items);
+  const requests = await page.evaluate(()=>state.promptSet.items.map((_,i)=>NAIPromptSet.buildRequest(i)));
+  requests.forEach((request,i)=>{
+    assert.strictEqual(request.prompt,after.items[i].mainPositive);
+    assert.strictEqual(request.negativePrompt,after.items[i].mainNegative);
+    assert.deepStrictEqual(request.characters,before.items[i].characters);
+    assert.strictEqual(request.seed,before.items[i].seed);
+  });
+  await page.click('#closePromptSet');
+}
+
 async function checkDuo(page) {
   const click = selector => page.locator(selector).first().click();
   await page.evaluate(() => {
@@ -299,6 +365,7 @@ async function checkArchiveManagement(page) {
    await page.route('https://nai-pocket.invalid/cache/**',route=>route.fulfill({contentType:'image/png',body:imageBase}));
    await page.addInitScript(({random})=>{window._savedDraft='';window._savedPreferences='';window.AndroidNovelAI={loadDraft:()=>window._savedDraft,saveDraft:v=>(window._savedDraft=v,true),loadRandomPreferences:()=>window._savedPreferences,saveRandomPreferences:v=>(window._savedPreferences=v,true),loadSeedPreferences:()=>'',saveSeedPreferences:()=>true,loadFrequentWords:()=>'',saveFrequentWords:()=>true,loadRandomAsset:n=>random[n]||'',hasToken:()=>false,isBackgroundExecutionAllowed:()=>true,shouldShowBackgroundSetup:()=>false,listArchivedImages:()=>JSON.stringify({total:0,max:1000,page:0,pageSize:6,items:[]})};},{random});
    await page.goto('file://'+path.join(assets,'v01139.html'));
+   await checkSetMainImport(page);
    await page.evaluate(()=>{state.promptSet={version:2,title:'모바일 편집',currentIndex:0,items:[{id:'a',sourceName:'Arca-a.webp',mainPositive:'1girl, artist:na_tarapisu153 ::, eternity_(reverse:1999), long hair, nsfw, cafe, '+Array(1000).fill('quality').join(', '),mainNegative:'nsfw',characters:[{positive:'vertin_(reverse:1999), blue eyes, red dress, sitting',negative:'bad hands',x:.2,y:.4}]},{id:'b',sourceName:'Arca-b.webp',mainPositive:'forest',characters:[]}]};NAITagFavorites.toggle({category:'characters',prompt:'vila_(reverse:1999)',label:'빌라',pinned:true});NAITagFavorites.toggle({category:'outfits',prompt:'blue dress, loafers',label:'파란 원피스',pinned:true});NAIPromptSet.open();});
    const extra=async id=>{await page.locator('#cleanupPromptSet').click();assert.strictEqual(await page.locator('#cleanupExtraTools').evaluate(e=>e.open),false);await page.locator('#cleanupExtraTools summary').click();await page.locator(id).click();};
    assert.strictEqual(await page.locator('#reviewPromptSet,#viewPromptSetSource,#setContentSummary,#setWorkspace,#setScopeToolbar,.prompt-set-source-card').count(),0);

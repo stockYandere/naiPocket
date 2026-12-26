@@ -3,6 +3,7 @@
 
   var MAX_ITEMS = 200;
   var importSerial = 0;
+  var mainImport = null;
   var MAX_PROMPT = 12000;
   var MAX_PREVIEW_LENGTH = 70000;
   var PAGE_SIZE = 5;
@@ -238,6 +239,10 @@
     q('#cleanupPromptSet').onclick = function () { if (window.NAIPromptCleanup) NAIPromptCleanup.open('set'); };
     q('#collectPromptSetCharacters').onclick = openCharacterCollector;
     q('#clearPromptSet').onclick = deleteSet;
+    q('#importSetMain').onclick = function () {
+      if (mainImportBusy()) { q('#promptSetSummary').textContent = '생성을 마친 뒤 이미지를 불러오세요.'; return; }
+      q('#setMainImageFile').click();
+    };
     q('#replacePromptSet').onclick = function () {
       if (run.active) { toast('연속 생성을 중단한 뒤 새 이미지를 선택해 주세요.'); return; }
       q('#imageFileInput').click();
@@ -268,6 +273,7 @@
   }
 
   function close() {
+    closeMainImport();
     if (window.NAIHistoryViewer && NAIHistoryViewer.isOpen()) NAIHistoryViewer.close();
     closeSourcePreview();
     closeReview();
@@ -391,7 +397,7 @@
   function inlineCard(item,kind){
     var main=kind==='main',tab=inlineTab[kind],ci=Math.min(inlineCharacter,Math.max(0,item.characters.length-1)),c=item.characters[ci];
     var value=main?(tab==='positive'?item.mainPositive:item.mainNegative):(c?(tab==='positive'?c.positive:c.negative):'');
-    var nav=main?'':'<div class="ux-inline-nav"><button data-inline-move="-1" aria-label="이전 캐릭터">‹</button><span id="setInlineCharacterCount">'+(item.characters.length?'C'+(ci+1)+' / '+item.characters.length:'캐릭터 없음')+'</span><button data-inline-move="1" aria-label="다음 캐릭터">›</button><button id="setInlineAdd" aria-label="캐릭터 추가">＋</button></div>';
+    var nav=main?'<div class="ux-inline-nav"><button id="importSetMain" aria-label="이미지 불러오기 · 메인 일괄 교체"'+(run.active?' disabled':'')+'>이미지 불러오기</button></div>':'<div class="ux-inline-nav"><button data-inline-move="-1" aria-label="이전 캐릭터">‹</button><span id="setInlineCharacterCount">'+(item.characters.length?'C'+(ci+1)+' / '+item.characters.length:'캐릭터 없음')+'</span><button data-inline-move="1" aria-label="다음 캐릭터">›</button><button id="setInlineAdd" aria-label="캐릭터 추가">＋</button></div>';
     return '<section class="prompt-set-editor-button ux-inline-card" data-inline-card="'+kind+'"><strong>'+(main?'메인 프롬프트':'캐릭터 프롬프트')+'</strong><div class="ux-inline-tabs"><button data-inline-kind="'+kind+'" data-inline-tab="positive" class="'+(tab==='positive'?'active':'')+'">긍정</button><button data-inline-kind="'+kind+'" data-inline-tab="negative" class="'+(tab==='negative'?'active':'')+'">부정</button><button data-inline-expand="'+kind+'" aria-label="프롬프트 크게 편집">확대</button></div>'+nav+'<textarea id="setInline'+(main?'Main':'Character')+'" class="prompt-set-preview ux-inline-input" maxlength="'+MAX_PROMPT+'" aria-label="'+(main?'메인':'C'+(ci+1))+' '+(tab==='positive'?'긍정':'부정')+'" placeholder="'+(main?'메인 프롬프트':'캐릭터 태그를 입력하세요')+'"'+(run.active?' disabled':'')+'>'+escapeHtml(value)+'</textarea></section>';
   }
   function rememberInline(){
@@ -714,8 +720,98 @@
     });
   }
 
+  function mainImportBusy() {
+    return run.active || awaitingNotification || state.generating ||
+      (window.NAIAutoUI && NAIAutoUI.isRunning()) ||
+      (window.NAILyricSequence && NAILyricSequence.isRunning());
+  }
+
+  function closeMainImport() {
+    mainImport = null;
+    q('#setMainImportModal').classList.add('hidden');
+    q('#setMainPositive').value = q('#setMainNegative').value = '';
+    q('#applySetMainImport').disabled = true;
+  }
+
+  async function readMainImport() {
+    var input = q('#setMainImageFile'), files = Array.from(input.files || []);
+    input.value = '';
+    if (!files.length || !isOpen()) return;
+    if (files.length !== 1 || !isLikelyImageFile(files[0])) {
+      q('#promptSetSummary').textContent = '메인을 가져올 이미지를 한 장만 선택하세요.';
+      return;
+    }
+    var set = promptSet();
+    if (!set.items.length || mainImportBusy()) return;
+    var draft = mainImport = {serial: ++importSerial, ids: set.items.map(function (item) { return item.id; })};
+    var positive = q('#setMainPositive'), negative = q('#setMainNegative');
+    var hint = q('#setMainImportHint'), apply = q('#applySetMainImport');
+    positive.value = negative.value = '';
+    positive.disabled = negative.disabled = apply.disabled = true;
+    apply.textContent = set.items.length + '개 일괄 적용';
+    hint.textContent = '이미지에서 메인 프롬프트를 읽고 있어요…';
+    q('#setMainImportModal').classList.remove('hidden');
+    try {
+      var meta = await readImageMetadata(files[0]);
+      if (mainImport !== draft || draft.serial !== importSerial) return;
+      if (typeof meta.mainPositive !== 'string' || typeof meta.mainNegative !== 'string' ||
+          (!meta.mainPositive.trim() && !meta.mainNegative.trim())) {
+        hint.textContent = '메인 프롬프트가 없어요. 생성 정보가 담긴 원본 이미지를 선택하세요.';
+        return;
+      }
+      if (meta.mainPositive.length > MAX_PROMPT || meta.mainNegative.length > MAX_PROMPT) {
+        hint.textContent = '이미지의 메인 프롬프트가 12,000자를 초과해 불러올 수 없어요.';
+        return;
+      }
+      positive.value = meta.mainPositive;
+      negative.value = meta.mainNegative;
+      positive.disabled = negative.disabled = apply.disabled = false;
+      hint.textContent = '모든 번호의 긍정·부정을 함께 바꿔요. 캐릭터와 생성 설정은 유지해요.';
+    } catch (error) {
+      if (mainImport === draft) hint.textContent = '이미지를 읽지 못했어요. 다른 원본 이미지를 선택하세요.';
+    }
+  }
+
+  function applyMainImport() {
+    var apply = q('#applySetMainImport'), hint = q('#setMainImportHint');
+    if (!mainImport || apply.disabled) return;
+    if (mainImportBusy()) { hint.textContent = '생성이 끝나면 다시 적용하세요.'; return; }
+    var set = promptSet();
+    if (mainImport.serial !== importSerial || set.items.length !== mainImport.ids.length ||
+        set.items.some(function (item, i) { return item.id !== mainImport.ids[i]; })) {
+      closeMainImport();
+      q('#promptSetSummary').textContent = '세트가 바뀌었어요. 이미지를 다시 불러오세요.';
+      return;
+    }
+    var positive = q('#setMainPositive').value, negative = q('#setMainNegative').value;
+    if (!positive.trim() && !negative.trim()) { hint.textContent = '메인 프롬프트를 입력하세요.'; return; }
+    if ((!positive.trim() || !negative.trim()) &&
+        !confirm('전체 ' + set.items.length + '개의 메인 ' + (positive.trim() ? '부정' : '긍정') + '을 비우고 적용할까요?')) return;
+
+    // Keep the original set intact until the complete replacement has been saved.
+    var items = set.items.map(function (item) {
+      if (item.mainPositive === positive && item.mainNegative === negative) return item;
+      var next = Object.assign({}, item, {mainPositive: positive, mainNegative: negative});
+      markPending(next);
+      return next;
+    });
+    state.promptSet = Object.assign({}, set, {items: items, updatedAt: new Date().toISOString()});
+    NAIDraft.mark();
+    if (!NAIDraft.flush()) {
+      state.promptSet = set;
+      NAIDraft.mark();
+      hint.textContent = '저장하지 못해 기존 세트를 유지했어요. 다시 적용하세요.';
+      return;
+    }
+    inlineUndo = null;
+    closeMainImport();
+    render();
+    q('#promptSetSummary').textContent += ' · 메인 일괄 적용 완료';
+  }
+
   async function importFiles(fileList, options) {
     options = options || {};
+    if (mainImport) closeMainImport();
     var shared = typeof options.loadFile === 'function';
     var ticket = ++importSerial;
     function current() { return ticket === importSerial && (!options.isCurrent || options.isCurrent()); }
@@ -800,6 +896,7 @@
       }, index));
     }
     if (promptSet().items.length && !confirm('현재 프롬프트 세트를 스토리보드 ' + rows.length + '컷으로 교체할까요?')) return false;
+    closeMainImport();
     ++importSerial;
     var previous = state.promptSet;
     state.promptSet = {version: 2, title: 'MV Storyboard', currentIndex: 0, items: items, updatedAt: new Date().toISOString()};
@@ -1136,6 +1233,7 @@
     }
     var previousBack = window.NAIApp.handleSystemBack;
     window.NAIApp.handleSystemBack = function () {
+      if (mainImport) { closeMainImport(); return true; }
       if (!q('#promptSetSourcePreviewModal').classList.contains('hidden')) {
         closeSourcePreview();
         return true;
@@ -1156,6 +1254,9 @@
     };
   }
 
+  q('#setMainImageFile').onchange = readMainImport;
+  q('#cancelSetMainImport').onclick = q('#closeSetMainImport').onclick = closeMainImport;
+  q('#applySetMainImport').onclick = applyMainImport;
   q('#openPromptSet').onclick = open;
   q('#closePromptSet').onclick = close;
   q('#previewPromptSetResult').onclick = openResultPreview;

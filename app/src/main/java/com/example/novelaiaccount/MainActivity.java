@@ -154,6 +154,7 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (imageFileCallback != null) imageFileCallback.onReceiveValue(null);
                 imageFileCallback = callback;
+                boolean multiple = params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
                 String[] accepts = params == null ? null : params.getAcceptTypes();
                 boolean dataFile = false;
                 if (accepts != null) {
@@ -180,7 +181,7 @@ public class MainActivity extends Activity {
                     intent = new Intent(Intent.ACTION_PICK);
                     intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
                     intent.setPackage("com.sec.android.gallery3d");
-                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
                 }
                 try {
                     startActivityForResult(intent, IMAGE_PICKER_REQUEST);
@@ -192,7 +193,7 @@ public class MainActivity extends Activity {
                             galleryFallback.setDataAndType(
                                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                                     "image/*");
-                            galleryFallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                            galleryFallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
                             startActivityForResult(galleryFallback, IMAGE_PICKER_REQUEST);
                             return true;
                         } catch (Exception ignored) {

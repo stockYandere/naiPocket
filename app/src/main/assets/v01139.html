@@ -170,6 +170,23 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   <div class="prompt-set-head"><div><h2 id="promptSetTitle">프롬프트 세트</h2><p id="promptSetSummary">여러 이미지의 생성 정보를 번호별로 편집합니다.</p></div><div class="prompt-set-head-actions"><button id="previewPromptSetResult" class="prompt-set-compact" disabled>결과 보기</button><button id="closePromptSet" class="modal-close" aria-label="닫기">×</button></div></div>
   <div id="promptSetBody" class="prompt-set-body"></div>
 </div>
+<input id="setMainImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<div id="setMainImportModal" class="prompt-set-prompt-modal hidden" role="dialog" aria-modal="true" aria-labelledby="setMainImportTitle" aria-describedby="setMainImportHint">
+  <div class="prompt-set-prompt-card set-main-import">
+    <div class="prompt-set-prompt-head">
+      <div><h2 id="setMainImportTitle">메인 프롬프트 일괄 교체</h2><p id="setMainImportHint" role="status"></p></div>
+      <button id="closeSetMainImport" class="modal-close" aria-label="닫기">×</button>
+    </div>
+    <label for="setMainPositive">메인 긍정</label>
+    <textarea id="setMainPositive" maxlength="12000" placeholder="비워 두면 모든 번호의 메인 긍정이 지워져요."></textarea>
+    <label for="setMainNegative">메인 부정</label>
+    <textarea id="setMainNegative" maxlength="12000" placeholder="비워 두면 모든 번호의 메인 부정이 지워져요."></textarea>
+    <div class="prompt-set-prompt-actions">
+      <button id="cancelSetMainImport" class="action">취소</button>
+      <button id="applySetMainImport" class="action primary" disabled>일괄 적용</button>
+    </div>
+  </div>
+</div>
 <div id="promptSetReviewModal" class="prompt-set-review-modal hidden" role="dialog" aria-modal="true" aria-labelledby="promptSetReviewTitle">
   <div class="prompt-set-head"><div><h2 id="promptSetReviewTitle">세트 전체 확인</h2><p id="promptSetReviewSummary">프롬프트와 생성 상태를 확인합니다.</p></div><button id="closePromptSetReview" class="modal-close" aria-label="닫기">×</button></div>
   <div id="promptSetReviewList" class="prompt-set-review-list"></div>
