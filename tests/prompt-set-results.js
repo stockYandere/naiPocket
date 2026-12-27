@@ -7,7 +7,59 @@ const source=app=>app.document.querySelector('#historyViewerImage').getAttribute
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function success(app,id){evaluate(app,'NAIApp.onGenerationSuccess('+JSON.stringify(JSON.stringify({cacheId:id,thumbnailDataUrl:'data:image/png;base64,test',seed:123})) +')');}
 function fresh(){const app=createContext();evaluate(app,`state.mainPositive='old main';state.mainNegative='old negative';state.characters=[NAICharacters.normalizeCharacter({fixedPrompt:'old character',randomPrompt:'old random',negative:'old char negative',randomEnabled:true,randomCategories:['weather'],randomSequentialCategories:['weather'],x:.1,y:.9})];state.seedFixed=true;state.seedValue=42;NAISeed.commit();openPanel(2);state.promptSet={version:2,currentIndex:0,items:[{id:'a',sourceName:'a.png',mainPositive:'  sent main a  ',mainNegative:'  sent negative a  ',characters:[{positive:'  char a  ',negative:'  char negative a  ',x:.2,y:.4},{positive:'char a2',negative:'negative a2',x:.8,y:.6}]},{id:'b',sourceName:'b.png',mainPositive:'main b',mainNegative:'negative b',characters:[]},{id:'c',sourceName:'c.png',mainPositive:'main c',characters:[{positive:'char c'}]}]};NAIPromptSet.open()`);return app;}
+function checkNativeQueue() {
+  const app = fresh(), jobs = [], sent = [], timers = [];
+  const set = app.context.NAIPromptSet;
+  const due = job => set.nextFromNativeTimer(job.ticket);
+  app.bridge.isBackgroundExecutionAllowed = () => true;
+  app.bridge.generateImage = raw => sent.push(JSON.parse(raw).prompt);
+  app.bridge.schedulePromptSetNext = (delay, ticket) => {
+    jobs.push({delay, ticket});
+    return true;
+  };
+  // Simulate throttled JS timers. Deliver native signals explicitly, including late ones.
+  app.context.setTimeout = (fn, ms) => { timers.push({fn, ms}); return timers.length; };
+  evaluate(app, 'state.autoSettings.interval=.5;NAIPromptSet.startAll();NAIPromptSet.close()');
+  success(app, 'first');
+  assert.strictEqual(jobs[0].delay, 500);
+  const fallback = timers.find(t => t.ms === 2500);
+  assert(fallback);
+  app.context.NAIAutoUI.nextFromNativeTimer();
+  assert.strictEqual(sent.length, 1);
+  due(jobs[0]);
+  due(jobs[0]);
+  fallback.fn();
+  assert.deepStrictEqual(sent, ['sent main a', 'main b']);
+  app.context.NAIApp.onGenerationError(JSON.stringify({status:503, message:'busy'}));
+  assert.strictEqual(jobs[1].delay, 1500);
+  due(jobs[0]);
+  assert.strictEqual(sent.length, 2);
+  due(jobs[1]);
+  assert.strictEqual(sent[2], 'main b');
+  success(app, 'second');
+  app.context.NAIAutoUI.stopFromNotification();
+  assert(!set.isRunning());
+  due(jobs[2]);
+  assert.strictEqual(sent.length, 3);
+
+  set.startAll();
+  success(app, 'restart');
+  due(jobs[2]);
+  assert.strictEqual(sent.length, 4);
+  due(jobs[3]);
+  success(app, 'restart_b');
+  // When the backup fires first, a late native callback cannot repeat the request.
+  timers.filter(t => t.ms === 2500).pop().fn();
+  due(jobs[4]);
+  assert.deepStrictEqual(sent.slice(3), ['sent main a', 'main b', 'main c']);
+  success(app, 'restart_c');
+  assert(!set.isRunning());
+  assert.strictEqual(app.foregroundCompleteCount, 1);
+  assert.strictEqual(app.lastForegroundCompletion.completed, 3);
+}
+
 async function run(){
+ checkNativeQueue();
  const app=fresh(),preferences=data(app,'({randomSettingsId:state.characters[0].randomSettingsId,randomEnabled:state.characters[0].randomEnabled,randomCategories:state.characters[0].randomCategories,randomSequentialCategories:state.characters[0].randomSequentialCategories})'),settings=data(app,'({model:state.model,sampler:state.sampler,width:state.width,height:state.height,steps:state.steps,scale:state.scale,seed:state.seedValue})');
  assert.strictEqual(app.document.querySelector('#previewPromptSetResult').disabled,true);
  assert.strictEqual(evaluate(app,'NAIPromptSet.openResultPreview()'),false);

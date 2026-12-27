@@ -405,8 +405,10 @@ public class MainActivity extends Activity {
                     webView.evaluateJavascript(
                             "window.NAIAutoUI&&window.NAIAutoUI.stopFromNotification()", null);
                 } else if (AutoGenerationService.ACTION_NEXT_DUE.equals(action)) {
-                    webView.evaluateJavascript(
-                            "window.NAIAutoUI&&window.NAIAutoUI.nextFromNativeTimer()", null);
+                    long ticket = intent.getLongExtra(AutoGenerationService.EXTRA_SET_TICKET, 0L);
+                    webView.evaluateJavascript(ticket == 0L
+                            ? "window.NAIAutoUI&&window.NAIAutoUI.nextFromNativeTimer()"
+                            : "window.NAIPromptSet&&window.NAIPromptSet.nextFromNativeTimer(" + ticket + ")", null);
                 }
             }
         };
@@ -572,10 +574,9 @@ public class MainActivity extends Activity {
         } catch (RuntimeException ignored) {}
     }
 
-    private boolean scheduleAutoGenerationNext(long delayMs) {
+    private boolean scheduleAutoGenerationNext(long delayMs, long setTicket) {
         try {
-            startService(AutoGenerationService.scheduleNext(this, delayMs));
-            return true;
+            return startService(AutoGenerationService.scheduleNext(this, delayMs, setTicket)) != null;
         } catch (RuntimeException ignored) {
             return false;
         }
@@ -977,7 +978,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean scheduleAutoGenerationNext(long delayMs) {
-            return MainActivity.this.scheduleAutoGenerationNext(delayMs);
+            return MainActivity.this.scheduleAutoGenerationNext(delayMs, 0L);
+        }
+
+        @JavascriptInterface
+        public boolean schedulePromptSetNext(long delayMs, long ticket) {
+            return ticket > 0L && MainActivity.this.scheduleAutoGenerationNext(delayMs, ticket);
         }
 
         @JavascriptInterface

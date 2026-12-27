@@ -36,6 +36,7 @@ public final class AutoGenerationService extends Service {
     private static final String EXTRA_INFINITE = "infinite";
     private static final String EXTRA_STATUS = "status";
     private static final String EXTRA_DELAY_MS = "delay_ms";
+    static final String EXTRA_SET_TICKET = "set_ticket";
     private static final String CHANNEL_ID = "nai_auto_generation";
     private static final int NOTIFICATION_ID = 4021;
     private static final long MAX_NEXT_DELAY_MS = 120_000L;
@@ -47,8 +48,7 @@ public final class AutoGenerationService extends Service {
     private int target;
     private boolean infinite;
     private String status = "이미지 생성 중";
-    private final Runnable nextGenerationDue = () -> sendBroadcast(
-            new Intent(ACTION_NEXT_DUE).setPackage(getPackageName()));
+    private Runnable nextGenerationDue;
 
     public static Intent command(Context context, String action, int completed,
                                  int target, boolean infinite, String status) {
@@ -60,9 +60,10 @@ public final class AutoGenerationService extends Service {
                 .putExtra(EXTRA_STATUS, status == null ? "" : status);
     }
 
-    public static Intent scheduleNext(Context context, long delayMs) {
+    public static Intent scheduleNext(Context context, long delayMs, long setTicket) {
         return new Intent(context, AutoGenerationService.class)
                 .setAction(ACTION_SCHEDULE_NEXT)
+                .putExtra(EXTRA_SET_TICKET, setTicket)
                 .putExtra(EXTRA_DELAY_MS,
                         Math.max(100L, Math.min(MAX_NEXT_DELAY_MS, delayMs)));
     }
@@ -118,9 +119,12 @@ public final class AutoGenerationService extends Service {
 
         acquireWakeLock();
         if (ACTION_SCHEDULE_NEXT.equals(action)) {
-            long delayMs = intent == null ? 100L
-                    : intent.getLongExtra(EXTRA_DELAY_MS, 100L);
+            long delayMs = intent.getLongExtra(EXTRA_DELAY_MS, 100L);
+            long setTicket = intent.getLongExtra(EXTRA_SET_TICKET, 0L);
             cancelScheduledNext();
+            nextGenerationDue = () -> sendBroadcast(
+                    new Intent(ACTION_NEXT_DUE).setPackage(getPackageName())
+                            .putExtra(EXTRA_SET_TICKET, setTicket));
             scheduler.postDelayed(nextGenerationDue,
                     Math.max(100L, Math.min(MAX_NEXT_DELAY_MS, delayMs)));
         } else if (ACTION_START.equals(action)) {
@@ -255,7 +259,8 @@ public final class AutoGenerationService extends Service {
     }
 
     private void cancelScheduledNext() {
-        if (scheduler != null) scheduler.removeCallbacks(nextGenerationDue);
+        if (nextGenerationDue != null) scheduler.removeCallbacks(nextGenerationDue);
+        nextGenerationDue = null;
     }
 
     private void stopForegroundCompat() {

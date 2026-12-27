@@ -7,10 +7,12 @@
   var MAX_PROMPT = 12000;
   var MAX_PREVIEW_LENGTH = 70000;
   var PAGE_SIZE = 5;
+  // Zero is reserved for ordinary auto-generation. Never reuse a ticket on restart.
+  var nextTicket = Date.now();
   var run = {
     active: false, waiting: false, stop: false, queue: [], position: 0,
     completed: 0, failures: 0, attempts: 0, currentIndex: -1,
-    sentSignature: '', sentRequest: null, timer: null
+    sentSignature: '', sentRequest: null, timer: null, ticket: 0
   };
   var awaitingNotification = false;
   var pendingStart = null;
@@ -975,6 +977,10 @@
         return;
       }
     }
+    if (indices.length > 1 && AndroidNovelAI.isBackgroundExecutionAllowed &&
+        AndroidNovelAI.isBackgroundExecutionAllowed() !== true) {
+      toast('배터리 제한 중 · 다른 앱에서도 이어가려면 계정에서 백그라운드 실행을 설정해 주세요.');
+    }
     pendingStart = indices.slice();
     if (AndroidNovelAI.prepareAutoGenerationNotification &&
         AndroidNovelAI.prepareAutoGenerationNotification() !== true) {
@@ -989,9 +995,8 @@
     pendingStart = null;
     awaitingNotification = false;
     if (window.NAIDuo && !NAIDuo.prepareManualEdit()) return;
-    clearTimeout(run.timer);
+    clearWait();
     run.active = true;
-    run.waiting = false;
     run.stop = false;
     run.queue = indices.slice();
     run.position = 0;
@@ -1151,37 +1156,58 @@
     } else scheduleNext();
   }
 
-  function scheduleNext(retryCurrent) {
-    if (!run.active) return;
-    run.waiting = true;
+  function clearWait() {
     clearTimeout(run.timer);
+    run.timer = null;
+    run.ticket = 0;
+    run.waiting = false;
+  }
+
+  function nextFromNativeTimer(ticket) {
+    if (!run.active || !run.waiting || run.stop || ticket !== run.ticket) return;
+    clearWait();
+    next();
+  }
+
+  function scheduleNext(retryCurrent) {
+    if (!run.active || run.stop) return;
+    clearWait();
+    run.waiting = true;
+    var ticket = run.ticket = ++nextTicket;
     updateForeground();
     if (isOpen()) render();
     var configured = Number(state.autoSettings && state.autoSettings.interval);
     var delay = Math.max(0.5, Math.min(10, Number.isFinite(configured) ? configured : 2));
     if (retryCurrent) delay = Math.max(delay, 1.5);
-    run.timer = setTimeout(function () { run.waiting = false; next(); }, delay * 1000);
+    var delayMs = Math.round(delay * 1000);
+    var scheduled = false;
+    try {
+      scheduled = AndroidNovelAI.schedulePromptSetNext &&
+        AndroidNovelAI.schedulePromptSetNext(delayMs, ticket) === true;
+    } catch (ignored) {}
+    // Recover a missed broadcast when the WebView is active. Only one callback can win.
+    run.timer = setTimeout(function () { nextFromNativeTimer(ticket); }, delayMs + (scheduled ? 2000 : 0));
   }
 
   function stopRun(reason) {
     if (!run.active) return;
     run.stop = true;
-    clearTimeout(run.timer);
-    stopForeground();
     if (run.waiting) finish(reason || '중단');
-    else if (isOpen()) render();
+    else {
+      stopForeground();
+      if (isOpen()) render();
+    }
   }
 
   function finish(reason) {
     flushBalance();
-    clearTimeout(run.timer);
+    clearWait();
     var current = promptSet().items[run.currentIndex];
     if (current && current.status === 'generating') current.status = 'pending';
     var completed = run.completed;
     var failures = run.failures;
     var target = run.queue.length;
     run.active = false;
-    run.waiting = false;
     run.stop = false;
     run.queue = [];
     run.position = 0;
@@ -1296,6 +1322,7 @@
     buildRequest: buildRequest,
     startAll: function () { start(promptSet().items.map(function (_, index) { return index; })); },
     startCurrent: function () { start([promptSet().currentIndex]); },
+    nextFromNativeTimer: nextFromNativeTimer,
     stop: stopRun,
     isRunning: function () { return run.active; },
     openPromptEditor: openPromptEditor,
