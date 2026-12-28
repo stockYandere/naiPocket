@@ -12,9 +12,9 @@
   }
   function updateSave() {
     if (!isOpen()) return;
-    var status = previewItem.saveState || '', button = q('#saveHistoryViewerImage');
+    var status = imageSaveStatus(previewItem), button = q('#saveHistoryViewerImage');
     button.textContent = status === 'saving' ? '저장 중…' : status === 'saved' ? '저장됨' : '저장하기';
-    button.disabled = status === 'saving' || status === 'saved';
+    button.disabled = status === 'saving';
   }
   function refresh() {
     if (!isOpen()) return;

@@ -350,6 +350,24 @@ const state={
   autoSettings:null,autoLibrary:null,lyricSequence:null,promptSet:null,tagMemory:null
 };
 let pendingLegacySaveId='';
+// A set preview and the archive can open the same original as different objects.
+const pendingCachedSaves = new Map();
+function imageSaveStatus(item) {
+  return pendingCachedSaves.has(item?.cacheId) ? 'saving' : item?.saveState || '';
+}
+function finishCachedSave(cacheId, status) {
+  const id = String(cacheId || ''), pending = pendingCachedSaves.get(id);
+  pendingCachedSaves.delete(id);
+  const historyItem = state.history.find(entry => entry.cacheId === id);
+  const automatic = !!(pending || historyItem)?.automaticSave;
+  for (const item of new Set([pending, historyItem])) {
+    if (!item) continue;
+    item.saveState = status;
+    item.automaticSave = false;
+    if (item.id === state.selectedHistoryId) updateSaveButton(item);
+  }
+  return automatic;
+}
 const HISTORY_PAGE=4,HISTORY_LIMIT=500;
 function persistHistory(){if(window.NAIDraft){NAIDraft.mark();NAIDraft.flush()}}
 const resultView=document.querySelector('#resultView'),panelView=document.querySelector('#panelView'),panelContent=document.querySelector('#panelContent');
@@ -403,7 +421,7 @@ function selectHistory(id){
 }
 function cachedImageUrl(cacheId){return'https://nai-pocket.invalid/cache/'+encodeURIComponent(cacheId)}
 function cachedThumbnailUrl(cacheId){return'https://nai-pocket.invalid/cache-thumb/'+encodeURIComponent(cacheId)}
-function updateSaveButton(item){const stateName=item?.saveState||'';saveCurrentImage.textContent=stateName==='saving'?'저장 중…':stateName==='saved'?'저장됨':'저장';saveCurrentImage.disabled=!item||stateName==='saving'||stateName==='saved'}
+function updateSaveButton(item){const stateName=imageSaveStatus(item);saveCurrentImage.textContent=stateName==='saving'?'저장 중…':stateName==='saved'?'저장됨':'저장';saveCurrentImage.disabled=!item||stateName==='saving'}
 function renderCurrentImage(){const item=selectedHistory(),src=item?.cacheId?cachedImageUrl(item.cacheId):item?.src;if(src){if(currentImage.src!==src)currentImage.src=src;currentImage.classList.remove('hidden');emptyPreview.classList.add('hidden')}else{currentImage.removeAttribute('src');currentImage.classList.add('hidden');emptyPreview.classList.remove('hidden')}updateSaveButton(item)}
 // Data URLs can bypass native lazy loading. Attach the JPEG only when
 // the row comes within one viewport of the visible rail.
@@ -476,9 +494,59 @@ function generationResultMeta(extra={}){const request=state.pendingGenerationReq
 function setHistoryVisible(visible){state.historyVisible=!!visible;const grid=document.querySelector('#viewerGrid'),toggle=document.querySelector('#historyToggle');grid.classList.toggle('history-collapsed',!state.historyVisible);toggle.setAttribute('aria-pressed',String(!state.historyVisible));toggle.setAttribute('aria-label',state.historyVisible?'이미지 기록 접기':'이미지 기록 펼치기');toggle.title=state.historyVisible?'이미지 기록 접기':'이미지 기록 펼치기';persistHistory()}
 document.querySelector('#historyToggle').onclick=()=>setHistoryVisible(!state.historyVisible);
 function toast(msg){const el=document.querySelector('#saveToast'),header=document.querySelector('header');el.textContent=msg;el.title=msg;el.classList.remove('hidden');header.classList.add('guidance-visible');clearTimeout(toast.t);toast.t=setTimeout(()=>{el.classList.add('hidden');header.classList.remove('guidance-visible')},2800)}
-function requestSaveItem(item,automatic=false){if(!item||item.saveState==='saving'||item.saveState==='saved')return false;item.saveState='saving';item.automaticSave=automatic===true;if(item.id===state.selectedHistoryId)updateSaveButton(item);try{if(item.cacheId&&item.meta?.preferredFileName&&window.AndroidNovelAI?.saveCachedImageAs){AndroidNovelAI.saveCachedImageAs(item.cacheId,item.meta.preferredFileName);return true}if(item.cacheId&&window.AndroidNovelAI?.saveCachedImage){AndroidNovelAI.saveCachedImage(item.cacheId,item.fileName||'novelai.png');return true}if(item.src&&window.AndroidNovelAI?.saveImage){pendingLegacySaveId=item.id;AndroidNovelAI.saveImage(item.src,item.fileName||'novelai.png');return true}if(item.src){const a=document.createElement('a');a.href=item.src;a.download=item.fileName||'novelai.png';a.click();item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);toast('이미지 저장을 요청했습니다.');return true}}catch(error){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);toast((automatic?'자동저장':'저장')+' 실패 · '+(error?.message||'알 수 없는 오류'));return false}item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item);toast((automatic?'자동저장':'저장')+'을 사용할 수 없습니다.');return false}
-function completeCachedSave(cacheId,name){const item=state.history.find(entry=>entry.cacheId===String(cacheId||''));const automatic=!!item?.automaticSave;if(item){item.saveState='saved';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}if(window.NAIArchive?.onSaved)window.NAIArchive.onSaved(cacheId);toast((automatic?'자동저장 완료':'저장 완료')+' · '+name)}
-function failCachedSave(cacheId,message){const item=state.history.find(entry=>entry.cacheId===String(cacheId||''));const automatic=!!item?.automaticSave;if(item){item.saveState='';item.automaticSave=false;if(item.id===state.selectedHistoryId)updateSaveButton(item)}if(window.NAIArchive?.onSaveError)window.NAIArchive.onSaveError(cacheId);toast((automatic?'자동저장 실패':'저장 실패')+' · '+message)}
+function requestSaveItem(item, automatic=false) {
+  if (!item || imageSaveStatus(item) === 'saving' || (automatic && item.saveState === 'saved')) return false;
+  const android = window.AndroidNovelAI;
+  item.saveState = 'saving';
+  item.automaticSave = automatic === true;
+  if (item.id === state.selectedHistoryId) updateSaveButton(item);
+  try {
+    if (item.cacheId && item.meta?.preferredFileName && android?.saveCachedImageAs) {
+      pendingCachedSaves.set(item.cacheId, item);
+      android.saveCachedImageAs(item.cacheId, item.meta.preferredFileName);
+      return true;
+    }
+    if (item.cacheId && android?.saveCachedImage) {
+      pendingCachedSaves.set(item.cacheId, item);
+      android.saveCachedImage(item.cacheId, item.fileName || 'novelai.png');
+      return true;
+    }
+    if (item.src && android?.saveImage) {
+      pendingLegacySaveId = item.id;
+      android.saveImage(item.src, item.fileName || 'novelai.png');
+      return true;
+    }
+    if (item.src) {
+      const a = document.createElement('a');
+      a.href = item.src;
+      a.download = item.fileName || 'novelai.png';
+      a.click();
+      item.saveState = 'saved';
+      item.automaticSave = false;
+      if (item.id === state.selectedHistoryId) updateSaveButton(item);
+      toast('이미지 저장을 요청했습니다.');
+      return true;
+    }
+    toast((automatic ? '자동저장' : '저장') + '을 사용할 수 없습니다.');
+  } catch (error) {
+    pendingCachedSaves.delete(item.cacheId);
+    toast((automatic ? '자동저장' : '저장') + ' 실패 · ' + (error?.message || '알 수 없는 오류'));
+  }
+  item.saveState = '';
+  item.automaticSave = false;
+  if (item.id === state.selectedHistoryId) updateSaveButton(item);
+  return false;
+}
+function completeCachedSave(cacheId, name) {
+  const automatic = finishCachedSave(cacheId, 'saved');
+  if (window.NAIArchive?.onSaved) window.NAIArchive.onSaved(cacheId);
+  toast((automatic ? '자동저장 완료' : '저장 완료') + ' · ' + name);
+}
+function failCachedSave(cacheId, message) {
+  const automatic = finishCachedSave(cacheId, '');
+  if (window.NAIArchive?.onSaveError) window.NAIArchive.onSaveError(cacheId);
+  toast((automatic ? '자동저장 실패' : '저장 실패') + ' · ' + message);
+}
 saveCurrentImage.onclick=()=>requestSaveItem(selectedHistory(),false);
 
 // 불러오기는 생성 히스토리에 이미지를 추가하는 기능이 아니다.

@@ -297,6 +297,26 @@ async function checkArchivePrompts(page) {
   });
   await click('#resultArchive');
   await click('[data-archive-index="5"]');
+  await page.evaluate(()=>{
+    window.archiveSaves=[];
+    AndroidNovelAI.saveCachedImageAs=id=>archiveSaves.push(id);
+  });
+  await click('#saveArchiveImage');
+  assert(await page.isDisabled('#saveArchiveImage'));
+  await click('#archivePreviewPrev');
+  assert(await page.isEnabled('#saveArchiveImage'));
+  await click('#archivePreviewNext');
+  assert(await page.isDisabled('#saveArchiveImage'));
+  await page.evaluate(()=>NAIApp.onCachedImageSaved('old-5','first.png'));
+  assert.strictEqual(await page.textContent('#saveArchiveImage'),'저장됨');
+  assert(await page.isEnabled('#saveArchiveImage'));
+  await click('#saveArchiveImage');
+  assert.deepStrictEqual(await page.evaluate(()=>archiveSaves),['old-5','old-5']);
+  await page.evaluate(()=>{
+    NAIApp.onCachedImageSaved('old-5','second.png');
+    delete AndroidNovelAI.saveCachedImageAs;
+  });
+  assert(await page.isEnabled('#saveArchiveImage'));
   await click('#archivePreviewImage');
   assert(await page.locator('#reuseHistoryPrompt').isDisabled());
   assert(await page.locator('#addHistoryCharacterPrompt').isDisabled());

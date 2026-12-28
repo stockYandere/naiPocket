@@ -337,8 +337,9 @@
     q('#archivePreviewInfo').textContent = previewInfo(record, previewIndex);
     q('#archivePreviewImage').removeAttribute('src');
     q('#archivePreviewImage').src = cachedImageUrl(record.cacheId);
-    q('#saveArchiveImage').textContent = '저장하기';
-    q('#saveArchiveImage').disabled = false;
+    var saving = pendingCachedSaves.has(previewRecord.cacheId);
+    q('#saveArchiveImage').textContent = saving ? '저장 중…' : '저장하기';
+    q('#saveArchiveImage').disabled = saving;
     updatePreviewControls();
     q('#archivePreviewModal').classList.remove('hidden');
   }
@@ -354,7 +355,7 @@
     if (records[targetLocalIndex]) openRecord(records[targetLocalIndex], targetIndex);
   }
   function savePreview() {
-    if (!previewRecord || !previewRecord.cacheId) return;
+    if (!previewRecord || !previewRecord.cacheId || pendingCachedSaves.has(previewRecord.cacheId)) return;
     var android = bridge();
     var button = q('#saveArchiveImage');
     if (!android || (typeof android.saveCachedImageAs !== 'function' && typeof android.saveCachedImage !== 'function')) {
@@ -363,6 +364,7 @@
     }
     button.disabled = true;
     button.textContent = '저장 중…';
+    pendingCachedSaves.set(previewRecord.cacheId, previewRecord);
     try {
       if (typeof android.saveCachedImageAs === 'function') {
         android.saveCachedImageAs(previewRecord.cacheId, recordFileName(previewRecord));
@@ -370,6 +372,7 @@
         android.saveCachedImage(previewRecord.cacheId, recordFileName(previewRecord));
       }
     } catch (error) {
+      pendingCachedSaves.delete(previewRecord.cacheId);
       button.disabled = false;
       button.textContent = '저장하기';
       toast('저장 실패 · ' + (error && error.message ? error.message : '알 수 없는 오류'));
@@ -378,7 +381,7 @@
   function onSaved(cacheId) {
     if (!previewRecord || previewRecord.cacheId !== String(cacheId || '')) return;
     q('#saveArchiveImage').textContent = '저장됨';
-    q('#saveArchiveImage').disabled = true;
+    q('#saveArchiveImage').disabled = false;
   }
   function onSaveError(cacheId) {
     if (!previewRecord || previewRecord.cacheId !== String(cacheId || '')) return;

@@ -648,6 +648,16 @@ assert.strictEqual(evaluate(autoSaveRuntime, 'state.history[0].saveState'), 'sav
   'auto-save completion did not mark the image as saved');
 assert.strictEqual(autoSaveRuntime.document.querySelector('#saveCurrentImage').textContent, '저장됨',
   'save button did not show the completed state');
+const savedButton = autoSaveRuntime.document.querySelector('#saveCurrentImage');
+assert.strictEqual(savedButton.disabled, false);
+assert.strictEqual(evaluate(autoSaveRuntime, 'requestSaveItem(selectedHistory(), true)'), false);
+savedButton.click();
+savedButton.click();
+assert.strictEqual(autoSaveRuntime.cachedSaveCount, 2, 'manual re-save must work once while pending');
+assert.strictEqual(savedButton.disabled, true);
+evaluate(autoSaveRuntime, 'NAIApp.onCachedImageSaved("auto_save_1","2609_2.png")');
+assert.strictEqual(savedButton.disabled, false);
+assert.strictEqual(savedButton.textContent, '저장됨');
 evaluate(autoSaveRuntime, 'openPanel(3)');
 const autoSaveToggle = autoSaveRuntime.document.querySelector('#autoSaveGenerated');
 autoSaveToggle.checked = false;

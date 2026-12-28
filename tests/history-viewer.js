@@ -76,6 +76,12 @@ async function run() {
   assert.strictEqual(app.document.querySelector('#saveHistoryViewerImage').textContent,'저장하기','old save completion marked a different image as saved');
   app.document.querySelector('#historyViewerPrev').click();
   assert.strictEqual(app.document.querySelector('#saveHistoryViewerImage').textContent,'저장됨');
+  assert.strictEqual(app.document.querySelector('#saveHistoryViewerImage').disabled,false);
+  app.document.querySelector('#saveHistoryViewerImage').click();
+  assert.strictEqual(saves.length,2);
+  assert.deepStrictEqual(saves[1],saves[0]);
+  assert.strictEqual(app.document.querySelector('#saveCurrentImage').disabled,true);
+  evaluate(app,'NAIApp.onCachedImageSaved("viewer_490","saved_again.png")');
   app.document.querySelector('#historyViewerNext').click();
   app.document.querySelector('#saveHistoryViewerImage').click();
   evaluate(app,'NAIApp.onCachedImageSaveError("viewer_489","failed")');

@@ -91,6 +91,19 @@ async function run(){
  assert.strictEqual(source(cold),'https://nai-pocket.invalid/cache/result_a');
  cold.document.querySelector('#saveHistoryViewerImage').click();assert.strictEqual(cold.cachedSaveCount,1);
  evaluate(cold,'NAIApp.onCachedImageSaved("result_a","a.png")');assert.strictEqual(cold.document.querySelector('#saveHistoryViewerImage').textContent,'저장됨');
+ const saveAgain=cold.document.querySelector('#saveHistoryViewerImage');
+ assert.strictEqual(saveAgain.disabled,false);
+ saveAgain.click();
+ assert.strictEqual(cold.cachedSaveCount,2);
+ evaluate(cold,'NAIHistoryViewer.close();NAIPromptSet.openResultPreview()');
+ assert.strictEqual(saveAgain.disabled,true);
+ saveAgain.click();
+ assert.strictEqual(cold.cachedSaveCount,2);
+ evaluate(cold,'NAIApp.onCachedImageSaveError("result_a","failed")');
+ assert.strictEqual(saveAgain.disabled,false);
+ saveAgain.click();
+ assert.strictEqual(cold.cachedSaveCount,3);
+ evaluate(cold,'NAIApp.onCachedImageSaved("result_a","a.png")');
  assert.strictEqual(evaluate(cold,'NAIApp.handleSystemBack()'),true);assert(!visible(cold,'#historyViewerModal'));assert(visible(cold,'#promptSetModal'));
 
  // An error preserves the most recent successful prompt, including empty/removed characters.
