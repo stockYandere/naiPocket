@@ -3,7 +3,7 @@
 
   var MAX_ITEMS = 200;
   var importSerial = 0;
-  var mainImport = null;
+  var mainImport = null, mainBatch = null, batchUndo = null;
   var MAX_PROMPT = 12000;
   var MAX_PREVIEW_LENGTH = 70000;
   var PAGE_SIZE = 5;
@@ -198,6 +198,7 @@
     var set = promptSet();
     var body = q('#promptSetBody');
     if (!body) return;
+    q('#undoMainBatch').classList.toggle('hidden', !canUndoBatch(set));
     if (!set.items.length) {
       q('#previewPromptSetResult').disabled = true;
       body.innerHTML = '<div class="prompt-set-empty"><strong>저장된 프롬프트 세트가 없습니다.</strong>' +
@@ -241,6 +242,7 @@
     q('#cleanupPromptSet').onclick = function () { if (window.NAIPromptCleanup) NAIPromptCleanup.open('set'); };
     q('#collectPromptSetCharacters').onclick = openCharacterCollector;
     q('#clearPromptSet').onclick = deleteSet;
+    q('#openMainBatch').onclick = function () { openMainBatch(false); };
     q('#importSetMain').onclick = function () {
       if (mainImportBusy()) { q('#promptSetSummary').textContent = '생성을 마친 뒤 이미지를 불러오세요.'; return; }
       q('#setMainImageFile').click();
@@ -275,6 +277,7 @@
   }
 
   function close() {
+    closeMainBatch();
     closeMainImport();
     if (window.NAIHistoryViewer && NAIHistoryViewer.isOpen()) NAIHistoryViewer.close();
     closeSourcePreview();
@@ -399,7 +402,7 @@
   function inlineCard(item,kind){
     var main=kind==='main',tab=inlineTab[kind],ci=Math.min(inlineCharacter,Math.max(0,item.characters.length-1)),c=item.characters[ci];
     var value=main?(tab==='positive'?item.mainPositive:item.mainNegative):(c?(tab==='positive'?c.positive:c.negative):'');
-    var nav=main?'<div class="ux-inline-nav"><button id="importSetMain" aria-label="이미지 불러오기 · 메인 일괄 교체"'+(run.active?' disabled':'')+'>이미지 불러오기</button></div>':'<div class="ux-inline-nav"><button data-inline-move="-1" aria-label="이전 캐릭터">‹</button><span id="setInlineCharacterCount">'+(item.characters.length?'C'+(ci+1)+' / '+item.characters.length:'캐릭터 없음')+'</span><button data-inline-move="1" aria-label="다음 캐릭터">›</button><button id="setInlineAdd" aria-label="캐릭터 추가">＋</button></div>';
+    var nav=main?'<div class="ux-inline-nav main-batch-nav"><button id="importSetMain" aria-label="이미지 불러오기 · 메인 일괄 교체"'+(run.active?' disabled':'')+'>이미지 불러오기</button><button id="openMainBatch"'+(run.active?' disabled':'')+'>일괄 수정</button></div>':'<div class="ux-inline-nav"><button data-inline-move="-1" aria-label="이전 캐릭터">‹</button><span id="setInlineCharacterCount">'+(item.characters.length?'C'+(ci+1)+' / '+item.characters.length:'캐릭터 없음')+'</span><button data-inline-move="1" aria-label="다음 캐릭터">›</button><button id="setInlineAdd" aria-label="캐릭터 추가">＋</button></div>';
     return '<section class="prompt-set-editor-button ux-inline-card" data-inline-card="'+kind+'"><strong>'+(main?'메인 프롬프트':'캐릭터 프롬프트')+'</strong><div class="ux-inline-tabs"><button data-inline-kind="'+kind+'" data-inline-tab="positive" class="'+(tab==='positive'?'active':'')+'">긍정</button><button data-inline-kind="'+kind+'" data-inline-tab="negative" class="'+(tab==='negative'?'active':'')+'">부정</button><button data-inline-expand="'+kind+'" aria-label="프롬프트 크게 편집">확대</button></div>'+nav+'<textarea id="setInline'+(main?'Main':'Character')+'" class="prompt-set-preview ux-inline-input" maxlength="'+MAX_PROMPT+'" aria-label="'+(main?'메인':'C'+(ci+1))+' '+(tab==='positive'?'긍정':'부정')+'" placeholder="'+(main?'메인 프롬프트':'캐릭터 태그를 입력하세요')+'"'+(run.active?' disabled':'')+'>'+escapeHtml(value)+'</textarea></section>';
   }
   function rememberInline(){
@@ -416,6 +419,7 @@
     else{var ci=Math.min(inlineCharacter,Math.max(0,item.characters.length-1));if(!item.characters[ci])item.characters[ci]=normalizeCharacter({});item.characters[ci][inlineTab.character]=value;}
     markPending(item);set.updatedAt=new Date().toISOString();NAIDraft.mark();
     if(!NAIDraft.flush()){state.promptSet=before;toast('편집 내용을 저장하지 못했습니다.');return false;}
+    batchUndo = null; q('#undoMainBatch').classList.add('hidden');
     inlineUndo.after=itemSignature(item);q('#setInlineUndo').disabled=false;q('#setInlineCharacterCount').textContent=item.characters.length?'C'+(Math.min(inlineCharacter,item.characters.length-1)+1)+' / '+item.characters.length:'캐릭터 없음';return true;
   }
   function undoInline(){
@@ -497,8 +501,10 @@
       ? itemNumber + '번 메인 프롬프트'
       : itemNumber + '번 캐릭터 C' + (editor.characterIndex + 1);
     q('#promptSetPromptHint').textContent = editor.mode === 'main'
-      ? '이 번호에만 적용되는 메인 프롬프트입니다.'
+      ? '일괄 수정은 지금 보는 한 칸에만 적용돼요.'
       : '캐릭터별 긍정·부정 프롬프트를 수정합니다.';
+    q('#expandMainBatch').classList.toggle('hidden', editor.mode !== 'main');
+    q('#applyPromptSetPrompt').textContent = editor.mode === 'main' ? '현재 적용' : '적용';
     q('#promptSetPositive').classList.toggle('active', editor.tab === 'positive');
     q('#promptSetNegative').classList.toggle('active', editor.tab === 'negative');
     q('#promptSetPromptModal .prompt-set-prompt-card').classList.toggle('character-mode', editor.mode === 'character');
@@ -722,6 +728,158 @@
     });
   }
 
+  function closeMainBatch() {
+    mainBatch = null;
+    q('#mainBatchModal').classList.add('hidden');
+  }
+
+  function openMainBatch(expanded) {
+    if (mainImportBusy()) return toast('생성을 마친 뒤 일괄 수정하세요.');
+    var set = promptSet(), item = set.items[set.currentIndex];
+    if (!item || (expanded && (!editor.draft || editor.mode !== 'main'))) return;
+    if (expanded) saveEditorValue();
+    var tab = expanded ? editor.tab : inlineTab.main;
+    var key = tab === 'positive' ? 'mainPositive' : 'mainNegative';
+    var field = expanded ? q('#promptSetPromptEditor') : q('#setInlineMain');
+    var selected = field.selectionEnd > field.selectionStart ? field.value.slice(field.selectionStart, field.selectionEnd).trim() : '';
+    var scope = q('#mainBatchScope');
+    scope.innerHTML = '<option value="all">전체 ' + set.items.length + '장</option>' +
+      '<option value="selected"' + (set.selectedIds.length ? '' : ' disabled') + '>선택 ' + set.selectedIds.length + '장</option>';
+    scope.value = window.NAIUX && NAIUX.scopeValue() === 'selected' && set.selectedIds.length ? 'selected' : 'all';
+    mainBatch = {
+      key: key, tab: tab, expanded: expanded, source: item.id, serial: importSerial,
+      rows: set.items.map(function (row) { return {id: row.id, value: row[key]}; }),
+      draft: expanded ? editor.draft[key] : item[key], selected: set.selectedIds.slice()
+    };
+    q('#mainBatchTitle').textContent = '메인 ' + (tab === 'positive' ? '긍정' : '부정') + ' 일괄 수정';
+    q('#mainBatchSource').textContent = (set.currentIndex + 1) + '번에서 복사할 내용';
+    q('#mainBatchValue').value = expanded ? editor.draft[key] : item[key];
+    q('#mainBatchFind').value = selected.length <= 500 ? selected : '';
+    q('#mainBatchReplace').value = '';
+    q('#mainBatchExact').checked = true;
+    q('#mainBatchModal').classList.remove('hidden');
+    setBatchMode(!selected || selected.length > 500);
+  }
+
+  function setBatchMode(copy) {
+    mainBatch.copy = copy;
+    q('#mainBatchTags').classList.toggle('active', !copy);
+    q('#mainBatchCopy').classList.toggle('active', copy);
+    q('#mainBatchSearch').classList.toggle('hidden', copy);
+    q('#mainBatchFull').classList.toggle('hidden', !copy);
+    previewMainBatch();
+  }
+
+  function previewMainBatch() {
+    if (!mainBatch) return;
+    var batch = mainBatch, selected = q('#mainBatchScope').value === 'selected';
+    var exact = q('#mainBatchExact').checked;
+    var find = q('#mainBatchFind').value, replacement = q('#mainBatchReplace').value;
+    var full = q('#mainBatchValue').value, changes = [], overflow = false;
+    var ready = batch.copy || !!find.trim();
+    var memo = new Map();
+    if (ready) batch.rows.forEach(function (row, i) {
+      if (selected && batch.selected.indexOf(row.id) < 0) return;
+      var old = row.id === batch.source ? batch.draft : row.value, value = full;
+      if (!batch.copy) {
+        if (overflow) return;
+        if (!memo.has(old)) {
+          var edited = exact ? NAIPromptCleanup.editTag(old, find, replacement.trim()) : old.split(find).join(replacement);
+          if (edited.length > MAX_PROMPT) { overflow = true; return; }
+          memo.set(old, edited);
+        }
+        value = memo.get(old);
+      }
+      if (value.length > MAX_PROMPT) { overflow = true; return; }
+      if (value !== row.value && (batch.copy || value !== old)) changes.push({index:i, value:value});
+    });
+    q('#mainBatchHint').textContent = batch.copy
+      ? '대상 번호의 메인 ' + (batch.tab === 'positive' ? '긍정' : '부정') + ' 전체를 위 내용으로 교체해요. 캐릭터와 생성 설정은 유지돼요.'
+      : exact ? '가중치는 유지하고 일치하는 태그만 바꿔요.' : '문장 안에서도 대소문자와 띄어쓰기가 같은 부분을 모두 바꿔요.';
+    q('#mainBatchCount').textContent = overflow ? '12,000자 초과' : !ready ? '찾을 문구를 입력하세요' :
+      changes.length ? changes.length + '장 변경 예정' : '바뀌는 내용이 없어요';
+    q('#applyMainBatch').disabled = overflow || !changes.length;
+    q('#applyMainBatch').textContent = !batch.copy && !replacement.trim() ? '일괄 삭제' : '일괄 적용';
+    return overflow ? [] : changes;
+  }
+
+  function saveMainBatch(set, items) {
+    state.promptSet = Object.assign({}, set, {items:items, updatedAt:new Date().toISOString()});
+    NAIDraft.mark();
+    if (NAIDraft.flush()) return true;
+    state.promptSet = set;
+    NAIDraft.mark();
+    return false;
+  }
+
+  function applyMainBatch() {
+    var batch = mainBatch;
+    if (!batch) return;
+    var status = q('#mainBatchCount');
+    if (mainImportBusy()) { status.textContent = '생성 중에는 바꿀 수 없어요.'; return; }
+    var set = promptSet(), key = batch.key;
+    if (batch.serial !== importSerial || set.items.length !== batch.rows.length ||
+        !set.items[set.currentIndex] || set.items[set.currentIndex].id !== batch.source ||
+        set.items.some(function (item,i) { return item.id !== batch.rows[i].id || item[key] !== batch.rows[i].value; })) {
+      closeMainBatch();
+      q('#promptSetSummary').textContent = '세트가 바뀌었어요. 다시 열어 주세요.';
+      return;
+    }
+    var changes = previewMainBatch();
+    if (!changes.length) return;
+    var empty = changes.filter(function (change) { return !change.value.trim(); }).length;
+    if (empty && !confirm(empty + '장의 메인 ' + (batch.tab === 'positive' ? '긍정' : '부정') + '이 비게 돼요. 계속할까요?')) return;
+    var items = set.items.slice();
+    changes.forEach(function (change) {
+      var row = Object.assign({}, items[change.index]);
+      row[key] = change.value;
+      markPending(row);
+      items[change.index] = row;
+    });
+    if (!saveMainBatch(set, items)) { status.textContent = '저장 실패 · 다시 시도하세요.'; return; }
+    batchUndo = {key:key, serial:importSerial, changes:changes.map(function (change) {
+      var old = set.items[change.index];
+      return {index:change.index, id:old.id, value:old[key], status:old.status, error:old.error,
+        after:itemSignature(items[change.index]), count:old.generatedCount};
+    })};
+    inlineUndo = null;
+    closeMainBatch();
+    if (batch.expanded) {
+      inlineTab.main = batch.tab;
+      var other = key === 'mainPositive' ? 'mainNegative' : 'mainPositive';
+      var current = items[set.currentIndex];
+      if (current[key] !== batch.rows[set.currentIndex].value || batch.copy && current[key] === q('#mainBatchValue').value) editor.draft[key] = current[key];
+      if (editor.draft[other] !== current[other] || editor.draft[key] !== current[key]) {
+        renderPromptEditor();
+      } else closePromptEditor();
+    }
+    render();
+    q('#promptSetSummary').textContent = '메인 ' + (batch.tab === 'positive' ? '긍정' : '부정') + ' · ' + changes.length + '장 수정';
+  }
+
+  function canUndoBatch(set) {
+    return batchUndo && !mainImportBusy() && batchUndo.serial === importSerial &&
+      batchUndo.changes.every(function (change) {
+        var item = set.items[change.index];
+        return item && item.id === change.id && item.status === 'pending' &&
+          item.generatedCount === change.count && itemSignature(item) === change.after;
+      });
+  }
+
+  function undoMainBatch() {
+    var set = promptSet();
+    if (!canUndoBatch(set)) return render();
+    var items = set.items.slice();
+    batchUndo.changes.forEach(function (change) {
+      var item = Object.assign({}, items[change.index], {status:change.status, error:change.error});
+      item[batchUndo.key] = change.value;
+      items[change.index] = item;
+    });
+    if (!saveMainBatch(set, items)) { q('#promptSetSummary').textContent = '되돌리기 저장 실패'; return; }
+    batchUndo = null;
+    render();
+  }
+
   function mainImportBusy() {
     return run.active || awaitingNotification || state.generating ||
       (window.NAIAutoUI && NAIAutoUI.isRunning()) ||
@@ -813,6 +971,7 @@
 
   async function importFiles(fileList, options) {
     options = options || {};
+    if (mainBatch) closeMainBatch();
     if (mainImport) closeMainImport();
     var shared = typeof options.loadFile === 'function';
     var ticket = ++importSerial;
@@ -898,6 +1057,7 @@
       }, index));
     }
     if (promptSet().items.length && !confirm('현재 프롬프트 세트를 스토리보드 ' + rows.length + '컷으로 교체할까요?')) return false;
+    closeMainBatch();
     closeMainImport();
     ++importSerial;
     var previous = state.promptSet;
@@ -1259,6 +1419,7 @@
     }
     var previousBack = window.NAIApp.handleSystemBack;
     window.NAIApp.handleSystemBack = function () {
+      if (mainBatch) { closeMainBatch(); return true; }
       if (mainImport) { closeMainImport(); return true; }
       if (!q('#promptSetSourcePreviewModal').classList.contains('hidden')) {
         closeSourcePreview();
@@ -1280,6 +1441,14 @@
     };
   }
 
+  q('#expandMainBatch').onclick = function () { openMainBatch(true); };
+  q('#closeMainBatch').onclick = q('#cancelMainBatch').onclick = closeMainBatch;
+  q('#mainBatchTags').onclick = function () { setBatchMode(false); };
+  q('#mainBatchCopy').onclick = function () { setBatchMode(true); };
+  q('#mainBatchFind').oninput = q('#mainBatchReplace').oninput = q('#mainBatchValue').oninput = previewMainBatch;
+  q('#mainBatchExact').onchange = q('#mainBatchScope').onchange = previewMainBatch;
+  q('#applyMainBatch').onclick = applyMainBatch;
+  q('#undoMainBatch').onclick = undoMainBatch;
   q('#setMainImageFile').onchange = readMainImport;
   q('#cancelSetMainImport').onclick = q('#closeSetMainImport').onclick = closeMainImport;
   q('#applySetMainImport').onclick = applyMainImport;

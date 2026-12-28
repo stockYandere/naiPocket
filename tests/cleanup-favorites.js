@@ -6,6 +6,11 @@ const rows=app=>app.document.querySelector('#cleanupFavoriteRows').children;
 function choose(app,tag){const choice=rows(app).find(b=>b.title===tag);assert(choice,'missing favorite '+tag);choice.click();}
 function fresh(panel=1){const app=createContext();evaluate(app,`state.mainPositive='nsfw, cafe';state.mainNegative='nsfw, lowres';state.characters=[NAICharacters.normalizeCharacter({fixedPrompt:'long hair, old one',randomPrompt:'rain',randomEnabled:true,randomCategories:['weather'],negative:'bad hands',x:.2,y:.3}),NAICharacters.normalizeCharacter({fixedPrompt:'blue eyes, old two',negative:'nude',x:.8,y:.7})];state.currentCharacterIndex=1;state.seedFixed=true;state.seedValue=42;NAISeed.commit();NAITagFavorites.toggle({category:'outfits',prompt:'blue dress, loafers',label:'의상'});NAITagFavorites.toggle({category:'weather',prompt:'sunny',label:'날씨'});NAITagFavorites.toggle({category:'characters',prompt:'vila_(reverse:1999)',label:'캐릭터'});openPanel(${panel});NAIPromptCleanup.open('main')`);return app;}
 const main=fresh();
+const edit = main.context.NAIPromptCleanup.editTag;
+assert.strictEqual(edit('1.4::artist:123 ::,\n\nblue, no text, green', 'no text', ''),'1.4::artist:123 ::,\n\nblue, green');
+assert.strictEqual(edit('no text, 1.3::{No_Text}, sky::, no texture, no text,', 'no text', ''),'1.3::sky::, no texture');
+assert.strictEqual(edit('1.3::no text::, {no text}', 'no text', 'clouds'),'1.3::clouds::, {clouds}');
+assert.strictEqual(edit('a, b, c,\n  blue, green, ', 'no text', ''),'a, b, c,\n  blue, green, ');
 assert(!main.document.querySelector('#cleanupFavorites').classList.contains('hidden'));
 assert(main.document.querySelector('#cleanupFavoritesTarget').textContent.includes('메인 긍정'));
 const originalChars=data(main,'state.characters'),seed=main.savedSeedPreferences;

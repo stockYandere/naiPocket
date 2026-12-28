@@ -167,7 +167,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   <div id="lyricReviewPages" class="lyric-review-pages"></div>
 </div>
 <div id="promptSetModal" class="prompt-set-modal hidden" role="dialog" aria-modal="true" aria-labelledby="promptSetTitle">
-  <div class="prompt-set-head"><div><h2 id="promptSetTitle">프롬프트 세트</h2><p id="promptSetSummary">여러 이미지의 생성 정보를 번호별로 편집합니다.</p></div><div class="prompt-set-head-actions"><button id="previewPromptSetResult" class="prompt-set-compact" disabled>결과 보기</button><button id="closePromptSet" class="modal-close" aria-label="닫기">×</button></div></div>
+  <div class="prompt-set-head"><div><h2 id="promptSetTitle">프롬프트 세트</h2><p id="promptSetSummary">여러 이미지의 생성 정보를 번호별로 편집합니다.</p></div><div class="prompt-set-head-actions"><button id="undoMainBatch" class="prompt-set-compact hidden">되돌리기</button><button id="previewPromptSetResult" class="prompt-set-compact" disabled>결과 보기</button><button id="closePromptSet" class="modal-close" aria-label="닫기">×</button></div></div>
   <div id="promptSetBody" class="prompt-set-body"></div>
 </div>
 <input id="setMainImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -199,7 +199,29 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
     <div class="prompt-set-prompt-tabs prompt-set-collect-tabs"><button id="promptSetPositive" class="active" type="button">긍정</button><button id="promptSetNegative" type="button">부정</button><button id="collectPromptSetEditorCharacters" type="button">그룹에 추가</button></div>
     <textarea id="promptSetPromptEditor" maxlength="12000" aria-label="프롬프트 편집"></textarea>
     <div id="promptSetCharacterActions" class="prompt-set-character-actions hidden"><button id="deletePromptSetCharacter" class="action danger">현재 캐릭터 삭제</button><button id="addPromptSetCharacter" class="action">캐릭터 추가</button></div>
-    <div class="prompt-set-prompt-actions"><button id="cancelPromptSetPrompt" class="action">취소</button><button id="applyPromptSetPrompt" class="action primary">적용</button></div>
+    <div class="prompt-set-prompt-actions"><button id="cancelPromptSetPrompt" class="action">취소</button><button id="expandMainBatch" class="action hidden">일괄 수정</button><button id="applyPromptSetPrompt" class="action primary">적용</button></div>
+  </div>
+</div>
+<div id="mainBatchModal" class="modal-backdrop ux-modal hidden" role="dialog" aria-modal="true" aria-labelledby="mainBatchTitle">
+  <div class="ux-card">
+    <div class="settings-head"><h2 id="mainBatchTitle">메인 일괄 수정</h2><button id="closeMainBatch" class="modal-close" aria-label="닫기">×</button></div>
+    <div class="ux-tabs">
+      <button id="mainBatchTags">문구 변경·삭제</button><button id="mainBatchCopy">현재 내용 복사</button>
+    </div>
+    <div class="ux-scroll">
+      <div id="mainBatchSearch">
+        <label>찾을 문구<input id="mainBatchFind" type="text" placeholder="no text" maxlength="500" autocomplete="off"></label>
+        <label>바꿀 문구<input id="mainBatchReplace" type="text" placeholder="비워 두면 삭제" maxlength="500" autocomplete="off"></label>
+        <label class="main-batch-exact"><input id="mainBatchExact" type="checkbox" checked>태그 전체가 일치할 때만</label>
+      </div>
+      <label id="mainBatchFull" class="hidden"><span id="mainBatchSource"></span><textarea id="mainBatchValue" maxlength="12000"></textarea></label>
+      <small id="mainBatchHint"></small>
+    </div>
+    <div class="main-batch-preview">
+      <select id="mainBatchScope" aria-label="일괄 수정 범위"><option value="all">전체</option><option value="selected">선택</option></select>
+      <span id="mainBatchCount" role="status"></span>
+    </div>
+    <div class="ux-actions"><button id="cancelMainBatch">취소</button><button id="applyMainBatch" class="active" disabled>일괄 적용</button></div>
   </div>
 </div>
 <div id="promptSetSourcePreviewModal" class="prompt-set-source-preview-modal hidden" role="dialog" aria-modal="true" aria-label="불러온 원본 이미지 미리보기">

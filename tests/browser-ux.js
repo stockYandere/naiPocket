@@ -7,6 +7,75 @@ const executable=process.env.NAI_CHROMIUM_PATH;
 function chunk(type,text){const body=Buffer.from(text),n=Buffer.alloc(4);n.writeUInt32BE(body.length);return Buffer.concat([n,Buffer.from(type),body,Buffer.alloc(4)]);}
 const imageBase=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVb4AAAAASUVORK5CYII=','base64');
 const oneImage=Buffer.concat([imageBase.subarray(0,imageBase.length-12),chunk('tEXt','Software\0NovelAI'),chunk('tEXt','Comment\0'+JSON.stringify({prompt:'single image imported',uc:'bad quality',seed:42,width:640,height:960,steps:19,scale:4.2,sampler:'k_euler',model:'nai-diffusion-5-full',v4_prompt:{caption:{base_caption:'single image imported',char_captions:[{char_caption:'vila_(reverse:1999), dress',centers:[{x:.2,y:.4}]}]}}})),imageBase.subarray(imageBase.length-12)]);
+async function checkMainBatch(page) {
+  await page.evaluate(() => {
+    state.promptSet = {currentIndex:0,selectedIds:['b1','b37'],
+      items:Array.from({length:44},(_,i)=>({
+        id:'b'+i,sourceName:'cut'+i,seed:100+i,status:'done',cacheId:'prev'+i,
+        mainPositive:'1.3::artist:sample ::,\nscene '+i+', masterpiece, '+(i===43?'no texture':'no text,'),
+        mainNegative:'bad '+i+', no text',characters:[{positive:'no text, subject '+i,negative:'keep',x:.25,y:.5}]
+      }))};
+    NAIPromptSet.open();
+  });
+  const click = id => page.click('#'+id);
+  const items = () => page.evaluate(()=>state.promptSet.items);
+  const original = await items();
+  await click('openMainBatch');
+  assert(await page.locator('#mainBatchModal').evaluate(el=>el.contains(document.elementFromPoint(10,innerHeight-10))));
+  await click('mainBatchTags');
+  await page.fill('#mainBatchFind','no text');
+  assert.strictEqual(await page.textContent('#mainBatchCount'),'43장 변경 예정');
+  await click('applyMainBatch');
+  const edited = original.map((row,i)=> i===43 ? row : {...row,mainPositive:row.mainPositive.replace(', no text,',''),status:'pending'});
+  assert.deepStrictEqual(await items(),edited);
+  assert.deepStrictEqual(await page.evaluate(()=>JSON.parse(_savedDraft).promptSet.items),edited);
+  await click('undoMainBatch');
+  assert.deepStrictEqual(await items(),original);
+  // An inline change is local until the user explicitly copies this field.
+  await page.fill('#setInlineMain','style, masterpiece');
+  await click('openMainBatch');
+  await click('mainBatchCopy');
+  assert.strictEqual(await page.inputValue('#mainBatchValue'),'style, masterpiece');
+  assert.strictEqual(await page.textContent('#mainBatchCount'),'43장 변경 예정');
+  const before = await items();
+  await page.evaluate(()=>{window.realSave=AndroidNovelAI.saveDraft;AndroidNovelAI.saveDraft=()=>false;});
+  await click('applyMainBatch');
+  assert.deepStrictEqual(await items(),before);
+  assert(await page.isVisible('#mainBatchModal'));
+  await page.evaluate(()=>{AndroidNovelAI.saveDraft=window.realSave;});
+  await click('applyMainBatch');
+  const copied = original.map(row=>({...row,mainPositive:'style, masterpiece',status:'pending'}));
+  assert.deepStrictEqual(await items(),copied);
+  assert.deepStrictEqual(await page.evaluate(()=>state.promptSet.items.map((_,i)=>NAIPromptSet.buildRequest(i).prompt)),Array(44).fill('style, masterpiece'));
+  await page.click('[data-inline-kind="main"][data-inline-tab="negative"]');
+  await page.click('[data-inline-expand="main"]');
+  await page.fill('#promptSetPromptEditor','fixed negative');
+  await click('expandMainBatch');
+  await click('mainBatchCopy');
+  await click('applyMainBatch');
+  assert.deepStrictEqual(await items(),copied.map(row=>({...row,mainNegative:'fixed negative'})));
+  await click('undoMainBatch');
+  assert.deepStrictEqual(await items(),copied);
+  await click('openMainBatch');
+  await click('mainBatchTags');
+  await page.selectOption('#mainBatchScope','selected');
+  await page.fill('#mainBatchFind','no text');
+  await page.fill('#mainBatchReplace','clean');
+  await click('applyMainBatch');
+  assert.deepStrictEqual(await items(),copied.map((row,i)=>[1,37].includes(i)?{...row,mainNegative:'bad '+i+', clean'}:row));
+  await click('openMainBatch');
+  await click('mainBatchTags');
+  await page.fill('#mainBatchFind','bad');
+  assert(await page.isDisabled('#applyMainBatch'));
+  await page.uncheck('#mainBatchExact');
+  assert(await page.isEnabled('#applyMainBatch'));
+  await page.evaluate(()=>NAIApp.handleSystemBack());
+  assert(await page.isHidden('#mainBatchModal'));
+  assert(await page.isVisible('#promptSetModal'));
+  await page.click('[data-inline-kind="main"][data-inline-tab="positive"]');
+  await click('closePromptSet');
+}
+
 async function checkSetMainImport(page) {
   await page.evaluate(() => {
     state.promptSet = {title:'26 cuts', currentIndex:25, selectedIds:['cut1'],
@@ -369,6 +438,7 @@ async function checkArchiveManagement(page) {
    await page.route('https://nai-pocket.invalid/cache/**',route=>route.fulfill({contentType:'image/png',body:imageBase}));
    await page.addInitScript(({random})=>{window._savedDraft='';window._savedPreferences='';window.AndroidNovelAI={loadDraft:()=>window._savedDraft,saveDraft:v=>(window._savedDraft=v,true),loadRandomPreferences:()=>window._savedPreferences,saveRandomPreferences:v=>(window._savedPreferences=v,true),loadSeedPreferences:()=>'',saveSeedPreferences:()=>true,loadFrequentWords:()=>'',saveFrequentWords:()=>true,loadRandomAsset:n=>random[n]||'',hasToken:()=>false,isBackgroundExecutionAllowed:()=>true,shouldShowBackgroundSetup:()=>false,listArchivedImages:()=>JSON.stringify({total:0,max:1000,page:0,pageSize:6,items:[]})};},{random});
    await page.goto('file://'+path.join(assets,'v01139.html'));
+   await checkMainBatch(page);
    await checkSetMainImport(page);
    await page.evaluate(()=>{state.promptSet={version:2,title:'모바일 편집',currentIndex:0,items:[{id:'a',sourceName:'Arca-a.webp',mainPositive:'1girl, artist:na_tarapisu153 ::, eternity_(reverse:1999), long hair, nsfw, cafe, '+Array(1000).fill('quality').join(', '),mainNegative:'nsfw',characters:[{positive:'vertin_(reverse:1999), blue eyes, red dress, sitting',negative:'bad hands',x:.2,y:.4}]},{id:'b',sourceName:'Arca-b.webp',mainPositive:'forest',characters:[]}]};NAITagFavorites.toggle({category:'characters',prompt:'vila_(reverse:1999)',label:'빌라',pinned:true});NAITagFavorites.toggle({category:'outfits',prompt:'blue dress, loafers',label:'파란 원피스',pinned:true});NAIPromptSet.open();});
    const extra=async id=>{await page.locator('#cleanupPromptSet').click();assert.strictEqual(await page.locator('#cleanupExtraTools').evaluate(e=>e.open),false);await page.locator('#cleanupExtraTools summary').click();await page.locator(id).click();};

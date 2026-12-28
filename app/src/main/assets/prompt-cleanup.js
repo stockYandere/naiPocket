@@ -74,6 +74,37 @@
     text=String(text||'');var changed=false,kept=[];
     split(text).forEach(function(raw){if(!raw.trim())return;var w=wrapper(raw),value=raw;if(w){var inside=mapTags(w.body,negative||w.negative,visitor);if(inside!==w.body){changed=true;value=inside.trim()?w.before+inside+w.after:'';}}else{value=visitor(raw.trim(),negative);if(value!==raw.trim())changed=true;}if(value&&value.trim())kept.push(value.trim());});return changed?kept.join(/\n/.test(text)?',\n':', '):text;
   }
+  // Preserve separators and whitespace outside edited tags, including weighted groups.
+  function editTag(text, find, replacement) {
+    var key = canonical(find);
+    function edit(group) {
+      var result = '', cursor = 0, gap = '', removed = false;
+      split(group).forEach(function (raw) {
+        var separator = group.charAt(cursor + raw.length);
+        cursor += raw.length + 1;
+        var tag = raw.trim(), value = tag, w = wrapper(raw);
+        if (w) {
+          var inside = edit(w.body);
+          if (inside !== w.body) value = inside.trim() ? w.before + inside + w.after : '';
+        } else if (tag && canonical(tag) === key) value = replacement;
+        if (tag && !value) {
+          removed = true;
+          return;
+        }
+        if (!tag) {
+          if (!removed) gap += raw + separator;
+          return;
+        }
+        // Keep the formatting immediately before this tag unless removal left it first.
+        result += (removed && !result ? '' : gap + raw.slice(0,raw.indexOf(tag))) +
+          value + raw.slice(raw.indexOf(tag) + tag.length);
+        gap = separator;
+        removed = false;
+      });
+      return result + (removed ? '' : gap);
+    }
+    return key ? edit(text) : text;
+  }
   function knownCharacters() {
     var names = Object.create(null);
     NAIAutoUI.characterCatalog().forEach(function (entry) { names[canonical(entry.prompt)] = true; names[canonical(NAIAutoUI.characterIdentity(entry.prompt))] = true; });
@@ -194,5 +225,5 @@
   var oldBack=NAIApp.handleSystemBack;
   NAIApp.handleSystemBack=function(){if(isOpen()){close();return true;}return oldBack?oldBack.call(this):false;};
   q('#promptCleanupModal').classList.add('hidden');
-  window.NAIPromptCleanup={open:open,close:close,isOpen:isOpen,source:function(){return source;},refresh:refresh,filter:filter,split:split,mapTags:mapTags,classify:classify,walk:walk,candidates:function(){return clone(candidates);},apply:apply,undo:undo};
+  window.NAIPromptCleanup={open:open,close:close,isOpen:isOpen,source:function(){return source;},refresh:refresh,filter:filter,split:split,editTag:editTag,mapTags:mapTags,classify:classify,walk:walk,candidates:function(){return clone(candidates);},apply:apply,undo:undo};
 }());

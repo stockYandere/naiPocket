@@ -324,7 +324,28 @@
 
 #promptSetCharacterPages button { width: 38px; padding: 0; }
 
-#importSetMain { width: 100%; }
+#promptSetBody .main-batch-nav { display: grid; grid-template-columns: 1.35fr 1fr; gap: 4px; }
+#promptSetBody .main-batch-nav button { min-width: 0; padding: 0 2px; white-space: nowrap; font-size: clamp(10px, 2.8vw, 12px); }
+#promptSetBody #openMainBatch, #expandMainBatch, #undoMainBatch { color: #bedcff; border-color: #536e92; }
+#promptSetPromptModal .prompt-set-prompt-actions:has(#expandMainBatch:not(.hidden)) { grid-template-columns: .8fr 1.1fr 1.1fr; }
+#promptSetPromptModal .prompt-set-prompt-actions button { padding-inline: 2px; font-size: 14px; }
+#mainBatchModal { position: fixed; inset: 0; }
+#mainBatchModal .ux-card { gap: 12px; }
+#mainBatchModal label { display: grid; gap: 5px; color: #ced9e8; font-size: 13px; margin-bottom: 10px; }
+#mainBatchModal label.main-batch-exact { display: flex; align-items: center; gap: 8px; }
+#mainBatchExact { width: 18px; height: 18px; margin: 0; }
+#mainBatchModal input[type=text], #mainBatchValue { width: 100%; min-width: 0; padding: 9px; }
+#mainBatchValue { height: clamp(86px, 36vh, 360px); resize: none; overflow: auto; line-height: 1.5; }
+.main-batch-preview { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#mainBatchScope { width: auto; height: 34px; padding: 0 6px; }
+#mainBatchCount { color: #bedcff; }
+#mainBatchModal .ux-actions button { height: 40px; font-size: 14px; }
+@media (max-height: 460px) {
+  #mainBatchModal .ux-card { gap: 6px; padding: 8px; }
+  #mainBatchModal label { margin-bottom: 5px; gap: 2px; }
+  #mainBatchModal .ux-actions button { height: 32px; }
+}
+
 .set-main-import {
   grid-template-rows: auto auto minmax(0, 3fr) auto minmax(0, 2fr) auto;
   font-size: 13px;
