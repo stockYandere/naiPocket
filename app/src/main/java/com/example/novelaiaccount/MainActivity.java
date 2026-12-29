@@ -773,6 +773,19 @@ public class MainActivity extends Activity {
     /** {@code window.AndroidNovelAI}: same surface as before, now backed by Rust. */
     private final class AccountBridge {
         @JavascriptInterface
+        public void sendMvFrames(String payload) {
+            try {
+                Intent delivery=MvFrames.delivery(payload);
+                runOnUiThread(()->{
+                    try { startActivity(delivery); }
+                    catch(RuntimeException e){Toast.makeText(MainActivity.this,"MVTool을 0.1.29 이상으로 업데이트하세요.",Toast.LENGTH_LONG).show();}
+                });
+            } catch(Exception e) {
+                runOnUiThread(()->Toast.makeText(MainActivity.this,e.getMessage(),Toast.LENGTH_LONG).show());
+            }
+        }
+
+        @JavascriptInterface
         public String sharedImageChunk(String token, long offset) {
             return NativeCore.sharedImageChunk(token, offset);
         }

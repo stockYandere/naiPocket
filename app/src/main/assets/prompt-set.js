@@ -2,6 +2,16 @@
   'use strict';
 
   var MAX_ITEMS = 200;
+  var MAX_MV = 1000;
+  function sendMv() {
+    if (run.active) return toast('생성을 마치거나 중단한 뒤 전송하세요.');
+    var items=promptSet().items, plan=items[0] && items[0].mvPlan;
+    if(!plan || !items.every(function(i){return i.mvPlan===plan && i.mvFrame;})) return toast('연출 프로젝트를 확인하세요.');
+    var pictures=items.filter(function(i){return !!i.cacheId;}).map(function(i){return {id:i.mvFrame,cache:i.cacheId};});
+    if(!pictures.length) return toast('먼저 그림을 생성하세요.');
+    if(pictures.length<items.length && !confirm('최신 그림 '+pictures.length+'장을 보내고, 나머지 '+(items.length-pictures.length)+'칸은 비워 둘까요?'))return;
+    window.AndroidNovelAI.sendMvFrames(JSON.stringify({plan_id:plan,pictures:pictures}));
+  }
   var importSerial = 0;
   var mainImport = null, mainBatch = null, batchUndo = null;
   var MAX_PROMPT = 12000;
@@ -102,6 +112,7 @@
       scale: Math.max(0, Math.min(10, Number.isFinite(Number(value.scale)) ? Number(value.scale) : (Number(state.scale) || 7))),
       seed: NAISeed.parse(value.seed),
       storyboard: value.storyboard === true,
+      mvPlan: String(value.mvPlan||''), mvFrame: String(value.mvFrame||''),
       positionMode:value.positionMode==='custom'?'custom':'ai',
       detectedSummary: String(value.detectedSummary || '값 없음').slice(0, 240),
       sourcePreview: sourcePreview.length <= MAX_PREVIEW_LENGTH &&
@@ -117,7 +128,7 @@
   function normalizeSet() {
     var source = state.promptSet && typeof state.promptSet === 'object' ? state.promptSet : {};
     var items = Array.isArray(source.items)
-      ? source.items.slice(0, MAX_ITEMS).map(normalizeItem) : [];
+      ? source.items.slice(0, source.items[0] && source.items[0].mvPlan ? MAX_MV : MAX_ITEMS).map(normalizeItem) : [];
     state.promptSet = {
       version: 2,
       title: String(source.title || (items.length ? cleanBase(items[0].sourceName) + ' 세트' : '프롬프트 세트')).slice(0, 100),
@@ -209,14 +220,14 @@
     var item = set.items[set.currentIndex];
     var stats = counts(set);
     q('#previewPromptSetResult').disabled = !item.cacheId;
-    q('#promptSetSummary').textContent = set.items.length + '개 · 완료 ' + stats.done +
+    q('#promptSetSummary').textContent = (item.mvFrame ? item.mvFrame + ' · ' : '') + set.items.length + '개 · 완료 ' + stats.done +
       (stats.failed ? ' · 실패 ' + stats.failed : '') +
       (run.active ? ' · ' + run.completed + '/' + run.queue.length + (run.waiting ? ' 대기' : ' 생성 중') : '');
     body.innerHTML = '<div class="prompt-set-project">' +
       '<div class="prompt-set-project-bar">' +
       '<button id="collectPromptSetCharacters" class="prompt-set-compact prompt-set-collect">그룹에 추가</button>' +
       '<button id="cleanupPromptSet" class="prompt-set-compact">프롬프트 정리</button>' +
-      '<button id="replacePromptSet" class="prompt-set-compact">새 이미지</button>' +
+      (item.mvPlan ? '<button id="sendMv" class="prompt-set-compact">MVTool 전송</button>' : '<button id="replacePromptSet" class="prompt-set-compact">새 이미지</button>') +
       '<button id="clearPromptSet" class="prompt-set-compact prompt-set-delete"' +
       (run.active ? ' disabled' : '') + '>전체 삭제</button></div>' +
       '<div class="prompt-set-page-bar">' + pageBar(set) + '</div>' +
@@ -247,7 +258,8 @@
       if (mainImportBusy()) { q('#promptSetSummary').textContent = '생성을 마친 뒤 이미지를 불러오세요.'; return; }
       q('#setMainImageFile').click();
     };
-    q('#replacePromptSet').onclick = function () {
+    if(q('#sendMv')) q('#sendMv').onclick=sendMv;
+    if(q('#replacePromptSet')) q('#replacePromptSet').onclick = function () {
       if (run.active) { toast('연속 생성을 중단한 뒤 새 이미지를 선택해 주세요.'); return; }
       q('#imageFileInput').click();
     };
@@ -1028,7 +1040,10 @@
     }
     var rows;
     try { rows = JSON.parse(raw); } catch (error) { rows = null; }
-    if (!Array.isArray(rows) || !rows.length || rows.length > MAX_ITEMS) {
+    var plan = rows && rows[0] && rows[0].plan_id;
+    var seen = new Set();
+    if (plan && !/^[0-9]{10,18}-[a-f0-9]{24}$/.test(plan)) {toast('연출 번호가 올바르지 않습니다.');return false;}
+    if (!Array.isArray(rows) || !rows.length || rows.length > (plan?MAX_MV:MAX_ITEMS)) {
       toast('스토리보드 컷 수를 확인하세요.'); return false;
     }
     var base = NAIAutoUI.buildRequest();
@@ -1036,6 +1051,10 @@
     var items = [];
     for (var index = 0; index < rows.length; index++) {
       var row = rows[index];
+      if (row && (row.plan_id!==plan || (plan && (!/^[0-9A-Z]{1,6}-[0-9A-Z]{1,4}$/.test(row.frame_id||'') || seen.has(row.frame_id))))) {
+        toast('중복되거나 다른 연출의 그림입니다.');return false;
+      }
+      if(row && plan) seen.add(row.frame_id);
       // Old senders provide one prompt, which represents C1.
       var slots = row && (row.characters === undefined ? [row.prompt] : row.characters);
       if (!row || row.order !== index + 1 || !Array.isArray(slots) || !slots.length ||
@@ -1049,7 +1068,8 @@
         return {positive: text.trim(), negative: '', x: position.x, y: position.y};
       });
       items.push(normalizeItem({
-        sourceName: String(row.order).padStart(3, '0') + '.png', storyboard: true,
+        sourceName: (plan ? row.frame_id : String(row.order).padStart(3, '0')) + '.png', storyboard: true,
+        mvPlan:plan, mvFrame:plan ? row.frame_id : '',
         mainPositive: base.prompt, mainNegative: base.negativePrompt, characters: characters,
         model: state.model, effort: state.effort, sampler: base.sampler, seed: base.seed,
         positionMode: base.positionMode, width: base.width, height: base.height, steps: base.steps,
@@ -1061,6 +1081,15 @@
     closeMainImport();
     ++importSerial;
     var previous = state.promptSet;
+    if(plan && previous && previous.items) {
+      var byFrame=new Map(previous.items.filter(function(i){return i.mvPlan===plan;}).map(function(i){return [i.mvFrame,i];}));
+      items.forEach(function(item){
+        var old=byFrame.get(item.mvFrame);
+        if(old && old.cacheId && itemSignature(old)===itemSignature(item)){
+          item.cacheId=old.cacheId;item.fileName=old.fileName;item.generatedCount=old.generatedCount;item.status=old.status;
+        }
+      });
+    }
     state.promptSet = {version: 2, title: 'MV Storyboard', currentIndex: 0, items: items, updatedAt: new Date().toISOString()};
     NAIDraft.mark();
     if (!NAIDraft.flush()) { state.promptSet = previous; NAIDraft.mark(); toast('스토리보드 저장 실패'); return false; }
