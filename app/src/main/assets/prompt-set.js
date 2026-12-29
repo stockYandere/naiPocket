@@ -3,14 +3,24 @@
 
   var MAX_ITEMS = 200;
   var MAX_MV = 1000;
+  function boardCue(cue) {
+    if (cue == null) return null;
+    if (!Number.isSafeInteger(cue.start_ms) || !Number.isSafeInteger(cue.end_ms) ||
+        cue.start_ms < 0 || cue.end_ms <= cue.start_ms || typeof cue.text !== 'string') return null;
+    return {start_ms:cue.start_ms,end_ms:cue.end_ms,text:cue.text};
+  }
   function sendMv() {
     if (run.active) return toast('생성을 마치거나 중단한 뒤 전송하세요.');
     var items=promptSet().items, plan=items[0] && items[0].mvPlan;
-    if(!plan || !items.every(function(i){return i.mvPlan===plan && i.mvFrame;})) return toast('연출 프로젝트를 확인하세요.');
-    var pictures=items.filter(function(i){return !!i.cacheId;}).map(function(i){return {id:i.mvFrame,cache:i.cacheId};});
+    if(!items.length || !items.every(function(i){return i.storyboard && i.mvPlan===plan && (!plan || i.mvFrame);})) return toast('스토리보드 세트를 확인하세요.');
+    var pictures=[];
+    items.forEach(function(item,index){
+      if(item.cacheId) pictures.push({id:plan ? item.mvFrame : (index+1)+'-A',cache:item.cacheId});
+    });
     if(!pictures.length) return toast('먼저 그림을 생성하세요.');
     if(pictures.length<items.length && !confirm('최신 그림 '+pictures.length+'장을 보내고, 나머지 '+(items.length-pictures.length)+'칸은 비워 둘까요?'))return;
-    window.AndroidNovelAI.sendMvFrames(JSON.stringify({plan_id:plan,pictures:pictures}));
+    var job=plan ? {plan_id:plan,pictures:pictures} : {cues:items.map(function(i){return boardCue(i.mvCue);}),pictures:pictures};
+    window.AndroidNovelAI.sendMvFrames(JSON.stringify(job));
   }
   var importSerial = 0;
   var mainImport = null, mainBatch = null, batchUndo = null;
@@ -111,7 +121,7 @@
       steps: Math.max(1, Math.min(50, Number(value.steps) || Number(state.steps) || 23)),
       scale: Math.max(0, Math.min(10, Number.isFinite(Number(value.scale)) ? Number(value.scale) : (Number(state.scale) || 7))),
       seed: NAISeed.parse(value.seed),
-      storyboard: value.storyboard === true,
+      storyboard: value.storyboard === true, mvCue:boardCue(value.mvCue),
       mvPlan: String(value.mvPlan||''), mvFrame: String(value.mvFrame||''),
       positionMode:value.positionMode==='custom'?'custom':'ai',
       detectedSummary: String(value.detectedSummary || '값 없음').slice(0, 240),
@@ -227,7 +237,7 @@
       '<div class="prompt-set-project-bar">' +
       '<button id="collectPromptSetCharacters" class="prompt-set-compact prompt-set-collect">그룹에 추가</button>' +
       '<button id="cleanupPromptSet" class="prompt-set-compact">프롬프트 정리</button>' +
-      (item.mvPlan ? '<button id="sendMv" class="prompt-set-compact">MVTool 전송</button>' : '<button id="replacePromptSet" class="prompt-set-compact">새 이미지</button>') +
+      (item.storyboard ? '<button id="sendMv" class="prompt-set-compact">MVTool 전송</button>' : '<button id="replacePromptSet" class="prompt-set-compact">새 이미지</button>') +
       '<button id="clearPromptSet" class="prompt-set-compact prompt-set-delete"' +
       (run.active ? ' disabled' : '') + '>전체 삭제</button></div>' +
       '<div class="prompt-set-page-bar">' + pageBar(set) + '</div>' +
@@ -1054,6 +1064,9 @@
       if (row && (row.plan_id!==plan || (plan && (!/^[0-9A-Z]{1,6}-[0-9A-Z]{1,4}$/.test(row.frame_id||'') || seen.has(row.frame_id))))) {
         toast('중복되거나 다른 연출의 그림입니다.');return false;
       }
+      if(row && !plan && row.cue!=null && !boardCue(row.cue)) {
+        toast((index+1)+'번 컷의 자막 시간이 올바르지 않아요.');return false;
+      }
       if(row && plan) seen.add(row.frame_id);
       // Old senders provide one prompt, which represents C1.
       var slots = row && (row.characters === undefined ? [row.prompt] : row.characters);
@@ -1069,7 +1082,7 @@
       });
       items.push(normalizeItem({
         sourceName: (plan ? row.frame_id : String(row.order).padStart(3, '0')) + '.png', storyboard: true,
-        mvPlan:plan, mvFrame:plan ? row.frame_id : '',
+        mvPlan:plan, mvFrame:plan ? row.frame_id : '', mvCue:plan ? null : row.cue,
         mainPositive: base.prompt, mainNegative: base.negativePrompt, characters: characters,
         model: state.model, effort: state.effort, sampler: base.sampler, seed: base.seed,
         positionMode: base.positionMode, width: base.width, height: base.height, steps: base.steps,

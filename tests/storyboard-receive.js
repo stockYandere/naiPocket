@@ -48,3 +48,19 @@ evaluate(back,"state.promptSet.items[1].cacheId='latest';state.promptSet.items[2
 back.document.querySelector('#sendMv').onclick();
 assert.deepEqual(delivery,{plan_id:plan,pictures:[{id:'2-A',cache:'latest'},{id:'205-A',cache:'last'}]});
 console.log('Linked 205 slots, saved restart, partial return by stable frame ID passed');
+
+const plain=createContext();
+const cues=[{start_ms:900,end_ms:2200,text:'가사\n두 줄'},{start_ms:3000,end_ms:4000,text:''},{start_ms:4000,end_ms:6300,text:'끝'}];
+const board=cues.map((cue,i)=>({cue,characters:['C'+i],order:i+1}));
+assert(plain.context.NAIPromptSet.importStoryboard(JSON.stringify(board)));
+const reopened=createContext(plain.savedDraft);
+reopened.context.confirm=()=>true;
+reopened.bridge.sendMvFrames=raw=>{delivery=JSON.parse(raw)};
+evaluate(reopened,"state.promptSet.items[0].cacheId='first';state.promptSet.items[2].cacheId='third';NAIPromptSet.open()");
+reopened.document.querySelector('#sendMv').onclick();
+assert.deepEqual(delivery,{cues,pictures:[{id:'1-A',cache:'first'},{id:'3-A',cache:'third'}]});
+assert(reopened.context.NAIPromptSet.importStoryboard(JSON.stringify(rows.slice(0,2))));
+evaluate(reopened,"state.promptSet.items[1].cacheId='two';NAIPromptSet.open()");
+reopened.document.querySelector('#sendMv').onclick();
+assert.deepEqual(delivery,{cues:[null,null],pictures:[{id:'2-A',cache:'two'}]});
+console.log('Ordinary Storyboard timed, partial, restored and legacy SRT-first transfers passed');

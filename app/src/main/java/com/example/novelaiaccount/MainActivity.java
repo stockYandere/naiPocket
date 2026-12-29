@@ -778,7 +778,7 @@ public class MainActivity extends Activity {
                 Intent delivery=MvFrames.delivery(payload);
                 runOnUiThread(()->{
                     try { startActivity(delivery); }
-                    catch(RuntimeException e){Toast.makeText(MainActivity.this,"MVTool을 0.1.29 이상으로 업데이트하세요.",Toast.LENGTH_LONG).show();}
+                    catch(RuntimeException e){Toast.makeText(MainActivity.this,"MVTool을 0.1.30 이상으로 업데이트하세요.",Toast.LENGTH_LONG).show();}
                 });
             } catch(Exception e) {
                 runOnUiThread(()->Toast.makeText(MainActivity.this,e.getMessage(),Toast.LENGTH_LONG).show());
