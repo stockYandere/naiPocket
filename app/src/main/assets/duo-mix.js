@@ -37,7 +37,7 @@
   function remainingRows(rows, first) {
     return rows.map((row,i)=>i<first ? {...row,weight:0} : row);
   }
-  function editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity,pool,batchMode}) {
+  function editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity,pool,batchMode,peopleLabel,groupSize}) {
     let rows=[], outputs=[], live=false, initial='', initialRows='', editingTotal=false;
     let mode, randomSlot, editingList;
     const copyRow=r=>r.random===true ? {random:true,weight:r.weight} : {names:r.names.slice(),weight:r.weight};
@@ -77,7 +77,7 @@
       const countOnly=!editingList;
       const randomIndex=rows.findIndex(r=>r.random);
       const needsPair=editingList && !rows.some(r=>!r.random);
-      const noCandidates=editingList && randomIndex>=0 && counts?.[randomIndex]>0 && pool().available.length<2;
+      const noCandidates=editingList && randomIndex>=0 && counts?.[randomIndex]>0 && pool().available.length<groupSize();
       const invalidSplit=mode==='mixed' && !keepOrder && counts &&
         (!counts[randomIndex] || counts[randomIndex]===total);
       const validTarget=Number.isInteger(target)&&target<=9999&&total>0;
@@ -109,10 +109,10 @@
         live && !total ? '변경할 장수가 없어요.' :
         paused && progress.infinite ? '총 장수를 정하려면 4번 탭에서 무한 반복을 해제하세요.' :
         countOnly ? '위에서 방식을 바꾸거나 일시중지 후 총 장수를 조절하세요.' :
-        needsPair ? '‘＋ 고정 조합 추가’로 두 명을 고르세요.' :
+        needsPair ? '‘＋ 고정 조합 추가’로 '+peopleLabel()+'을 고르세요.' :
         !validTarget ? '총 장수는 1~9999 사이로 입력하세요.' :
         invalidSplit ? '총 장수와 비율을 조절해 랜덤과 고정에 각각 1장 이상 배정하세요.' :
-        noCandidates ? '랜덤 후보가 두 명 미만이에요. 그룹과 작품 필터를 확인하세요.' :
+        noCandidates ? '랜덤 후보가 '+peopleLabel()+' 미만이에요. 그룹과 작품 필터를 확인하세요.' :
         !valid ? '비율은 0~9999 정수로 입력하고 한 조합 이상에 1 이상을 넣으세요.' :
         (empty ? empty+'개 조합은 0장입니다. ' : '')+
         (paused ? keepOrder ? '장수만 바꾸면 진행 중인 조합부터 남은 장수를 나눠요.' :
@@ -133,7 +133,7 @@
       list.innerHTML='';
       outputs=[];
       if(!editingList) {
-        list.textContent=mode==='random' ? '매번 두 명 랜덤 · '+pool().available.length+'명 중 추첨' :
+        list.textContent=mode==='random' ? '매번 '+peopleLabel()+' 랜덤 · '+pool().available.length+'명 중 추첨' :
           '고정 한 조합 · '+locked().join(' + ');
         update();
         return;
@@ -144,7 +144,7 @@
         if(r.random){
           const label=document.createElement('div');
           label.className='mix-names';
-          label.textContent=(i+1)+'. 매번 두 명 랜덤 · 후보 '+pool().available.length+'명';
+          label.textContent=(i+1)+'. 매번 '+peopleLabel()+' 랜덤 · 후보 '+pool().available.length+'명';
           card.appendChild(label);
         } else {
           const label=r.names.map(n=>n.replace(/_/g,' ')).join('\n＋ ');
@@ -177,7 +177,7 @@
       update();
     }
     function resume() {
-      show('Mix',live?'남은 장수 · 조합':'2인 자동생성');
+      show('Mix',live?'남은 장수 · 조합':groupSize()+'인 자동생성');
       q('mixStart').classList.toggle('hidden',live);
       q('mixOff').classList.toggle('hidden',live || !settings().mixEnabled || !locked());
       q('mixOff').textContent='한 조합만';
@@ -210,7 +210,7 @@
     }
     function picked(index,names) {
       if(rows.some((row,i)=>i!==index && !row.random && pairKey(row.names)===pairKey(names))){
-        toast('같은 두 명이 이미 있어요. 해당 조합의 비율을 조정하세요.');
+        toast('같은 '+peopleLabel()+'이 이미 있어요. 해당 조합의 비율을 조정하세요.');
         return;
       }
       const add=index===rows.length;

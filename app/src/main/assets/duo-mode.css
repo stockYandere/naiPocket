@@ -68,6 +68,8 @@
 .duo-modes button { padding:5px 1px; white-space:nowrap; }
 .duo-modes button[aria-pressed=true] { background:#17544b; border-color:#70e4c3; color:#e9fff9; }
 #duoHome #duoPlan { color:#b4f6e8; margin:6px 0 10px; overflow-wrap:anywhere; }
+#duoHome #duoCountHint { color:#ffd496; }
+#duoHome > .duo-bar:first-child { margin-bottom:6px; }
 #duoHome #duoStats { font-size:12px; color:#abb9cc; }
 #duoMix { display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto auto; min-height:0; }
 #mixRows .mix-row.random-row { border-color:#448d81; background:#102927; }

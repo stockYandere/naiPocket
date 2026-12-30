@@ -279,13 +279,14 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   <section class="duo-card" role="dialog" aria-modal="true" aria-labelledby="duoTitle">
     <div class="duo-bar"><button id="duoBack" aria-label="이전">‹</button><strong id="duoTitle">2인 상황 설정</strong><button id="duoClose" aria-label="닫기">×</button></div>
     <div id="duoHome">
-      <div class="duo-modes" role="group" aria-label="2인 자동생성 방식">
+      <div class="duo-bar"><button id="duoSize2">2인</button><button id="duoSize3">3인</button></div>
+      <div class="duo-modes" role="group" aria-label="자동생성 방식">
         <button id="duoRandom">랜덤만</button>
         <button id="duoMixed">랜덤+고정</button>
         <button id="duoMixOpen">고정만</button>
       </div>
       <p id="duoPlan" role="status"></p>
-      <p id="duoStats"></p>
+      <p id="duoStats"></p><p id="duoCountHint"></p>
       <div class="duo-bar"><button id="duoPick">두 명 고르기</button><button id="duoRoles" class="hidden">역할 무작위</button><button id="duoUnlock" class="hidden">고정 해제</button></div>
       <p id="duoPairLabel"></p>
       <button id="duoPeopleOpen" class="hidden"></button>
@@ -293,7 +294,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <div id="duoGroups"></div>
       <div class="duo-bar"><button id="duoBrowse">목록 · 편집 · ★</button><button id="duoNew">＋ 내 패키지</button></div>
       <p id="duoHint" role="status"></p>
-      <p>공통 장면은 메인에 한 번 추가하고 다음 생성 때 교체해요. 모드를 끄면 자동 태그만 지워요. 의상과 행동은 C1·C2에 따로 넣어요.</p>
+      <p>공통 장면은 메인에 한 번 추가하고 다음 생성 때 교체해요. 모드를 끄면 자동 태그만 지워요. 의상과 행동은 각 캐릭터 칸에 따로 넣어요.</p>
     </div>
     <div id="duoPeople" class="hidden">
       <p>기본 도감 밖의 이름 중 여성 캐릭터만 선택해 주세요. 켜둔 그룹과 작품 필터 안에서만 추첨해요. 이름과 함께 girl 태그를 등록하면 자동으로 포함됩니다.</p>
@@ -334,7 +335,8 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <label>메인 · 공통 장소 · 시간 · 구도<textarea id="duo-scene" maxlength="500"></textarea></label>
       <label>역할 A · 의상과 행동<textarea id="duo-a" maxlength="500"></textarea></label>
       <label>역할 B · 의상과 행동<textarea id="duo-b" maxlength="500"></textarea></label>
-      <details><summary>둘이 함께 하는 행동 태그 쓰는 법</summary>
+      <label id="duoRoleC" class="hidden">역할 C · 의상과 행동<textarea id="duo-c" maxlength="500"></textarea></label>
+      <details><summary>상호작용 태그 쓰는 법</summary>
         <p>한 명이 안으면 안는 역할에 source#hug, 안기는 역할에 target#hug를 넣으세요. 서로 안으면 양쪽에 mutual#hug를 넣으세요. 역할이 바뀌면 태그도 함께 이동해요.</p>
       </details>
       <p id="duoError" role="alert"></p>
@@ -806,6 +808,7 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="backup-import.js"></script>
 <script src="tag-autocomplete.js"></script>
 <script src="duo-catalog.js"></script>
+<script src="trio-catalog.js"></script>
 <script src="duo-mix.js"></script>
 <script src="duo-mode.js"></script>
 </body>

@@ -1,12 +1,21 @@
 (function () {
   'use strict';
-  const catalog = window.NAIDuoCatalog;
-  const groups = catalog.groups.concat('내 패키지');
+  let size=state.autoSettings?.groupSize===3 ? 3 : 2;
+  const peopleLabel=()=>size===3?'세 명':'두 명';
+  const settingsKey=()=>size===3?'trio':'duo';
+  let catalog, groups, builtins, fields, traits;
+  function selectCatalog() {
+    catalog=size===3 ? window.NAITrioCatalog : window.NAIDuoCatalog;
+    groups=catalog.groups.concat('내 패키지');
+    builtins=new Map(catalog.rows.map(row=>[row.id,row]));
+    fields=['title','scene','a','b'];
+    if(size===3)fields.push('c');
+    traits=new Map(catalog.rows.map(row=>[row.id,describe(row)]));
+  }
+  selectCatalog();
   const groupLabel = group => catalog.labels[group] || group;
-  const builtins = new Map(catalog.rows.map(row => [row.id, row]));
   const identity = NAIAutoUI.characterIdentity;
   const known = new Set(NAIAutoUI.builtinCharacterNames().map(identity));
-  const fields = ['title', 'scene', 'a', 'b'];
   const q = id => document.querySelector('#' + id);
   const last = {id:'', pair:''};
   let bagKey = '', regularBag = [], kissBag = [], position = 0, kissAt = 0;
@@ -14,20 +23,20 @@
   // Save catalog edits and the latest pair independently of regular character slots.
   function settings() {
     const auto = state.autoSettings;
-    if (!auto.duo || typeof auto.duo !== 'object' || Array.isArray(auto.duo)) auto.duo = {};
-    const data = auto.duo;
+    if (!auto[settingsKey()] || typeof auto[settingsKey()] !== 'object' || Array.isArray(auto[settingsKey()])) auto[settingsKey()] = {};
+    const data = auto[settingsKey()];
     for (const k of ['off','stars','changes','confirmed']) if (!Array.isArray(data[k])) data[k] = [];
     return data;
   }
-  function active() { return state.autoSettings?.duo?.enabled === true; }
+  function active() { return state.autoSettings?.[settingsKey()]?.enabled === true; }
   function save(change) {
     const data = settings(), before = JSON.stringify(data);
     change(data);
     NAIDraft.mark();
     if (NAIDraft.flush()) return true;
-    state.autoSettings.duo = JSON.parse(before);
+    state.autoSettings[settingsKey()] = JSON.parse(before);
     NAIDraft.mark();
-    toast('2인 설정 저장 실패 · 저장 공간을 확인해 주세요.');
+    toast(size+'인 설정 저장 실패 · 저장 공간을 확인해 주세요.');
     return false;
   }
   function toggle(list, value) {
@@ -86,8 +95,8 @@
   }
   function problem(people, rows, pair=locked()) {
     if (!manualMain().trim()) return '메인 프롬프트를 입력해 주세요.';
-    if (!pair && people.available.length < 2) return '2인 후보 부족 · 그룹·작품 필터와 2인 설정 확인';
-    if (!rows.length) return '2인 설정에서 사용할 패키지를 선택해 주세요.';
+    if (!pair && people.available.length < size) return size+'인 후보 부족 · 그룹·작품 필터와 인물 설정 확인';
+    if (!rows.length) return size+'인 설정에서 사용할 패키지를 선택해 주세요.';
     return '';
   }
   function mixEnabled() { return settings().mixEnabled === true; }
@@ -114,7 +123,7 @@
   // near the front, so common poses do not pile up at the end of a cycle.
   const recent = [];
   function describe(row) {
-    const action = row.a.match(/(?:source|target|mutual)#([^,]+)/)?.[1] || '';
+    const action = row.motion || row.a.match(/(?:source|target|mutual)#([^,]+)/)?.[1] || '';
     const family = [
       /hug|arms around|embrace/, /another's (?:hand|wrist)|holding hands|interlocked fingers|hand to hand|guiding hand|pinky swear/,
       /cheek|another's (?:face|chin)/, /another's hair|headpat|another's head/,
@@ -123,11 +132,10 @@
       /kiss/, /another's shoulder|another's arm/, /dancing|spinning/
     ].findIndex(pattern => pattern.test(action));
     // User edits are free-form and can change the original pose and setting.
-    const setting = builtins.get(row.id)===row ? row.id.split('-')[0] : row.scene;
+    const setting = builtins.get(row.id)===row ? row.setting || row.id.split('-')[0] : row.scene;
     const frame = row.scene.split(', ').pop();
     return {id:row.id, group:row.group, setting, action, family, frame};
   }
-  const traits = new Map(catalog.rows.map(row => [row.id,describe(row)]));
   function penalty(card) {
     if (card.id === last.id) return Infinity;
     let score=0;
@@ -173,7 +181,7 @@
     const normal=[], rare=[];
     const favorites=settings().onlyStars;
     for (const row of rows) {
-      const lip = !favorites && row===builtins.get(row.id) && /#(?:tiptoe )?kiss(?:,|$)/.test(row.a);
+      const lip = size===2 && !favorites && row===builtins.get(row.id) && /#(?:tiptoe )?kiss(?:,|$)/.test(row.a);
       (lip ? rare : normal).push(row);
     }
     const key = JSON.stringify([normal.map(r=>r.id),rare.map(r=>r.id)]);
@@ -185,7 +193,7 @@
     if (rare.length && (!normal.length || position++ % 50===kissAt)) return take(kissBag,rare);
     return take(regularBag,normal);
   }
-  // Use the actual C1/C2 editors. Keep the regular slot set separate from the
+  // Use the actual character editors. Keep the regular slot set separate from the
   // current pair so a scheduled save cannot overwrite the user's normal setup.
   let original = null;
   function regular() { return original || state; }
@@ -200,7 +208,7 @@
     state.characters = slots.map(slot => NAICharacters.normalizeCharacter(slot));
     state.positionMode = 'ai';
     state.positionsInitialized = false;
-    state.currentCharacterIndex = state.currentCharacterIndex === 1 ? 1 : 0;
+    state.currentCharacterIndex = state.currentCharacterIndex < slots.length ? state.currentCharacterIndex : 0;
     state.positionEditorIndex = state.currentCharacterIndex;
     state.currentCharTab = 'positive';
     if (state.activePanel === 2) openPanel(2);
@@ -214,7 +222,7 @@
   function prepareManualEdit() {
     if (!active()) return true;
     if (state.generating) {
-      toast('2인 생성을 멈춘 뒤 적용해 주세요.');
+      toast(size+'인 생성을 멈춘 뒤 적용해 주세요.');
       return false;
     }
     return setActive(false);
@@ -224,7 +232,7 @@
   let previousMain = state.mainPositive;
   function trackMain() {
     const current = state.mainPositive;
-    const marks = state.autoSettings?.duo?.sceneMarks;
+    const marks = state.autoSettings?.[settingsKey()]?.sceneMarks;
     if (Array.isArray(marks) && previousMain !== current) {
       // Retain unchanged ranges on either side of a text edit. Once edited, a
       // tag belongs to the user, even if it still resembles the package tag.
@@ -232,7 +240,7 @@
       const delta = current.length - end;
       while (left < end && previousMain[left] === current[left]) left++;
       while (end > left && end + delta > left && previousMain[end-1] === current[end+delta-1]) end--;
-      state.autoSettings.duo.sceneMarks = marks.filter(mark => {
+      state.autoSettings[settingsKey()].sceneMarks = marks.filter(mark => {
         if (mark.at >= end) mark.at += delta;
         else if (mark.at + mark.text.length > left) return false;
         return true;
@@ -243,7 +251,7 @@
   function manualMain() {
     trackMain();
     let main = state.mainPositive;
-    const marks = state.autoSettings?.duo?.sceneMarks;
+    const marks = state.autoSettings?.[settingsKey()]?.sceneMarks;
     if (!Array.isArray(marks)) return main;
     for (let i=marks.length-1; i>=0; i--) {
       const {at,text,separator} = marks[i], end = at + text.length;
@@ -308,19 +316,25 @@
     if (error) return {error};
     if (!names) {
       const list = people.available.slice();
-      const first = list.splice(Math.floor(Math.random() * list.length), 1)[0];
-      const pairKey = person => JSON.stringify([first.key, person.key].sort());
-      const others = list.length > 1 ? list.filter(c => pairKey(c) !== last.pair) : list;
-      const second = others[Math.floor(Math.random() * others.length)];
-      last.pair = pairKey(second);
-      names = [first.name,second.name];
+      const chosen=[];
+      while(chosen.length<size-1)chosen.push(list.splice(Math.floor(Math.random()*list.length),1)[0]);
+      const groupKey=person=>JSON.stringify([...chosen,person].map(c=>c.key).sort());
+      const others=list.length>1 ? list.filter(c=>groupKey(c)!==last.pair) : list;
+      const final=others[Math.floor(Math.random()*others.length)];
+      last.pair=groupKey(final);
+      names=[...chosen,final].map(c=>c.name);
     }
     const row = (retryId && rows.find(r=>r.id===retryId)) || drawRow(rows);
-    const swap = !(fixed && settings().fixedRoles) && Math.random() < 0.5;
-    const roles = swap ? [row.b, row.a] : [row.a, row.b];
+    const roles = size===3 ? [row.a,row.b,row.c] : [row.a,row.b];
+    if (!(fixed && settings().fixedRoles)) {
+      for(let i=roles.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [roles[i],roles[j]]=[roles[j],roles[i]];
+      }
+    }
     const slots = names.map((name, i) => ({
-      fixedPrompt:['girl', name, outfitPrompt(roles[i],row.scene)].join(', '),
-      randomPrompt:'', negative:'', x:i ? 0.7 : 0.3, y:0.5
+      fixedPrompt:[size===3?'girl, adult woman':'girl', name, outfitPrompt(roles[i],row.scene)].join(', '),
+      randomPrompt:'', negative:'', x:size===3 ? [0.2,0.5,0.8][i] : (i ? 0.7 : 0.3), y:0.5
     }));
     installScene(row.scene);
     installSlots(slots);
@@ -330,11 +344,11 @@
     request.duo = {id:row.id, title:row.title, names:names.slice()};
     return {request};
   }
-  // An explicit lock snapshots just two names. Filters apply again after unlocking.
-  function validPair(names) {
-    return Array.isArray(names) && names.length === 2 && names.every(name =>
+  // An explicit lock snapshots just the names. Filters apply again after unlocking.
+  function validPair(names, count=size) {
+    return Array.isArray(names) && names.length === count && names.every(name =>
       typeof name === 'string' && name.trim() && name.length <= 500 && !/[,|\r\n]/.test(name) &&
-      !NAICharacterExclusions.isExcluded(identity(name))) && identity(names[0]) !== identity(names[1]);
+      !NAICharacterExclusions.isExcluded(identity(name))) && new Set(names.map(identity)).size === count;
   }
   function locked() {
     const names = settings().pair;
@@ -352,17 +366,19 @@
     })) return false;
     sync();
     if (mixEnabled()) {toast('단일 생성 설정 변경 · 자동생성은 조합별 비율 유지');return true;}
-    toast(names ? '2인 고정 · 다음 생성부터 적용' : '고정 해제 · 두 명을 다시 추첨해요.');
+    toast(names ? size+'인 고정 · 다음 생성부터 적용' : '고정 해제 · '+peopleLabel()+'을 다시 추첨해요.');
     return true;
   }
   function history(request) {
     const control = q('duoHistory'), duo = request.duo;
-    const visible = duo && validPair(duo.names);
+    const count=duo?.names?.length;
+    const visible = (count===2||count===3) && validPair(duo.names,count);
     control.classList.toggle('hidden', !visible);
     if (!visible) {control.onclick = null; return;}
-    const same = active() && locked() && locked().every((n,i) => n === duo.names[i]);
+    const same = count===size && active() && locked() && locked().every((n,i) => n === duo.names[i]);
     control.textContent = (same ? '고정 해제' : '이 조합 고정') + ' · ' + duo.title;
     control.onclick = () => {
+      if (count!==size && !switchSize(count)) return;
       if (lock(same ? null : duo.names)) history(request);
     };
   }
@@ -371,7 +387,7 @@
     const header = q('duoPicked'), list = q('duoPickRows');
     const search = q('duoSearch').value.trim().toLowerCase().replace(/_/g,' ');
     header.innerHTML = '';
-    for (let i=0; i<2; i++) {
+    for (let i=0; i<size; i++) {
       const name = picked[i];
       const b = button(header, name ? name.replace(/_/g,' ') + ' ×' : (i+1) + '번째 선택', () => {
         if (name) { picked.splice(i,1); renderPicker(); }
@@ -385,13 +401,13 @@
       const i = picked.findIndex(n => identity(n) === c.key);
       const b = button(list,c.name.replace(/_/g,' '), () => {
         if (i >= 0) picked.splice(i,1);
-        else if (picked.length < 2) {
+        else if (picked.length < size) {
           picked.push(c.name);
           q('duoSearch').value = '';
         }
         renderPicker();
       },i >= 0);
-      b.disabled = i < 0 && picked.length === 2;
+      b.disabled = i < 0 && picked.length === size;
     }
     if (!list.children.length) list.textContent = '해당 후보가 없어요. 캐릭터 그룹과 작품 필터를 확인해 주세요.';
     list.scrollTop = top;
@@ -403,8 +419,8 @@
     picked = names.slice();
     candidates = pool().available;
     q('duoSearch').value = '';
-    q('duoLock').textContent=index===null ? '선택한 둘 고정' : '이 조합 사용';
-    show('Picker',index===null ? '고정할 두 명 선택' : '조합에 넣을 두 명 선택');
+    q('duoLock').textContent=index===null ? '선택한 '+peopleLabel()+' 고정' : '이 조합 사용';
+    show('Picker',(index===null ? '고정할 ' : '조합에 넣을 ')+peopleLabel()+' 선택');
     renderPicker();
   };
   q('duoPick').onclick = () => pickPair();
@@ -416,7 +432,9 @@
   q('duoUnlock').onclick = () => { if (lock(null)) home(); };
   function sync() {
     q('duoToggle').setAttribute('aria-pressed', String(active()));
-    q('duoToggle').textContent = active() ? (mixEnabled() ? (batchMode()==='mixed' ? '랜덤+고정' : '고정 목록') : locked() ? '2인 고정' : '2인 랜덤') : '2인 OFF';
+    const label=mixEnabled() ? (batchMode()==='mixed' ? '혼합' : '목록') : locked() ? '고정' : '랜덤';
+    q('duoToggle').textContent=size+'인 '+(active()?label:'OFF');
+    q('duoSettings').setAttribute('aria-label','2인 · 3인 설정');
   }
   function setActive(value) {
     if (state.generating) { toast('생성이 끝난 뒤 바꿀 수 있어요.'); return; }
@@ -438,12 +456,12 @@
       restoreSlots();
     }
     sync();
-    toast(value ? (validate(true) || q('duoToggle').textContent + ' · 메인에 2girls 직접 입력') : '2인 OFF · 원래 캐릭터 사용');
+    toast(value ? (validate(true) || q('duoToggle').textContent + ' · 메인에 '+size+'girls 직접 입력') : size+'인 OFF · 원래 캐릭터 사용');
     return true;
   }
   window.NAIDuo = {active, validate, autoPlan, mixEnabled, draw, pool, allRows, eligibleRows, setActive, history, regular, trackMain, prepareManualEdit};
   const saved = active() && settings().lastSlots;
-  if (Array.isArray(saved) && saved.length === 2 && saved.every(slot =>
+  if (Array.isArray(saved) && saved.length === size && saved.every(slot =>
       slot && typeof slot.fixedPrompt === 'string' && slot.fixedPrompt.trim())) installSlots(saved);
   q('duoToggle').onclick = () => setActive(!active());
   sync();
@@ -467,7 +485,7 @@
     parent.appendChild(b);
     return b;
   }
-  const mix = NAIDuoMix.editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity,pool,batchMode});
+  const mix = NAIDuoMix.editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity,pool,batchMode,peopleLabel,groupSize:()=>size});
   window.NAIDuo.updateMixView = () => {
     if (current==='Mix' && mix.live() && !modal.classList.contains('hidden')) mix.update();
   };
@@ -489,13 +507,17 @@
     sync();
     if (live) NAIAutoUI.updateMix(true);
     modal.classList.add('hidden');
-    toast(people.available.length === 2 ? '후보가 두 명이라 같은 조합만 나와요.' :
-      progress?.paused ? '재개하면 매번 두 명을 뽑아요.' : '다음 생성부터 매번 두 명을 뽑아요.');
+    toast(people.available.length === size ? '후보가 '+peopleLabel()+'이라 같은 조합만 나와요.' :
+      progress?.paused ? '재개하면 매번 '+peopleLabel()+'을 뽑아요.' : '다음 생성부터 매번 '+peopleLabel()+'을 뽑아요.');
   }
   q('duoRandom').onclick = () => useRandom(false);
   q('mixRandom').onclick = () => useRandom(mix.live());
   function home() {
-    show('Home', '2인 상황 설정');
+    show('Home', '인물 · 상황 설정');
+    q('duoSize2').setAttribute('aria-pressed',String(size===2));
+    q('duoSize3').setAttribute('aria-pressed',String(size===3));
+    q('duoCountHint').textContent='메인 인원 태그는 '+size+'girls로 직접 입력하세요.';
+    q('duoCountHint').classList.toggle('hidden',new RegExp('(?:^|[,\\s])'+size+'girls(?:$|[,\\s])','i').test(manualMain()));
     const cfg = settings(), people = pool(), rows = allRows(), count = eligibleRows().length;
     const names = locked();
     const useMix=mixEnabled(), mode=batchMode();
@@ -508,20 +530,20 @@
       const label=b.random?'랜덤':'고정'+(++fixedNumber);
       return b.count ? label+' '+b.count+'장' : '';
     }).filter(Boolean);
-    q('duoPlan').textContent = !active() ? '2인 OFF · 자동생성 방식을 선택하세요.' :
+    q('duoPlan').textContent = !active() ? size+'인 OFF · 자동생성 방식을 선택하세요.' :
       batch ? '자동생성 · '+(summary.length<=4 ? summary.join(' → ') :
         summary.length+'개 구간 · 총 '+state.autoSettings.count+'장') :
       useMix ? '조합과 비율을 확인하세요.' : names ? '자동생성 · 한 조합 고정' :
-      '자동생성 · 매번 두 명 랜덤';
+      '자동생성 · 매번 '+peopleLabel()+' 랜덤';
     q('duoPick').textContent = useMix ? (names?'한 장 조합 변경':'한 장만 고정') : (names?'조합 변경':'한 조합 고정');
     q('duoUnlock').classList.toggle('hidden',!names);
     q('duoPairLabel').textContent = (useMix?'단일 생성 · ':'') + (names ? names.join(' + ') + ' 고정' :
-      people.available.length === 2 ? '후보가 두 명이라 같은 조합만 나와요. 그룹이나 작품 필터를 넓혀 보세요.' :
-      '켜진 그룹과 작품 필터에서 매번 두 명 추첨');
+      people.available.length === size ? '후보가 '+peopleLabel()+'이라 같은 조합만 나와요. 그룹이나 작품 필터를 넓혀 보세요.' :
+      '켜진 그룹과 작품 필터에서 매번 '+peopleLabel()+' 추첨');
     q('duoRoles').classList.toggle('hidden',!names && !useMix);
-    q('duoRoles').textContent = cfg.fixedRoles ? '역할 고정 A · B' : '역할 무작위';
+    q('duoRoles').textContent = cfg.fixedRoles ? (size===3?'역할 고정 ABC':'역할 고정 A · B') : '역할 무작위';
     q('duoStats').textContent = '랜덤 후보 ' + people.available.length + '명 · 장면 ' + count + ' / ' + rows.length + '개';
-    q('duoHint').textContent = (useMix ? validate(true) : problem(people, eligibleRows())) || '기본 패키지는 메인에 yuri를 넣어요. 2girls는 직접 입력하세요. 한 바퀴 돌 때까지 같은 장면은 반복하지 않아요.';
+    q('duoHint').textContent = (useMix ? validate(true) : problem(people, eligibleRows())) || (size===3 ? '세 사람의 의상과 행동은 C1·C2·C3에 나눠 넣어요.' : '기본 패키지는 메인에 yuri를 넣어요. 한 바퀴 돌 때까지 같은 장면은 반복하지 않아요.');
     q('duoPeopleOpen').classList.toggle('hidden', !people.unknown.length);
     q('duoPeopleOpen').textContent = '사용자 캐릭터 확인 (' + people.unknown.length + ')';
     q('duoOnly').setAttribute('aria-pressed', String(!!cfg.onlyStars));
@@ -549,7 +571,7 @@
     }
   }
   function listView(reset) {
-    show('List','백합 · 로맨스 패키지');
+    show('List',size===3?'3인 상황 목록':'백합 · 로맨스 패키지');
     const list = q('duoRows'), cfg = settings(), rows = allRows();
     if (reset) {
       filter = '';
@@ -561,7 +583,7 @@
     list.innerHTML = '';
     for (const row of rows) {
       if (filter && !(filter === '*' ? stars.has(row.id) : row.group === filter)) continue;
-      if (term && ![groupLabel(row.group),row.title,row.scene,row.a,row.b].join(' ').toLowerCase().includes(term)) continue;
+      if (term && ![groupLabel(row.group),row.title,row.scene,row.a,row.b,row.c||''].join(' ').toLowerCase().includes(term)) continue;
       const line = document.createElement('div');
       line.className = 'duo-row';
       const star = button(line, stars.has(row.id) ? '★' : '☆', () => {
@@ -579,6 +601,7 @@
     previous = current;
     editing = row;
     show('Edit',row ? '패키지 편집' : '내 패키지 추가');
+    q('duoRoleC').classList.toggle('hidden',size!==3);
     for (const k of fields) q('duo-'+k).value = row ? row[k] : '';
     q('duoError').textContent = '';
     q('duoRemove').classList.toggle('hidden',!row || (builtins.has(row.id) && !settings().changes.some(x => x.id === row.id)));
@@ -623,12 +646,51 @@
       if (!builtins.has(editing.id)) data.stars = data.stars.filter(id => id !== editing.id);
     })) leaveEdit();
   };
-  for (const group of groups) {
-    const option = document.createElement('option');
-    option.value = group;
-    option.textContent = groupLabel(group);
-    q('duoFilter').appendChild(option);
+  function resetGroups(){
+    q('duoFilter').innerHTML='';
+    for(const group of ['', '*', ...groups]){
+      const option=document.createElement('option');
+      option.value=group;
+      option.textContent=!group?'전체':group==='*'?'★ 즐겨찾기':groupLabel(group);
+      q('duoFilter').appendChild(option);
+    }
   }
+  function switchSize(next){
+    if(next===size)return true;
+    if(state.generating){toast('생성이 끝난 뒤 인원수를 바꾸세요.');return false;}
+    const auto=state.autoSettings, prev=size, before=state.mainPositive;
+    const snapshot=JSON.stringify([auto.duo,auto.trio,auto.count]);
+    const old=settings();
+    const enabled=active();
+    state.mainPositive=manualMain();
+    old.enabled=false;
+    old.lastCount=auto.count;
+    delete old.sceneMarks;
+    delete old.lastSlots;
+    size=auto.groupSize=next;
+    const firstVisit=!auto[settingsKey()];
+    const cfg=settings();
+    if(firstVisit)cfg.confirmed=old.confirmed.slice();
+    cfg.enabled=enabled;
+    if(Number.isInteger(cfg.lastCount) && cfg.lastCount>0 && cfg.lastCount<=9999)auto.count=cfg.lastCount;
+    previousMain=state.mainPositive;
+    NAIDraft.mark();
+    if(!NAIDraft.flush()){
+      [auto.duo,auto.trio,auto.count]=JSON.parse(snapshot);
+      size=auto.groupSize=prev;
+      state.mainPositive=previousMain=before;
+      NAIDraft.mark();
+      toast('인원 변경 저장 실패 · 기존 설정 유지');
+      return false;
+    }
+    bagKey='';last.pair='';last.id='';recent.length=0;
+    selectCatalog();resetGroups();syncMain();restoreSlots();sync();
+    if(state.activePanel===4)openPanel(4);
+    return true;
+  }
+  resetGroups();
+  q('duoSize2').onclick=()=>{if(switchSize(2))home();};
+  q('duoSize3').onclick=()=>{if(switchSize(3))home();};
   q('duoFilter').onchange = () => {filter = q('duoFilter').value; q('duoRows').scrollTop = 0; listView(false);};
   q('duoFind').oninput = () => {q('duoRows').scrollTop = 0; listView(false);};
   q('duoRoles').onclick = () => {save(data => {data.fixedRoles = !data.fixedRoles;}); home();};
