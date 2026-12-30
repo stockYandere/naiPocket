@@ -239,6 +239,7 @@ async function checkDuo(page) {
   assert.strictEqual(await page.evaluate(()=>NAIAutoUI.isRunning()),true);
   assert.deepStrictEqual(await page.evaluate(()=>duoRequests[1].duo.names),request.duo.names);
   await click('#duoSettings');
+  assert(await page.locator('#mixRandom').isVisible());
   assert.strictEqual(await page.locator('#mixCount').inputValue(),'6');
   await page.locator('.mix-controls input').first().fill('0');
   await click('#mixSave');
@@ -267,9 +268,12 @@ async function checkDuo(page) {
   assert.deepStrictEqual(await page.evaluate(()=>duoRequests[3].duo.names),await page.evaluate(()=>duoRequests[2].duo.names));
   await page.evaluate(()=>NAIApp.onGenerationError(JSON.stringify({status:403,message:'finished test'})));
   await click('#duoSettings');
-  await click('#duoMixOpen');
-  await click('#mixOff');
-  await click('#duoUnlock');
+  await click('#duoRandom');
+  assert(await page.locator('#duoModal').isHidden());
+  assert.strictEqual(await page.locator('#duoToggle').textContent(),'2인 랜덤');
+  assert(await page.evaluate(()=>!NAIDuo.mixEnabled() && !state.autoSettings.duo.pair && state.autoSettings.duo.mixRows.length===2));
+  await click('#duoSettings');
+  assert.strictEqual(await page.locator('#duoRandom').getAttribute('aria-pressed'),'true');
   await click('#duoClose');
   await click('#duoToggle');
   assert.strictEqual(await page.evaluate(() => state.mainPositive),manual);

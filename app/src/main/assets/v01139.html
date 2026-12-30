@@ -280,6 +280,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
     <div class="duo-bar"><button id="duoBack" aria-label="이전">‹</button><strong id="duoTitle">2인 상황 설정</strong><button id="duoClose" aria-label="닫기">×</button></div>
     <div id="duoHome">
       <p id="duoStats"></p>
+      <button id="duoRandom" aria-pressed="false">매번 두 명 랜덤</button>
       <div class="duo-bar"><button id="duoPick">두 명 고르기</button><button id="duoRoles" class="hidden">역할 무작위</button><button id="duoUnlock" class="hidden">고정 해제</button></div>
       <p id="duoPairLabel"></p>
       <button id="duoMixOpen" aria-pressed="false">조합별 비율 · 자동생성</button>
@@ -299,7 +300,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
         <label id="mixCountLabel"><span id="mixUnit">총</span> <input id="mixCount" type="number" inputmode="numeric" min="1" max="9999" aria-label="총 생성 장수"> 장</label>
         <button id="mixAdd">＋ 조합 추가</button>
       </div>
-      <p id="mixStatus" role="status"></p>
+      <div class="duo-bar"><p id="mixStatus" role="status"></p><button id="mixRandom" class="hidden">매번 두 명 랜덤</button></div>
       <div id="mixRows"></div>
       <p id="mixNotice"></p>
       <div class="duo-bar">

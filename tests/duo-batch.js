@@ -212,3 +212,63 @@ assert.equal(app.generatedRequest.prompt,'new prompt while paused');
 success(181);next();success(182);
 assert(!status());assert.equal(app.lastForegroundCompletion.completed,3);
 console.log('Pause, late timers, 6/300 to 6/100, repeated resizing, skipped pairs, retry and regular edits passed');
+
+// A single explicit choice resets both overrides, without spending a request
+// or erasing the saved weight table. Keep the existing plan on failure.
+run(`state.autoSettings.count=3;state.autoSettings.duo.pair=${JSON.stringify(pairs[0])};
+ state.autoSettings.duo.mixEnabled=true;state.autoSettings.copyrightFilter=['no matches'];`);
+const table=run('JSON.stringify(state.autoSettings.duo.mixRows)');
+const previousRequest=app.generatedRequest;
+click('duoSettings');click('duoRandom');
+assert(get('duoPairLabel').textContent.includes('후보 부족'));
+assert(run('NAIDuo.mixEnabled() && !!state.autoSettings.duo.pair'));
+run("state.autoSettings.copyrightFilter=['miside'];state.autoSettings.builtin2Enabled.characters=true");
+assert(run('NAIDuo.pool().available.length>=3'));
+app.bridge.saveDraft=()=>false;
+click('duoRandom');
+assert(run('NAIDuo.mixEnabled() && !!state.autoSettings.duo.pair'));
+app.bridge.saveDraft=save;
+click('duoRandom');
+assert.equal(get('duoToggle').textContent,'2인 랜덤');
+assert.equal(app.generatedRequest,previousRequest);
+assert(get('duoModal').classList.contains('hidden'));
+const restored=createContext(app.savedDraft,[],app.savedPreferences);
+assert(evaluate(restored,'NAIDuo.active() && !NAIDuo.mixEnabled() && !state.autoSettings.duo.pair'));
+assert.equal(evaluate(restored,'JSON.stringify(state.autoSettings.duo.mixRows)'),table);
+click('gen');
+const single=pair().slice().sort();
+assert(single.every(n=>n.includes('(miside)')));
+success(200);
+click('auto');
+let last=single;
+for(let i=0;i<3;i++){
+  const current=pair().slice().sort();
+  assert(current.every(n=>n.includes('(miside)')));
+  assert.notEqual(current[0],current[1]);
+  assert.notDeepEqual(current,last);
+  last=current;
+  success(201+i);
+  if(i<2)next();
+}
+for(const paused of [false,true]){
+  run(`state.autoSettings.duo.mixEnabled=true;state.autoSettings.duo.pair=${JSON.stringify(pairs[0])};`);
+  click('auto');
+  const submitted=app.generatedRequest;
+  if(paused){click('autoPause');success(210);}
+  click(paused?'autoEditCount':'duoSettings');
+  assert(!get('mixRandom').classList.contains('hidden'));
+  click('mixRandom');
+  assert.equal(app.generatedRequest,submitted);
+  assert.equal(status().paused,paused);
+  assert.equal(status().target,3);
+  if(paused)click('autoPause');
+  else {success(210);next();}
+  assert(!run('NAIDuo.mixEnabled() || !!state.autoSettings.duo.pair'));
+  assert(pair().every(n=>n.includes('(miside)')));
+  success(211);next();
+  assert(pair().every(n=>n.includes('(miside)')));
+  success(212);
+  assert(!status());
+  assert.equal(run('JSON.stringify(state.autoSettings.duo.mixRows)'),table);
+}
+console.log('Random duo passed: filters, persistence, single, automatic, in-flight and paused switching');

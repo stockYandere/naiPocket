@@ -64,7 +64,8 @@
 #historyCharacterPrompts.separate-characters > div { max-height: none; min-height: 0; overflow: visible; }
 
 /* Batch editor: the count and actions stay visible as the pair list grows. */
-#duoMixOpen { width:100%; margin:2px 0 7px; }
+#duoRandom,#duoMixOpen { width:100%; margin:2px 0 7px; }
+#duoMix #mixRandom { flex:0 0 auto; margin:4px 0 4px auto; }
 #duoMix { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; min-height:0; }
 #mixRows { overflow-y:auto; overscroll-behavior:contain; min-height:0; }
 #mixCountLabel { display:flex; align-items:center; gap:6px; font-weight:700; }

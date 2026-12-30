@@ -177,7 +177,7 @@ const chosen = all.find(row=>row.id===pinned.duo.id);
 assert(pinned.characters[0].positive.includes(chosen.a));
 assert(pinned.characters[1].positive.includes(chosen.b));
 node('duoUnlock').click();
-assert.equal(node('duoToggle').textContent,'2인 ON');
+assert.equal(node('duoToggle').textContent,'2인 랜덤');
 picker.bridge.saveDraft=()=>false;
 node('duoClose').click();
 node('duoToggle').click();

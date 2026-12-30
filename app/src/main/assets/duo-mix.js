@@ -46,6 +46,8 @@
     const pairKey=names=>JSON.stringify(names.map(identity).sort());
     function update() {
       const progress=status();
+      q('mixRandom').classList.toggle('hidden',!progress);
+      q('mixRandom').setAttribute('aria-pressed',String(!settings().mixEnabled && !locked()));
       const paused=!!progress?.paused;
       const editable=paused && !progress.infinite;
       if(editable && !editingTotal){
