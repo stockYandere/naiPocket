@@ -219,7 +219,11 @@ async function checkDuo(page) {
     state.account={subscription:{trainingStepsLeft:100000,usage:{percent:100}}};
   });
   await click('#duoSettings');
-  await click('#duoMixOpen');
+  await click('#duoMixed');
+  assert.strictEqual(await page.locator('.random-row').count(),1);
+  assert(await page.locator('#mixFixed').isVisible());
+  assert(await page.evaluate(()=>[...document.querySelectorAll('.duo-modes button,.random-row,.mix-controls')].every(el=>el.scrollWidth<=el.clientWidth+1)));
+  await click('#mixFixed');
   assert.strictEqual(await page.locator('.mix-row').count(),1);
   await click('#mixAdd');
   await page.locator('#duoPickRows button').nth(2).click();

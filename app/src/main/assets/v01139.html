@@ -279,11 +279,15 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
   <section class="duo-card" role="dialog" aria-modal="true" aria-labelledby="duoTitle">
     <div class="duo-bar"><button id="duoBack" aria-label="이전">‹</button><strong id="duoTitle">2인 상황 설정</strong><button id="duoClose" aria-label="닫기">×</button></div>
     <div id="duoHome">
+      <div class="duo-modes" role="group" aria-label="2인 자동생성 방식">
+        <button id="duoRandom">랜덤만</button>
+        <button id="duoMixed">랜덤+고정</button>
+        <button id="duoMixOpen">고정만</button>
+      </div>
+      <p id="duoPlan" role="status"></p>
       <p id="duoStats"></p>
-      <button id="duoRandom" aria-pressed="false">매번 두 명 랜덤</button>
       <div class="duo-bar"><button id="duoPick">두 명 고르기</button><button id="duoRoles" class="hidden">역할 무작위</button><button id="duoUnlock" class="hidden">고정 해제</button></div>
       <p id="duoPairLabel"></p>
-      <button id="duoMixOpen" aria-pressed="false">조합별 비율 · 자동생성</button>
       <button id="duoPeopleOpen" class="hidden"></button>
       <div class="duo-bar"><button id="duoAll">전체 켜기</button><button id="duoNone">전체 끄기</button><button id="duoOnly">★만 OFF</button></div>
       <div id="duoGroups"></div>
@@ -296,15 +300,20 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <div id="duoCandidates"></div>
     </div>
     <div id="duoMix" class="hidden">
+      <div class="duo-modes" role="group" aria-label="자동생성 방식 변경">
+        <button id="mixRandom">랜덤만</button>
+        <button id="mixMixed">랜덤+고정</button>
+        <button id="mixFixed">고정만</button>
+      </div>
       <div class="duo-bar">
         <label id="mixCountLabel"><span id="mixUnit">총</span> <input id="mixCount" type="number" inputmode="numeric" min="1" max="9999" aria-label="총 생성 장수"> 장</label>
-        <button id="mixAdd">＋ 조합 추가</button>
+        <button id="mixAdd">＋ 고정 조합 추가</button>
       </div>
-      <div class="duo-bar"><p id="mixStatus" role="status"></p><button id="mixRandom" class="hidden">매번 두 명 랜덤</button></div>
+      <p id="mixStatus" role="status"></p>
       <div id="mixRows"></div>
       <p id="mixNotice"></p>
       <div class="duo-bar">
-        <button id="mixOff">비율 끄기</button>
+        <button id="mixOff">목록 끄기</button>
         <button id="mixPause" class="hidden">일시중지</button>
         <button id="mixSave">적용</button>
         <button id="mixStart">자동생성</button>

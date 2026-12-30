@@ -91,17 +91,22 @@
     return '';
   }
   function mixEnabled() { return settings().mixEnabled === true; }
+  function batchMode() {
+    if (!mixEnabled()) return locked() ? 'fixed' : 'random';
+    return settings().mixRows?.some?.(r => r?.random === true) ? 'mixed' : 'fixed';
+  }
   function autoPlan(total, start=0, first=0) {
     if (!mixEnabled()) return null;
     const rows = settings().mixRows;
-    if (!Array.isArray(rows) || rows.some(r=>!r || !validPair(r.names))) return null;
+    if (!Array.isArray(rows) || rows.some(r=>!r || (r.random !== true && !validPair(r.names)))) return null;
     return NAIDuoMix.plan(NAIDuoMix.remainingRows(rows,first),total,start);
   }
   function validate(auto=false) {
     if (auto && mixEnabled()) {
       const batch = autoPlan(state.autoSettings.count);
       if (!batch) return '조합별 비율과 인물을 확인해 주세요.';
-      return problem(null,eligibleRows(),batch.blocks[0].names);
+      const needsPool = batch.blocks.some(block=>block.random && block.count>0);
+      return needsPool ? problem(pool(),eligibleRows(),null) : problem(null,eligibleRows(),true);
     }
     return problem(pool(),eligibleRows());
   }
@@ -295,8 +300,10 @@
       common.has(sceneKey(tag)) || sceneKey(tag) === 'alternate costume' ? '' : tag);
     return ['alternate costume', tags.trim()].filter(Boolean).join(', ');
   }
-  function draw(plannedPair, retryId) {
-    let names = plannedPair || locked();
+  function draw(plannedPair, retryId, randomBlock=false) {
+    // A mixed batch can coexist with a locked pair for the single-image button.
+    let names = randomBlock ? null : plannedPair || locked();
+    const fixed = !!names;
     const people = names ? null : pool(), rows = eligibleRows(), error = problem(people,rows,names);
     if (error) return {error};
     if (!names) {
@@ -309,7 +316,7 @@
       names = [first.name,second.name];
     }
     const row = (retryId && rows.find(r=>r.id===retryId)) || drawRow(rows);
-    const swap = !((plannedPair || locked()) && settings().fixedRoles) && Math.random() < 0.5;
+    const swap = !(fixed && settings().fixedRoles) && Math.random() < 0.5;
     const roles = swap ? [row.b, row.a] : [row.a, row.b];
     const slots = names.map((name, i) => ({
       fixedPrompt:['girl', name, outfitPrompt(roles[i],row.scene)].join(', '),
@@ -409,7 +416,7 @@
   q('duoUnlock').onclick = () => { if (lock(null)) home(); };
   function sync() {
     q('duoToggle').setAttribute('aria-pressed', String(active()));
-    q('duoToggle').textContent = active() ? (mixEnabled() ? '비율 ON' : locked() ? '2인 고정' : '2인 랜덤') : '2인 OFF';
+    q('duoToggle').textContent = active() ? (mixEnabled() ? (batchMode()==='mixed' ? '랜덤+고정' : '고정 목록') : locked() ? '2인 고정' : '2인 랜덤') : '2인 OFF';
   }
   function setActive(value) {
     if (state.generating) { toast('생성이 끝난 뒤 바꿀 수 있어요.'); return; }
@@ -460,19 +467,20 @@
     parent.appendChild(b);
     return b;
   }
-  const mix = NAIDuoMix.editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity});
+  const mix = NAIDuoMix.editor({q,show,button,settings,save,locked,validPair,pickPair,sync,home,modal,identity,pool,batchMode});
   window.NAIDuo.updateMixView = () => {
     if (current==='Mix' && mix.live() && !modal.classList.contains('hidden')) mix.update();
   };
-  q('duoMixOpen').onclick = () => mix.open();
+  q('duoMixOpen').onclick = () => mix.open(false,'fixed');
+  q('duoMixed').onclick = () => mix.open(false,'mixed');
   function useRandom(live) {
     const progress = live && NAIAutoUI.mixStatus();
     if (live ? !progress : state.generating) return;
     const people = pool();
     const error = problem(people, eligibleRows(), null);
-    const notice = q(live ? 'mixNotice' : 'duoPairLabel');
+    const notice = q(current==='Mix' ? 'mixNotice' : 'duoPlan');
     if (error) { notice.textContent = error; return; }
-    if (live && !mix.canLeave()) return;
+    if (current==='Mix' && !mix.canLeave()) return;
     if (!save(data => {
       data.enabled = true;
       data.pair = null;
@@ -485,24 +493,34 @@
       progress?.paused ? '재개하면 매번 두 명을 뽑아요.' : '다음 생성부터 매번 두 명을 뽑아요.');
   }
   q('duoRandom').onclick = () => useRandom(false);
-  q('mixRandom').onclick = () => useRandom(true);
+  q('mixRandom').onclick = () => useRandom(mix.live());
   function home() {
     show('Home', '2인 상황 설정');
     const cfg = settings(), people = pool(), rows = allRows(), count = eligibleRows().length;
     const names = locked();
-    q('duoPick').textContent = names ? '조합 변경' : '두 명 고르기';
+    const useMix=mixEnabled(), mode=batchMode();
+    for (const [id,key] of [['duoRandom','random'],['duoMixed','mixed'],['duoMixOpen','fixed']]) {
+      q(id).setAttribute('aria-pressed',String(active() && mode===key));
+    }
+    const batch=autoPlan(state.autoSettings.count);
+    let fixedNumber=0;
+    const summary=batch && batch.blocks.map(b=>{
+      const label=b.random?'랜덤':'고정'+(++fixedNumber);
+      return b.count ? label+' '+b.count+'장' : '';
+    }).filter(Boolean);
+    q('duoPlan').textContent = !active() ? '2인 OFF · 자동생성 방식을 선택하세요.' :
+      batch ? '자동생성 · '+(summary.length<=4 ? summary.join(' → ') :
+        summary.length+'개 구간 · 총 '+state.autoSettings.count+'장') :
+      useMix ? '조합과 비율을 확인하세요.' : names ? '자동생성 · 한 조합 고정' :
+      '자동생성 · 매번 두 명 랜덤';
+    q('duoPick').textContent = useMix ? (names?'한 장 조합 변경':'한 장만 고정') : (names?'조합 변경':'한 조합 고정');
     q('duoUnlock').classList.toggle('hidden',!names);
-    q('duoPairLabel').textContent = names ? names.join(' + ') + ' · 필터와 무관하게 고정' : '켜진 캐릭터 그룹과 작품 필터에서 매번 두 명 추첨';
-    const useMix=mixEnabled();
-    q('duoRandom').setAttribute('aria-pressed',String(active() && !useMix && !names));
-    q('duoRandom').textContent = '매번 두 명 랜덤' + (names || useMix ? ' · 고정·비율 해제' : '');
-    if (!names && people.available.length === 2) q('duoPairLabel').textContent = '후보가 두 명이라 같은 조합만 나와요. 그룹이나 작품 필터를 넓혀 보세요.';
-    q('duoMixOpen').setAttribute('aria-pressed',String(useMix));
-    q('duoMixOpen').textContent=useMix ? '조합별 비율 · '+(cfg.mixRows||[]).length+'조 · 자동 '+state.autoSettings.count+'장' : '조합별 비율 · 자동생성';
-    if (useMix) q('duoPairLabel').textContent='단일 생성 · '+q('duoPairLabel').textContent;
+    q('duoPairLabel').textContent = (useMix?'단일 생성 · ':'') + (names ? names.join(' + ') + ' 고정' :
+      people.available.length === 2 ? '후보가 두 명이라 같은 조합만 나와요. 그룹이나 작품 필터를 넓혀 보세요.' :
+      '켜진 그룹과 작품 필터에서 매번 두 명 추첨');
     q('duoRoles').classList.toggle('hidden',!names && !useMix);
     q('duoRoles').textContent = cfg.fixedRoles ? '역할 고정 A · B' : '역할 무작위';
-    q('duoStats').textContent = '여성 후보 ' + people.available.length + '명 · 사용 ' + count + ' / ' + rows.length + '개';
+    q('duoStats').textContent = '랜덤 후보 ' + people.available.length + '명 · 장면 ' + count + ' / ' + rows.length + '개';
     q('duoHint').textContent = (useMix ? validate(true) : problem(people, eligibleRows())) || '기본 패키지는 메인에 yuri를 넣어요. 2girls는 직접 입력하세요. 한 바퀴 돌 때까지 같은 장면은 반복하지 않아요.';
     q('duoPeopleOpen').classList.toggle('hidden', !people.unknown.length);
     q('duoPeopleOpen').textContent = '사용자 캐릭터 확인 (' + people.unknown.length + ')';

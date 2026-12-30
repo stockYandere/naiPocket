@@ -4,7 +4,7 @@
 }
 .app > footer button { padding: 0 3px; font-size: 14px; min-width: 0; }
 .duo-switch { display: grid; grid-template-columns: 1fr 36px; }
-#duoToggle { font-size: 12px; border-radius: 9px 0 0 9px; color: #b6c3d5; }
+#duoToggle { font-size: 12px; white-space: nowrap; border-radius: 9px 0 0 9px; color: #b6c3d5; }
 #duoToggle[aria-pressed=true] { background: #193f3d; border-color: #65d7ba; color: #a1fce1; }
 #duoSettings { font-size: 19px; border-left: none; border-radius: 0 9px 9px 0; }
 #duoModal { z-index: 650; padding: 10px; }
@@ -36,7 +36,6 @@
 #duoCandidates button,#duoPeopleOpen {width:100%; margin-bottom:5px;}
 #duoEdit label {display:grid; gap:5px; margin-bottom:10px; color:#dfe6f1;}
 #duoEdit textarea {height:82px; resize:none;}
-#duoHome #duoStats {font-weight:700; font-size:14px; color:#a1fce1;}
 #duoHome #duoHint,#duoEdit #duoError {color:#fbd694;}
 #duoSave,#duoBrowse {background:#dfe8f3;color:#101620;}
 #duoRemove {color:#ffb6b6;}
@@ -44,6 +43,7 @@
   .app > footer {grid-template-columns: minmax(0,1fr) 90px minmax(0,1.12fr);gap:4px;}
   .app > footer button {font-size:12px;}
   .duo-switch {grid-template-columns:1fr 32px;}
+  #duoToggle {font-size:11px; padding:0 1px;}
   .duo-card {font-size:12px;}
 }
 #duoPicker {min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;}
@@ -64,10 +64,16 @@
 #historyCharacterPrompts.separate-characters > div { max-height: none; min-height: 0; overflow: visible; }
 
 /* Batch editor: the count and actions stay visible as the pair list grows. */
-#duoRandom,#duoMixOpen { width:100%; margin:2px 0 7px; }
-#duoMix #mixRandom { flex:0 0 auto; margin:4px 0 4px auto; }
-#duoMix { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; min-height:0; }
-#mixRows { overflow-y:auto; overscroll-behavior:contain; min-height:0; }
+.duo-modes { display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:5px; margin:2px 0 8px; }
+.duo-modes button { padding:5px 1px; white-space:nowrap; }
+.duo-modes button[aria-pressed=true] { background:#17544b; border-color:#70e4c3; color:#e9fff9; }
+#duoHome #duoPlan { color:#b4f6e8; margin:6px 0 10px; overflow-wrap:anywhere; }
+#duoHome #duoStats { font-size:12px; color:#abb9cc; }
+#duoMix { display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto auto; min-height:0; }
+#mixRows .mix-row.random-row { border-color:#448d81; background:#102927; }
+#mixRows .random-row .mix-names { color:#a1fce1; font-weight:700; }
+#mixRows .random-row button:last-child:disabled { visibility:hidden; }
+#mixRows { overflow-wrap:anywhere; overflow-y:auto; overscroll-behavior:contain; min-height:0; }
 #mixCountLabel { display:flex; align-items:center; gap:6px; font-weight:700; }
 #mixCount { width:78px; text-align:center; }
 #mixRows .mix-row { border:1px solid #354355; background:#0c1118; padding:7px; border-radius:11px; margin-bottom:7px; }

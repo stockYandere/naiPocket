@@ -55,7 +55,7 @@ click('mixStart');
 assert.equal(run('state.autoSettings.infinite'),false);
 assert.equal(run('state.autoSettings.count'),9);
 assert(run('NAIAutoUI.isRunning()'));
-assert.equal(get('duoToggle').textContent,'비율 ON');
+assert.equal(get('duoToggle').textContent,'고정 목록');
 const firstScene=app.generatedRequest.duo.id;
 run('NAIApp.onGenerationError(JSON.stringify({status:500,message:"retry"}))');
 next();
@@ -220,7 +220,7 @@ run(`state.autoSettings.count=3;state.autoSettings.duo.pair=${JSON.stringify(pai
 const table=run('JSON.stringify(state.autoSettings.duo.mixRows)');
 const previousRequest=app.generatedRequest;
 click('duoSettings');click('duoRandom');
-assert(get('duoPairLabel').textContent.includes('후보 부족'));
+assert(get('duoPlan').textContent.includes('후보 부족'));
 assert(run('NAIDuo.mixEnabled() && !!state.autoSettings.duo.pair'));
 run("state.autoSettings.copyrightFilter=['miside'];state.autoSettings.builtin2Enabled.characters=true");
 assert(run('NAIDuo.pool().available.length>=3'));
@@ -272,3 +272,75 @@ for(const paused of [false,true]){
   assert.equal(run('JSON.stringify(state.autoSettings.duo.mixRows)'),table);
 }
 console.log('Random duo passed: filters, persistence, single, automatic, in-flight and paused switching');
+
+// One random segment draws anew inside the same filtered pool, even with a
+// different pair locked for single generation. Fixed combinations are reusable.
+run(`state.autoSettings.duo.mixRows=[];state.autoSettings.duo.pair=null;
+ state.autoSettings.duo.mixEnabled=false;state.autoSettings.count=100;`);
+click('duoSettings');click('duoMixed');
+assert.equal(cards().length,1);
+assert(get('mixStart').disabled);
+assert(cards()[0].children[0].textContent.includes('매번 두 명 랜덤'));
+append(0,1);append(2,3);
+const group=Array.from(run('NAIDuo.pool().available.map(x=>x.name)'));
+const ab=group.slice(0,2),cd=group.slice(2,4);
+[40,30,30].forEach((w,i)=>change(i,w));
+const preview=()=>cards().map((_,i)=>control(i,1).textContent.split('\n').at(-1));
+assert.deepEqual(preview(),['40장','30장','30장']);
+click('mixFixed');
+assert.deepEqual(preview(),['50장','50장']);
+click('mixMixed');
+assert.deepEqual(preview(),['40장','30장','30장']);
+input(get('mixCount'),1);
+assert(get('mixStart').disabled);
+input(get('mixCount'),100);
+run(`state.autoSettings.duo.pair=${JSON.stringify(pairs[0])};state.autoSettings.duo.fixedRoles=true;`);
+click('mixStart');
+assert.equal(get('duoToggle').textContent,'랜덤+고정');
+assert(status());
+const mixedReload=createContext(app.savedDraft,[],app.savedPreferences);
+assert.deepEqual(Array.from(evaluate(mixedReload,'NAIDuo.autoPlan(100).blocks.map(b=>b.count)')),[40,30,30]);
+let prior='';
+for(let i=0;i<100;i++){
+  if(i<40){
+    assert(pair().every(name=>group.includes(name)));
+    assert.notEqual(pair()[0],pair()[1]);
+    const key=pair().slice().sort().join('|');
+    assert.notEqual(key,prior);
+    prior=key;
+  }else assert.deepEqual(pair(),i<70?ab:cd);
+  success(300+i);
+  if(i<99)next();
+}
+assert(!status());
+click('gen');assert.deepEqual(pair(),pairs[0]);success(400);
+click('duoSettings');
+assert.equal(get('duoPlan').textContent,'자동생성 · 랜덤 40장 → 고정1 30장 → 고정2 30장');
+click('duoMixed');
+control(0,3).click();
+assert.deepEqual(preview(),['30장','40장','30장']);
+click('mixFixed');click('mixSave');
+assert.equal(get('duoToggle').textContent,'고정 목록');
+assert.deepEqual(Array.from(run('NAIDuo.autoPlan(100).blocks.map(b=>b.count)')),[50,50]);
+click('duoSettings');click('duoMixed');
+assert.deepEqual(preview(),['30장','40장','30장']);
+run("state.autoSettings.copyrightFilter=['no matches']");
+input(get('mixCount'),10);assert(get('mixStart').disabled);
+assert(get('mixNotice').textContent.includes('후보'));
+click('mixFixed');assert(!get('mixStart').disabled);
+run("state.autoSettings.copyrightFilter=['miside']");
+click('mixMixed');click('mixStart');
+assert.deepEqual(pair(),ab);
+for(let i=0;i<3;i++){success(410+i);if(i<2)next();}
+click('autoPause');click('autoEditCount');
+assert.deepEqual(preview(),['완료','4장','3장']);
+input(get('mixCount'),17);
+assert.deepEqual(preview(),['완료','8장','6장']);
+click('mixPause');
+for(let i=0;i<14;i++){
+  if(i<8)assert(pair().every(name=>group.includes(name)));
+  else assert.deepEqual(pair(),cd);
+  success(420+i);if(i<13)next();
+}
+assert(!status());
+console.log('Mixed and fixed-only modes passed: 40/30/30, independent lock, reordering, switching, reload, pause and resize');

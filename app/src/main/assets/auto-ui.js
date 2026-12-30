@@ -350,7 +350,7 @@ function nextGeneration(){
      }
      var block=run.mix && NAIDuoMix.blockAt(run.mix,run.completed);
      if(NAIDuo.mixEnabled()&&!block){finishRun('조합별 비율 확인');return;}
-     var combo=NAIDuo.draw(block ? block.names : null,run.retryScene);
+     var combo=NAIDuo.draw(block ? block.names : null,run.retryScene,!!block?.random);
      if(combo.error){finishRun('중단');toast(combo.error);return;}
      request=combo.request;
      run.retryScene=request.duo.id;
