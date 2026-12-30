@@ -36,9 +36,11 @@ for(let i=0;i<1000;i++){
   assert.equal(req.characters.length,1);
   assert.equal(d.names.length,1);
   assert(d.names[0].includes('(miside)'));
-  assert.equal(req.prompt,'1girl, solo, style,\n'+r.scene+', '+d.frame);
+  assert.equal(req.prompt,'1girl, solo, style');
+  assert.equal(run('state.mainPositive'),req.prompt);
   assert.equal(req.negativePrompt,'text, watermark');
-  assert.equal(req.characters[0].positive,'girl, '+d.names[0]+', alternate costume, '+r.a);
+  assert.equal(req.characters[0].positive,'girl, '+d.names[0]+', alternate costume, '+r.a+', '+r.scene+', '+d.frame);
+  assert.equal(run('state.characters[0].fixedPrompt'),req.characters[0].positive);
   assert(!/background|multiple views|collage|split screen/.test(d.frame));
   if(previous){
     assert.notEqual(d.frame,previous.frame);
@@ -58,6 +60,8 @@ assert.equal(run('NAIDuo.eligibleRows().length'),1);
 click('duoPick');select(0);
 const pinned=draw(),again=draw();
 assert.equal(again.duo.id,pinned.duo.id);
+assert.equal(again.prompt,'1girl, solo, style');
+assert(again.characters[0].positive.endsWith(', '+byId.get(again.duo.id).scene+', '+again.duo.frame));
 assert.equal(again.duo.names[0],pinned.duo.names[0]);
 assert.notEqual(again.duo.frame,pinned.duo.frame);
 click('duoAll');click('duoNew');
@@ -77,6 +81,8 @@ assert(run('NAIAutoUI.isRunning()'));
 let firstFour=new Set();
 for(let i=0;i<10;i++){
   const d=app.generatedRequest.duo;
+  assert.equal(app.generatedRequest.prompt,'1girl, solo, style');
+  assert(app.generatedRequest.characters[0].positive.endsWith(', '+byId.get(d.id).scene+', '+d.frame));
   if(i<4)firstFour.add(d.names[0]);
   else assert.deepEqual(d.names,plan[i<7?1:2].names);
   success(i);
@@ -87,6 +93,19 @@ assert(firstFour.size>1);
 assert(!run('NAIAutoUI.isRunning()'));
 const restored=createContext(app.savedDraft,[],app.savedPreferences);
 assert.equal(evaluate(restored,'state.autoSettings.groupSize'),1);
+assert.equal(evaluate(restored,'state.mainPositive'),'1girl, solo, style');
+assert.equal(evaluate(restored,'state.characters[0].fixedPrompt'),run('state.characters[0].fixedPrompt'));
+// Only tags still matching the previous version's marks should move to C1.
+const oldDraft=JSON.parse(app.savedDraft);
+oldDraft.mainPositive='1girl, cafe,\npark, my lighting, profile';
+oldDraft.autoSettings.solo.lastSlots[0].fixedPrompt='girl, sample, smiling';
+oldDraft.autoSettings.solo.sceneMarks=['park','old lighting','profile'].map((text,i)=>({
+  at:oldDraft.mainPositive.indexOf(i===1?'my lighting':text),text,separator:i?', ':',\n'
+}));
+const upgraded=createContext(JSON.stringify(oldDraft),[],app.savedPreferences);
+assert.equal(evaluate(upgraded,'state.mainPositive'),'1girl, cafe, my lighting');
+assert.equal(evaluate(upgraded,'state.characters[0].fixedPrompt'),'girl, sample, smiling, park, profile');
+assert.equal(evaluate(upgraded,'state.autoSettings.solo.sceneMarks'),undefined);
 assert.equal(evaluate(restored,'NAIDuo.allRows().length'),1001);
 assert.equal(evaluate(restored,'state.characters.length'),1);
 assert.equal(evaluate(restored,'NAIDuo.autoPlan(10).blocks[0].count'),4);

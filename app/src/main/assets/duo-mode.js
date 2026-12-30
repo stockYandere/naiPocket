@@ -248,7 +248,7 @@
     }
     previousMain = current;
   }
-  function manualMain() {
+  function manualMain(removed) {
     trackMain();
     let main = state.mainPositive;
     const marks = state.autoSettings?.[settingsKey()]?.sceneMarks;
@@ -261,6 +261,7 @@
       // An insertion just before a tag can change its delimiter, e.g. when
       // appending one more manual tag at the end of the first line.
       const delimiter = before.endsWith(separator) ? separator : (before.match(/,\s*$|\n[ \t]*$/) || [''])[0];
+      if (removed) removed.unshift(text);
       main = before.slice(0,before.length-delimiter.length) + main.slice(end);
     }
     return main;
@@ -278,9 +279,8 @@
     }
   }
   function sceneKey(tag) { return tag.trim().toLowerCase().replace(/[ _]+/g,' '); }
-  function installScene(scene) {
-    let main = manualMain();
-    const seen = new Set(), marks = [];
+  function sceneTags(scene, main) {
+    const seen = new Set();
     NAIPromptCleanup.walk(main,false,(tag,negative) => {
       if (!negative) seen.add(sceneKey(tag));
     });
@@ -290,10 +290,13 @@
       seen.add(key);
       return tag;
     });
-    for (const part of NAIPromptCleanup.split(extra)) {
-      if (!part.trim()) continue;
+    return NAIPromptCleanup.split(extra).map(part => part.trim()).filter(Boolean);
+  }
+  function installScene(scene) {
+    let main = manualMain();
+    const marks = [];
+    for (const text of sceneTags(scene, main)) {
       const separator = marks.length ? ', ' : /[,\n]\s*$/.test(main) ? '\n' : ',\n';
-      const text = part.trim();
       marks.push({at:main.length + separator.length,text,separator});
       main += separator + text;
     }
@@ -334,11 +337,12 @@
         [roles[i],roles[j]]=[roles[j],roles[i]];
       }
     }
+    const tail = size === 1 ? sceneTags(scene, state.mainPositive) : [];
     const slots = names.map((name, i) => ({
-      fixedPrompt:[size===3?'girl, adult woman':'girl', name, outfitPrompt(roles[i],scene)].join(', '),
+      fixedPrompt:[size===3?'girl, adult woman':'girl', name, outfitPrompt(roles[i],scene), ...tail].join(', '),
       randomPrompt:'', negative:'', x:size===1 ? 0.5 : size===3 ? [0.2,0.5,0.8][i] : (i ? 0.7 : 0.3), y:0.5
     }));
-    installScene(scene);
+    if (size !== 1) installScene(scene);
     installSlots(slots);
     settings().lastSlots = slots;
     NAIDraft.mark();
@@ -466,7 +470,18 @@
   window.NAIDuo = {active, validate, autoPlan, mixEnabled, draw, pool, allRows, eligibleRows, setActive, history, regular, trackMain, prepareManualEdit};
   const saved = active() && settings().lastSlots;
   if (Array.isArray(saved) && saved.length === size && saved.every(slot =>
-      slot && typeof slot.fixedPrompt === 'string' && slot.fixedPrompt.trim())) installSlots(saved);
+      slot && typeof slot.fixedPrompt === 'string' && slot.fixedPrompt.trim())) {
+    // Older solo drafts stored the scene in main. Move only untouched, marked tags.
+    if (size === 1 && settings().sceneMarks?.length) {
+      const moved = [];
+      state.mainPositive = manualMain(moved);
+      delete settings().sceneMarks;
+      saved[0].fixedPrompt = [saved[0].fixedPrompt, ...moved].join(', ');
+      syncMain();
+      NAIDraft.mark();
+    }
+    installSlots(saved);
+  }
   q('duoToggle').onclick = () => setActive(!active());
   sync();
 
@@ -523,7 +538,7 @@
     q('soloInfo').classList.toggle('hidden',size!==1);
     q('soloTheme').setAttribute('aria-pressed',String(active()));
     q('soloIndividual').setAttribute('aria-pressed',String(!active()));
-    q('soloInfo').textContent=active()?'장소·의상·행동·표정은 한 세트로, 구도는 매번 랜덤으로 뽑아요.':'원래 캐릭터와 랜덤 설정을 사용해요. 캐릭터 탭에서 랜덤 항목을 고르세요.';
+    q('soloInfo').textContent=active()?'C1의 의상·행동·표정 뒤에 장소·분위기와 랜덤 구도를 붙여요.':'원래 캐릭터와 랜덤 설정을 사용해요. 캐릭터 탭에서 랜덤 항목을 고르세요.';
     q('groupOptions').classList.toggle('hidden',size===1 && !active());
     q('groupHelp').classList.toggle('hidden',size===1);
     q('duoSize2').setAttribute('aria-pressed',String(size===2));
@@ -620,7 +635,7 @@
     show('Edit',row ? '패키지 편집' : '내 패키지 추가');
     q('duoRoleB').classList.toggle('hidden',size===1);
     q('duoTagTips').classList.toggle('hidden',size===1);
-    q('sceneLabel').textContent=size===1?'메인 · 장소와 분위기 (구도 자동 추첨)':'메인 · 공통 장소 · 시간 · 구도';
+    q('sceneLabel').textContent=size===1?'C1 끝 · 장소와 분위기 (구도 자동 추첨)':'메인 · 공통 장소 · 시간 · 구도';
     q('roleALabel').textContent=size===1?'C1 · 의상과 행동, 표정':'역할 A · 의상과 행동';
     q('duoRoleC').classList.toggle('hidden',size!==3);
     for (const k of fields) q('duo-'+k).value = row ? row[k] : '';
