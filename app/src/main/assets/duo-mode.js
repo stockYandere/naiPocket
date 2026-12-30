@@ -1,15 +1,15 @@
 (function () {
   'use strict';
-  let size=state.autoSettings?.groupSize===3 ? 3 : 2;
-  const peopleLabel=()=>size===3?'세 명':'두 명';
-  const settingsKey=()=>size===3?'trio':'duo';
+  let size=[1,3].includes(state.autoSettings?.groupSize) ? state.autoSettings.groupSize : 2;
+  const peopleLabel=()=>['','한 명','두 명','세 명'][size];
+  const countTag=()=>size===1?'1girl':size+'girls';
+  const settingsKey=()=>['','solo','duo','trio'][size];
   let catalog, groups, builtins, fields, traits;
   function selectCatalog() {
-    catalog=size===3 ? window.NAITrioCatalog : window.NAIDuoCatalog;
+    catalog=size===1 ? window.NAISoloCatalog : size===3 ? window.NAITrioCatalog : window.NAIDuoCatalog;
     groups=catalog.groups.concat('내 패키지');
     builtins=new Map(catalog.rows.map(row=>[row.id,row]));
-    fields=['title','scene','a','b'];
-    if(size===3)fields.push('c');
+    fields=['title','scene',...['a','b','c'].slice(0,size)];
     traits=new Map(catalog.rows.map(row=>[row.id,describe(row)]));
   }
   selectCatalog();
@@ -133,7 +133,7 @@
     ].findIndex(pattern => pattern.test(action));
     // User edits are free-form and can change the original pose and setting.
     const setting = builtins.get(row.id)===row ? row.setting || row.id.split('-')[0] : row.scene;
-    const frame = row.scene.split(', ').pop();
+    const frame = size===1 ? row.mood : row.scene.split(', ').pop();
     return {id:row.id, group:row.group, setting, action, family, frame};
   }
   function penalty(card) {
@@ -325,7 +325,9 @@
       names=[...chosen,final].map(c=>c.name);
     }
     const row = (retryId && rows.find(r=>r.id===retryId)) || drawRow(rows);
-    const roles = size===3 ? [row.a,row.b,row.c] : [row.a,row.b];
+    const frame=size===1 ? NAISoloCatalog.frame(NAIAutoUI.activePool('compositions'),retryId===row.id) : '';
+    const scene=frame ? row.scene+', '+frame : row.scene;
+    const roles = [row.a,row.b,row.c].slice(0,size);
     if (!(fixed && settings().fixedRoles)) {
       for(let i=roles.length-1;i>0;i--){
         const j=Math.floor(Math.random()*(i+1));
@@ -333,15 +335,16 @@
       }
     }
     const slots = names.map((name, i) => ({
-      fixedPrompt:[size===3?'girl, adult woman':'girl', name, outfitPrompt(roles[i],row.scene)].join(', '),
-      randomPrompt:'', negative:'', x:size===3 ? [0.2,0.5,0.8][i] : (i ? 0.7 : 0.3), y:0.5
+      fixedPrompt:[size===3?'girl, adult woman':'girl', name, outfitPrompt(roles[i],scene)].join(', '),
+      randomPrompt:'', negative:'', x:size===1 ? 0.5 : size===3 ? [0.2,0.5,0.8][i] : (i ? 0.7 : 0.3), y:0.5
     }));
-    installScene(row.scene);
+    installScene(scene);
     installSlots(slots);
     settings().lastSlots = slots;
     NAIDraft.mark();
     const request = NAIAutoUI.buildRequest();
     request.duo = {id:row.id, title:row.title, names:names.slice()};
+    if(frame)request.duo.frame=frame;
     return {request};
   }
   // An explicit lock snapshots just the names. Filters apply again after unlocking.
@@ -372,11 +375,11 @@
   function history(request) {
     const control = q('duoHistory'), duo = request.duo;
     const count=duo?.names?.length;
-    const visible = (count===2||count===3) && validPair(duo.names,count);
+    const visible = (count===1||count===2||count===3) && validPair(duo.names,count);
     control.classList.toggle('hidden', !visible);
     if (!visible) {control.onclick = null; return;}
     const same = count===size && active() && locked() && locked().every((n,i) => n === duo.names[i]);
-    control.textContent = (same ? '고정 해제' : '이 조합 고정') + ' · ' + duo.title;
+    control.textContent = (same ? '고정 해제' : count===1?'이 인물 고정':'이 조합 고정') + ' · ' + duo.title;
     control.onclick = () => {
       if (count!==size && !switchSize(count)) return;
       if (lock(same ? null : duo.names)) history(request);
@@ -420,7 +423,8 @@
     candidates = pool().available;
     q('duoSearch').value = '';
     q('duoLock').textContent=index===null ? '선택한 '+peopleLabel()+' 고정' : '이 조합 사용';
-    show('Picker',(index===null ? '고정할 ' : '조합에 넣을 ')+peopleLabel()+' 선택');
+    if(size===1)q('duoLock').textContent=index===null?'이 인물 고정':'이 인물 사용';
+    show('Picker',size===1 ? '고정할 인물 선택' : (index===null ? '고정할 ' : '조합에 넣을 ')+peopleLabel()+' 선택');
     renderPicker();
   };
   q('duoPick').onclick = () => pickPair();
@@ -433,8 +437,8 @@
   function sync() {
     q('duoToggle').setAttribute('aria-pressed', String(active()));
     const label=mixEnabled() ? (batchMode()==='mixed' ? '혼합' : '목록') : locked() ? '고정' : '랜덤';
-    q('duoToggle').textContent=size+'인 '+(active()?label:'OFF');
-    q('duoSettings').setAttribute('aria-label','2인 · 3인 설정');
+    q('duoToggle').textContent=size+'인 '+(active()?label:size===1?'개별':'OFF');
+    q('duoSettings').setAttribute('aria-label','1인 · 2인 · 3인 설정');
   }
   function setActive(value) {
     if (state.generating) { toast('생성이 끝난 뒤 바꿀 수 있어요.'); return; }
@@ -456,7 +460,7 @@
       restoreSlots();
     }
     sync();
-    toast(value ? (validate(true) || q('duoToggle').textContent + ' · 메인에 '+size+'girls 직접 입력') : size+'인 OFF · 원래 캐릭터 사용');
+    toast(value ? (validate(true) || q('duoToggle').textContent + ' · 메인에 '+countTag()+' 직접 입력') : size===1?'개별 랜덤 · 기존 캐릭터 설정 사용':size+'인 OFF · 원래 캐릭터 사용');
     return true;
   }
   window.NAIDuo = {active, validate, autoPlan, mixEnabled, draw, pool, allRows, eligibleRows, setActive, history, regular, trackMain, prepareManualEdit};
@@ -507,17 +511,25 @@
     sync();
     if (live) NAIAutoUI.updateMix(true);
     modal.classList.add('hidden');
-    toast(people.available.length === size ? '후보가 '+peopleLabel()+'이라 같은 조합만 나와요.' :
+    toast(people.available.length === size ? (size===1?'후보가 한 명이라 같은 인물만 나와요.':'후보가 '+peopleLabel()+'이라 같은 조합만 나와요.') :
       progress?.paused ? '재개하면 매번 '+peopleLabel()+'을 뽑아요.' : '다음 생성부터 매번 '+peopleLabel()+'을 뽑아요.');
   }
   q('duoRandom').onclick = () => useRandom(false);
   q('mixRandom').onclick = () => useRandom(mix.live());
   function home() {
     show('Home', '인물 · 상황 설정');
+    q('duoSize1').setAttribute('aria-pressed',String(size===1));
+    q('soloOptions').classList.toggle('hidden',size!==1);
+    q('soloInfo').classList.toggle('hidden',size!==1);
+    q('soloTheme').setAttribute('aria-pressed',String(active()));
+    q('soloIndividual').setAttribute('aria-pressed',String(!active()));
+    q('soloInfo').textContent=active()?'장소·의상·행동·표정은 한 세트로, 구도는 매번 랜덤으로 뽑아요.':'원래 캐릭터와 랜덤 설정을 사용해요. 캐릭터 탭에서 랜덤 항목을 고르세요.';
+    q('groupOptions').classList.toggle('hidden',size===1 && !active());
+    q('groupHelp').classList.toggle('hidden',size===1);
     q('duoSize2').setAttribute('aria-pressed',String(size===2));
     q('duoSize3').setAttribute('aria-pressed',String(size===3));
-    q('duoCountHint').textContent='메인 인원 태그는 '+size+'girls로 직접 입력하세요.';
-    q('duoCountHint').classList.toggle('hidden',new RegExp('(?:^|[,\\s])'+size+'girls(?:$|[,\\s])','i').test(manualMain()));
+    q('duoCountHint').textContent='메인 인원 태그는 '+countTag()+'로 직접 입력하세요.';
+    q('duoCountHint').classList.toggle('hidden',new RegExp('(?:^|[,\\s])'+countTag()+'(?:$|[,\\s])','i').test(manualMain()));
     const cfg = settings(), people = pool(), rows = allRows(), count = eligibleRows().length;
     const names = locked();
     const useMix=mixEnabled(), mode=batchMode();
@@ -540,10 +552,15 @@
     q('duoPairLabel').textContent = (useMix?'단일 생성 · ':'') + (names ? names.join(' + ') + ' 고정' :
       people.available.length === size ? '후보가 '+peopleLabel()+'이라 같은 조합만 나와요. 그룹이나 작품 필터를 넓혀 보세요.' :
       '켜진 그룹과 작품 필터에서 매번 '+peopleLabel()+' 추첨');
-    q('duoRoles').classList.toggle('hidden',!names && !useMix);
+    if(size===1){
+      q('duoPick').textContent=names?'고정 인물 변경':'한 명 고정';
+      if(!names)q('duoPairLabel').textContent=(useMix?'단일 생성 · ':'')+(people.available.length===1?'후보가 한 명이라 같은 인물만 나와요.':'그룹·작품 필터에서 매번 한 명 추첨');
+      if(!useMix && names)q('duoPlan').textContent='자동생성 · 한 명 고정';
+    }
+    q('duoRoles').classList.toggle('hidden',size===1 || (!names && !useMix));
     q('duoRoles').textContent = cfg.fixedRoles ? (size===3?'역할 고정 ABC':'역할 고정 A · B') : '역할 무작위';
     q('duoStats').textContent = '랜덤 후보 ' + people.available.length + '명 · 장면 ' + count + ' / ' + rows.length + '개';
-    q('duoHint').textContent = (useMix ? validate(true) : problem(people, eligibleRows())) || (size===3 ? '세 사람의 의상과 행동은 C1·C2·C3에 나눠 넣어요.' : '기본 패키지는 메인에 yuri를 넣어요. 한 바퀴 돌 때까지 같은 장면은 반복하지 않아요.');
+    q('duoHint').textContent = (useMix ? validate(true) : problem(people, eligibleRows())) || (size===1 ? '생성할 때마다 다른 장면을 먼저 뽑아요. 즐겨찾기만 쓰려면 ★만을 켜세요.' : size===3 ? '세 사람의 의상과 행동은 C1·C2·C3에 나눠 넣어요.' : '기본 패키지는 메인에 yuri를 넣어요. 한 바퀴 돌 때까지 같은 장면은 반복하지 않아요.');
     q('duoPeopleOpen').classList.toggle('hidden', !people.unknown.length);
     q('duoPeopleOpen').textContent = '사용자 캐릭터 확인 (' + people.unknown.length + ')';
     q('duoOnly').setAttribute('aria-pressed', String(!!cfg.onlyStars));
@@ -571,7 +588,7 @@
     }
   }
   function listView(reset) {
-    show('List',size===3?'3인 상황 목록':'백합 · 로맨스 패키지');
+    show('List',size===1?'1인 테마 목록':size===3?'3인 상황 목록':'백합 · 로맨스 패키지');
     const list = q('duoRows'), cfg = settings(), rows = allRows();
     if (reset) {
       filter = '';
@@ -601,6 +618,10 @@
     previous = current;
     editing = row;
     show('Edit',row ? '패키지 편집' : '내 패키지 추가');
+    q('duoRoleB').classList.toggle('hidden',size===1);
+    q('duoTagTips').classList.toggle('hidden',size===1);
+    q('sceneLabel').textContent=size===1?'메인 · 장소와 분위기 (구도 자동 추첨)':'메인 · 공통 장소 · 시간 · 구도';
+    q('roleALabel').textContent=size===1?'C1 · 의상과 행동, 표정':'역할 A · 의상과 행동';
     q('duoRoleC').classList.toggle('hidden',size!==3);
     for (const k of fields) q('duo-'+k).value = row ? row[k] : '';
     q('duoError').textContent = '';
@@ -659,10 +680,11 @@
     if(next===size)return true;
     if(state.generating){toast('생성이 끝난 뒤 인원수를 바꾸세요.');return false;}
     const auto=state.autoSettings, prev=size, before=state.mainPositive;
-    const snapshot=JSON.stringify([auto.duo,auto.trio,auto.count]);
+    const snapshot=JSON.stringify([auto.solo,auto.duo,auto.trio,auto.count]);
     const old=settings();
     const enabled=active();
     state.mainPositive=manualMain();
+    if(prev===1)old.individual=!enabled;
     old.enabled=false;
     old.lastCount=auto.count;
     delete old.sceneMarks;
@@ -671,12 +693,12 @@
     const firstVisit=!auto[settingsKey()];
     const cfg=settings();
     if(firstVisit)cfg.confirmed=old.confirmed.slice();
-    cfg.enabled=enabled;
+    cfg.enabled=next===1 ? !cfg.individual : enabled;
     if(Number.isInteger(cfg.lastCount) && cfg.lastCount>0 && cfg.lastCount<=9999)auto.count=cfg.lastCount;
     previousMain=state.mainPositive;
     NAIDraft.mark();
     if(!NAIDraft.flush()){
-      [auto.duo,auto.trio,auto.count]=JSON.parse(snapshot);
+      [auto.solo,auto.duo,auto.trio,auto.count]=JSON.parse(snapshot);
       size=auto.groupSize=prev;
       state.mainPositive=previousMain=before;
       NAIDraft.mark();
@@ -689,6 +711,9 @@
     return true;
   }
   resetGroups();
+  q('duoSize1').onclick=()=>{if(switchSize(1))home();};
+  q('soloTheme').onclick=()=>{if(active()||setActive(true))home();};
+  q('soloIndividual').onclick=()=>{if(!active()||setActive(false))home();};
   q('duoSize2').onclick=()=>{if(switchSize(2))home();};
   q('duoSize3').onclick=()=>{if(switchSize(3))home();};
   q('duoFilter').onchange = () => {filter = q('duoFilter').value; q('duoRows').scrollTop = 0; listView(false);};

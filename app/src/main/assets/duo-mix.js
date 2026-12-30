@@ -52,6 +52,7 @@
       for(const [id,key] of [['mixRandom','random'],['mixMixed','mixed'],['mixFixed','fixed']]){
         q(id).setAttribute('aria-pressed',String(mode===key));
       }
+      q('mixAdd').textContent=groupSize()===1?'＋ 고정 인물 추가':'＋ 고정 조합 추가';
       q('mixAdd').classList.toggle('hidden',!editingList);
       const paused=!!progress?.paused;
       const editable=paused && !progress.infinite;
@@ -109,7 +110,7 @@
         live && !total ? '변경할 장수가 없어요.' :
         paused && progress.infinite ? '총 장수를 정하려면 4번 탭에서 무한 반복을 해제하세요.' :
         countOnly ? '위에서 방식을 바꾸거나 일시중지 후 총 장수를 조절하세요.' :
-        needsPair ? '‘＋ 고정 조합 추가’로 '+peopleLabel()+'을 고르세요.' :
+        needsPair ? '‘'+q('mixAdd').textContent+'’로 '+peopleLabel()+'을 고르세요.' :
         !validTarget ? '총 장수는 1~9999 사이로 입력하세요.' :
         invalidSplit ? '총 장수와 비율을 조절해 랜덤과 고정에 각각 1장 이상 배정하세요.' :
         noCandidates ? '랜덤 후보가 '+peopleLabel()+' 미만이에요. 그룹과 작품 필터를 확인하세요.' :
@@ -180,7 +181,7 @@
       show('Mix',live?'남은 장수 · 조합':groupSize()+'인 자동생성');
       q('mixStart').classList.toggle('hidden',live);
       q('mixOff').classList.toggle('hidden',live || !settings().mixEnabled || !locked());
-      q('mixOff').textContent='한 조합만';
+      q('mixOff').textContent=groupSize()===1?'한 명만':'한 조합만';
       count.disabled=live;
       render();
     }
@@ -210,7 +211,7 @@
     }
     function picked(index,names) {
       if(rows.some((row,i)=>i!==index && !row.random && pairKey(row.names)===pairKey(names))){
-        toast('같은 '+peopleLabel()+'이 이미 있어요. 해당 조합의 비율을 조정하세요.');
+        toast(groupSize()===1?'이미 등록한 인물이에요. 기존 비율을 조정하세요.':'같은 '+peopleLabel()+'이 이미 있어요. 해당 조합의 비율을 조정하세요.');
         return;
       }
       const add=index===rows.length;

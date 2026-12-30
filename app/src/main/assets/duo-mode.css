@@ -68,6 +68,8 @@
 .duo-modes button { padding:5px 1px; white-space:nowrap; }
 .duo-modes button[aria-pressed=true] { background:#17544b; border-color:#70e4c3; color:#e9fff9; }
 #duoHome #duoPlan { color:#b4f6e8; margin:6px 0 10px; overflow-wrap:anywhere; }
+#soloInfo { color:#b4f6e8; }
+#soloOptions { margin-bottom:5px; }
 #duoHome #duoCountHint { color:#ffd496; }
 #duoHome > .duo-bar:first-child { margin-bottom:6px; }
 #duoHome #duoStats { font-size:12px; color:#abb9cc; }
