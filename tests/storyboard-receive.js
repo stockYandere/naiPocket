@@ -64,3 +64,32 @@ evaluate(reopened,"state.promptSet.items[1].cacheId='two';NAIPromptSet.open()");
 reopened.document.querySelector('#sendMv').onclick();
 assert.deepEqual(delivery,{cues:[null,null],pictures:[{id:'2-A',cache:'two'}]});
 console.log('Ordinary Storyboard timed, partial, restored and legacy SRT-first transfers passed');
+
+const positions = createContext();
+positions.context.confirm=()=>true;
+const sendPositions = list=>positions.context.NAIPromptSet.importStoryboard(JSON.stringify(list));
+const frames = [
+ {...linked[0],characters:['one','two','three'],character_positions:{1:{x:.035,y:.9},2:{x:.5,y:.5},3:{x:.965,y:.123}}},
+ {...linked[1],character_positions:{1:{x:.25,y:.75}}},
+ {...linked[2],character_positions:{2:{x:.1,y:.7}}},
+ {...linked[3],character_positions:{1:{x:'bad',y:0}}},
+ {...linked[4]}
+];
+assert(sendPositions(frames));
+const saved=createContext(positions.savedDraft);
+const request=i=>get(saved,'NAIPromptSet.buildRequest('+i+')');
+assert.deepEqual(request(0).characters.map(c=>[c.x,c.y]),[[.035,.9],[.5,.5],[.965,.123]]);
+assert.equal(request(0).positionMode,'custom');
+assert.equal(request(1).positionMode,'custom');
+assert.equal(request(1).characters[0].x,.25);
+for(const i of [2,3,4]){
+ assert.equal(request(i).positionMode,'ai');
+ assert.equal(request(i).characters.length,1);
+}
+evaluate(positions,"state.promptSet.items.forEach(i=>{i.cacheId='cached'; i.status='done'})");
+frames[0].character_positions[2].x=.35;
+assert(sendPositions(frames));
+assert.equal(get(positions,'state.promptSet.items[0].cacheId'),'');
+assert.equal(get(positions,'state.promptSet.items[1].cacheId'),'cached');
+assert.equal(get(positions,'state.positionMode'),'ai');
+console.log('MVTool coordinates, sparse slots, persistence and selective cache invalidation passed');

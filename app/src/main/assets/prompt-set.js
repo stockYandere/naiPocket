@@ -339,6 +339,7 @@
       }, previous[index]));
     });
     state.positionMode = request.positionMode === 'custom' ? 'custom' : 'ai';
+    if (state.positionMode === 'custom') state.positionsInitialized = true;
     NAICharacters.normalizeState();
     if (state.activePanel === 1 || state.activePanel === 2) {
       panelContent.innerHTML = renderPanel(state.activePanel);
@@ -1056,6 +1057,7 @@
     if (!Array.isArray(rows) || !rows.length || rows.length > (plan?MAX_MV:MAX_ITEMS)) {
       toast('스토리보드 컷 수를 확인하세요.'); return false;
     }
+    var positioned = 0;
     var base = NAIAutoUI.buildRequest();
     var limit = String(state.model).indexOf('V4.5') >= 0 ? 6 : 32;
     var items = [];
@@ -1076,16 +1078,25 @@
           })) {
         toast((index + 1) + '번 컷의 순번 또는 캐릭터 프롬프트를 확인하세요 (최대 ' + limit + '명).'); return false;
       }
+      // Slots are one-based. Never create extra characters for unused markers.
+      var placed = false;
       var characters = slots.map(function (text, slot) {
         var position = base.characters[slot] || {};
+        var point = plan && row.character_positions && row.character_positions[slot + 1];
+        if (slot < limit && point && Number.isFinite(point.x) && Number.isFinite(point.y) &&
+            point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
+          position = point;
+          placed = true;
+        }
         return {positive: text.trim(), negative: '', x: position.x, y: position.y};
       });
+      if (placed) positioned++;
       items.push(normalizeItem({
         sourceName: (plan ? row.frame_id : String(row.order).padStart(3, '0')) + '.png', storyboard: true,
         mvPlan:plan, mvFrame:plan ? row.frame_id : '', mvCue:plan ? null : row.cue,
         mainPositive: base.prompt, mainNegative: base.negativePrompt, characters: characters,
         model: state.model, effort: state.effort, sampler: base.sampler, seed: base.seed,
-        positionMode: base.positionMode, width: base.width, height: base.height, steps: base.steps,
+        positionMode: placed ? 'custom' : base.positionMode, width: base.width, height: base.height, steps: base.steps,
         scale: base.scale, detectedSummary: 'MV Storyboard'
       }, index));
     }
@@ -1107,13 +1118,15 @@
     NAIDraft.mark();
     if (!NAIDraft.flush()) { state.promptSet = previous; NAIDraft.mark(); toast('스토리보드 저장 실패'); return false; }
     if (window.NAIUX && NAIUX.scopeValue() === 'selected') NAIUX.setScope('current');
-    closeImport(); open(); toast(rows.length + '컷을 대기열에 담았습니다.'); return true;
+    closeImport(); open(); toast(rows.length + '컷을 대기열에 담았습니다.' + (positioned ? ' · 위치 지정 ' + positioned + '컷' : '')); return true;
   }
 
   function itemSignature(item) {
     return JSON.stringify({
       p: item.mainPositive, n: item.mainNegative,
       c: item.characters.map(function (character) { return [character.positive, character.negative]; }),
+      positions: item.storyboard && item.positionMode === 'custom' ?
+        item.characters.map(function (character) { return [character.x, character.y]; }) : null,
       m: item.model, e: item.effort, s: item.sampler, w: item.width, h: item.height,
       st: item.steps, sc: item.scale
     });

@@ -315,6 +315,34 @@ public class MainActivity extends Activity {
         webView.evaluateJavascript("window.NAIPromptSet.importStoryboard(" + quoted + ")", null);
     }
 
+    // Resolve one entire plan on the import thread. No network or prompt
+    // text is involved in this lookup. Older senders need no coordinates.
+    private String withDirectionPositions(String raw) throws org.json.JSONException {
+        org.json.JSONArray rows = new org.json.JSONArray(raw);
+        org.json.JSONObject first = rows.optJSONObject(0);
+        String id = first == null ? "" : first.optString("plan_id");
+        if (!id.matches("[0-9]{10,18}-[a-f0-9]{24}")) return raw;
+        String authority = "io.github.stockyandere.mvtool.positions";
+        android.content.pm.ProviderInfo provider = getPackageManager().resolveContentProvider(authority, 0);
+        if (provider == null || !"io.github.stockyandere.mvtool".equals(provider.packageName)) return raw;
+        Uri lookup = new Uri.Builder().scheme("content").authority(authority).appendPath(id).build();
+        java.util.Map<String, org.json.JSONObject> positions = new java.util.HashMap<>();
+        try (android.database.Cursor cursor = getContentResolver().query(lookup, null, null, null, null)) {
+            if (cursor == null) throw new IllegalStateException();
+            while (cursor.moveToNext()) positions.put(cursor.getString(0), new org.json.JSONObject(cursor.getString(1)));
+        } catch (RuntimeException | org.json.JSONException unavailable) {
+            runOnUiThread(() -> Toast.makeText(this, "MVTool 연출을 확인할 수 없어 Pocket의 기본 위치를 사용해요.", Toast.LENGTH_LONG).show());
+            return raw;
+        }
+        if (positions.isEmpty()) return raw;
+        for (int i = 0; i < rows.length(); i++) {
+            org.json.JSONObject row = rows.getJSONObject(i);
+            org.json.JSONObject slots = positions.get(row.optString("frame_id"));
+            if (slots != null && id.equals(row.optString("plan_id"))) row.put("character_positions", slots);
+        }
+        return rows.toString();
+    }
+
     private void readStoryboard(Intent intent) {
         Uri uri = intent.getData();
         intent.setAction(null);
@@ -332,7 +360,7 @@ public class MainActivity extends Activity {
                     if (bytes.size() + n > 12 * 1024 * 1024) throw new java.io.IOException();
                     bytes.write(block, 0, n);
                 }
-                String json = bytes.toString("UTF-8");
+                String json = withDirectionPositions(bytes.toString("UTF-8"));
                 runOnUiThread(() -> {
                     if (isDestroyed() || ticket != storyboardTicket) return;
                     pendingStoryboard = json;
