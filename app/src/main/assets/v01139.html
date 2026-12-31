@@ -286,7 +286,8 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <p id="soloInfo" class="hidden"></p>
       <div id="groupOptions">
       <div class="color-theme-row">
-        <label><input type="checkbox" id="duoColor"><span>색감 테마<small id="colorTarget"></small></span></label>
+        <label><input type="checkbox" id="duoFrame"><span>랜덤 구도</span></label>
+        <label><input type="checkbox" id="duoColor"><span>색감 테마</span></label>
         <button type="button" id="colorBrowse">색감 보기</button>
       </div>
       <div class="duo-modes" role="group" aria-label="자동생성 방식">
@@ -303,7 +304,7 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <div id="duoGroups"></div>
       <div class="duo-bar"><button id="duoBrowse">목록 · 편집 · ★</button><button id="duoNew">＋ 내 패키지</button></div>
       <p id="duoHint" role="status"></p>
-      <p id="groupHelp">공통 장면은 메인에 한 번 추가하고 다음 생성 때 교체해요. 모드를 끄면 자동 태그만 지워요. 의상과 행동은 각 캐릭터 칸에 따로 넣어요.</p>
+      <p id="groupHelp">공통 장면은 메인에, 의상과 행동은 각 캐릭터에 넣어요.</p>
       </div>
     </div>
     <div id="duoColors" class="hidden">
@@ -821,6 +822,7 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="shared-image-import.js"></script>
 <script src="backup-import.js"></script>
 <script src="tag-autocomplete.js"></script>
+<script src="theme-wardrobe.js"></script>
 <script src="duo-catalog.js"></script>
 <script src="solo-catalog.js"></script>
 <script src="trio-catalog.js"></script>

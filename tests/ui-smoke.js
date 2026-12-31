@@ -50,6 +50,7 @@ const scripts = [
   ,{ name: 'prompt-cleanup.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/prompt-cleanup.js'), 'utf8') }
   ,{ name: 'favorite-characters.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/favorite-characters.js'), 'utf8') }
   ,{ name: 'ux-tools.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/ux-tools.js'), 'utf8') }
+  ,{ name: 'theme-wardrobe.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/theme-wardrobe.js'), 'utf8') }
   ,{ name: 'duo-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/duo-catalog.js'), 'utf8') }
   ,{ name: 'trio-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/trio-catalog.js'), 'utf8') }
   ,{ name: 'solo-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/solo-catalog.js'), 'utf8') }

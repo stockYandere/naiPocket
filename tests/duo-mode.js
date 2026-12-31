@@ -24,7 +24,7 @@ const basePrompt = run('state.mainPositive');
 const snapshot=()=>run('JSON.stringify([state.mainNegative,NAIDuo.regular().characters,NAIDuo.regular().positionMode])');
 function checkScene(request, context=c) {
   const row=all.find(row=>row.id===request.duo.id);
-  const extras=row.scene.split(', ').filter(tag=>tag!=='sunset');
+  const extras=(row.scene+', '+request.duo.frame).split(', ').filter(tag=>tag!=='sunset');
   assert.equal(request.prompt,basePrompt+',\n'+extras.join(', '));
   assert.equal(evaluate(context,'state.mainPositive'),request.prompt);
   assert.equal(request.negativePrompt,'  blurry, text  ');
@@ -128,7 +128,7 @@ checkSlots(custom);
 assert(custom.characters.find(ch=>ch.positive.includes('flower dress')).positive.includes('source#hug'));
 assert(custom.characters.find(ch=>ch.positive.includes('knit skirt')).positive.includes('target#hug'));
 assert.equal(custom.duo.title,'새 장면');
-assert.equal(custom.prompt,basePrompt+',\nquiet moon garden');
+assert.equal(custom.prompt,basePrompt+',\nquiet moon garden, '+custom.duo.frame);
 assert(custom.characters.every(ch=>!/quiet moon garden|old dress|handstand|beach|boy/.test(ch.positive)));
 click('duoAll');
 click('duoClose');

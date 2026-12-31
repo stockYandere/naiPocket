@@ -311,6 +311,45 @@
       common.has(sceneKey(tag)) || sceneKey(tag) === 'alternate costume' ? '' : tag);
     return ['alternate costume', tags.trim()].filter(Boolean).join(', ');
   }
+  // One independent cycle per group size, shared by single and batch draws.
+  // Each view is paired with a crop so a camera angle never implies a wide shot.
+  const crops=['upper body','cowboy shot','portrait'];
+  const angles=['from above','from below','from side'];
+  const sequence=[
+    ...Array(6).fill('upper body'),...Array(4).fill('cowboy shot'),'full body',
+    ...angles.flatMap(view=>crops.map(crop=>view+', '+crop))
+  ];
+  const cycles=new Map();
+  function drawFrame(row,retry){
+    if(state.autoSettings.themeFraming===false)return '';
+    // Explicit camera directions always win over automatic framing.
+    const preset=new Set();
+    const collect=(tag,negative)=>{if(!negative)preset.add(sceneKey(tag));};
+    NAIPromptCleanup.walk(manualMain(),false,collect);
+    if(builtins.get(row.id)!==row){
+      for(const key of fields.slice(1))NAIPromptCleanup.walk(row[key],false,collect);
+    }
+    if([...angles,...crops,'from behind','profile','dutch angle','pov','over the shoulder','full body','wide shot','close-up','very wide shot','panorama'].some(t=>preset.has(t)))return '';
+    let cycle=cycles.get(size);
+    if(!cycle){
+      cycle={bag:[],last:'',id:''};
+      cycles.set(size,cycle);
+    }
+    if(retry && cycle.id===row.id)return cycle.last;
+    if(!cycle.bag.length)cycle.bag=sequence.slice();
+    const bag=cycle.bag;
+    // Avoid adjacent duplicates, including across cycles. Leave enough other
+    // cards to separate the copies of the most frequent remaining frame.
+    const counts=new Map();
+    for(const f of bag)counts.set(f,(counts.get(f)||0)+1);
+    const forced=bag.find(f=>counts.get(f)*2>bag.length);
+    const choices=bag.filter(f=>f!==cycle.last && (!forced || f===forced));
+    const picked=choices[Math.floor(Math.random()*choices.length)];
+    bag.splice(bag.indexOf(picked),1);
+    cycle.id=row.id;
+    cycle.last=picked;
+    return picked;
+  }
   function draw(plannedPair, retryId, randomBlock=false) {
     // A mixed batch can coexist with a locked pair for the single-image button.
     let names = randomBlock ? null : plannedPair || locked();
@@ -328,7 +367,7 @@
       names=[...chosen,final].map(c=>c.name);
     }
     const row = (retryId && rows.find(r=>r.id===retryId)) || drawRow(rows);
-    const frame=size===1 ? NAISoloCatalog.frame(NAIAutoUI.activePool('compositions'),retryId===row.id) : '';
+    const frame=drawFrame(row,retryId===row.id);
     const scene=frame ? row.scene+', '+frame : row.scene;
     const color = state.autoSettings.colorThemes === true ? NAIColorThemes.draw(retryId===row.id) : null;
     const themedScene = color ? scene+', '+color.prompt : scene;
@@ -534,19 +573,36 @@
   }
   q('duoRandom').onclick = () => useRandom(false);
   q('mixRandom').onclick = () => useRandom(mix.live());
-  // One preference for all three theme modes. Individual random uses its own generator.
-  const colorToggle = q('duoColor');
-  colorToggle.onchange = () => {
-    const auto = state.autoSettings, before = auto.colorThemes;
-    auto.colorThemes = colorToggle.checked;
-    NAIDraft.mark();
-    if (!NAIDraft.flush()) {
-      auto.colorThemes = before;
-      colorToggle.checked = before === true;
+  // Each switch is shared by the three theme modes, never individual random.
+  function themeSwitch(id,key,defaultValue,label){
+    const input=q(id);
+    const sync=()=>{input.checked=state.autoSettings[key] ?? defaultValue;};
+    input.onchange=()=>{
+      const auto=state.autoSettings, before=auto[key];
+      auto[key]=input.checked;
       NAIDraft.mark();
-      toast('색감 설정을 저장하지 못해 이전 설정을 유지해요.');
-    }
-  };
+      if(!NAIDraft.flush()){
+        auto[key]=before;
+        sync();
+        NAIDraft.mark();
+        toast(label+' 설정을 저장하지 못해 이전 설정을 유지해요.');
+      }
+      updateHelp();
+    };
+    return sync;
+  }
+  const syncColor=themeSwitch('duoColor','colorThemes',false,'색감');
+  const syncFrame=themeSwitch('duoFrame','themeFraming',true,'구도');
+  function updateHelp(){
+    const target=size===1?'C1':'메인';
+    const framing=state.autoSettings.themeFraming!==false;
+    const color=state.autoSettings.colorThemes===true;
+    const additions=[framing?'구도':'',color?'색감':''].filter(Boolean);
+    const tip=target+' 끝에 장소'+(additions.length?' · '+additions.join(' · '):'')+' 추가.';
+    const help=tip+(framing?' 상반신 30% · 카우보이숏 20% · 전신 5% · 시점 조합 45%.':'');
+    q('soloInfo').textContent=active()?help:'원래 캐릭터와 랜덤 설정을 사용해요. 캐릭터 탭에서 랜덤 항목을 고르세요.';
+    q('groupHelp').textContent=help+' 의상과 행동은 각 캐릭터에 넣어요.';
+  }
   q('colorBrowse').textContent = NAIColorThemes.rows.length+'종 보기';
   q('colorBrowse').onclick = () => {
     const list = q('colorRows');
@@ -576,14 +632,14 @@
   };
   function home() {
     show('Home', '인물 · 상황 설정');
-    colorToggle.checked = state.autoSettings.colorThemes === true;
-    q('colorTarget').textContent = '매 장 랜덤 · '+(size===1?'C1':'메인')+' 끝';
+    syncColor();
+    syncFrame();
+    updateHelp();
     q('duoSize1').setAttribute('aria-pressed',String(size===1));
     q('soloOptions').classList.toggle('hidden',size!==1);
     q('soloInfo').classList.toggle('hidden',size!==1);
     q('soloTheme').setAttribute('aria-pressed',String(active()));
     q('soloIndividual').setAttribute('aria-pressed',String(!active()));
-    q('soloInfo').textContent=active()?'C1의 의상·행동·표정 뒤에 장소·분위기와 랜덤 구도를 붙여요.':'원래 캐릭터와 랜덤 설정을 사용해요. 캐릭터 탭에서 랜덤 항목을 고르세요.';
     q('groupOptions').classList.toggle('hidden',size===1 && !active());
     q('groupHelp').classList.toggle('hidden',size===1);
     q('duoSize2').setAttribute('aria-pressed',String(size===2));
@@ -680,7 +736,7 @@
     show('Edit',row ? '패키지 편집' : '내 패키지 추가');
     q('duoRoleB').classList.toggle('hidden',size===1);
     q('duoTagTips').classList.toggle('hidden',size===1);
-    q('sceneLabel').textContent=size===1?'C1 끝 · 장소와 분위기 (구도 자동 추첨)':'메인 · 공통 장소 · 시간 · 구도';
+    q('sceneLabel').textContent=(size===1?'C1 끝':'메인')+' · 장소와 분위기 (직접 쓴 구도 우선)';
     q('roleALabel').textContent=size===1?'C1 · 의상과 행동, 표정':'역할 A · 의상과 행동';
     q('duoRoleC').classList.toggle('hidden',size!==3);
     for (const k of fields) q('duo-'+k).value = row ? row[k] : '';

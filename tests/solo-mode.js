@@ -174,7 +174,7 @@ console.log('Solo passed: filtered draws, pinned favorites, custom, mixture, pau
       assert.notEqual(color.label,lastFamily);
       lastFamily=color.label;
       seenColors.add(color.name);
-      const tail='cafe, table'+(size===1?', '+req.duo.frame:'')+', '+color.prompt;
+      const tail='cafe, table, '+req.duo.frame+', '+color.prompt;
       assert.equal(req.prompt,size===1?main:main+',\n'+tail);
       assert.equal(req.characters.length,size);
       assert.equal(req.characters[0].positive.endsWith(', '+tail),size===1);
@@ -194,8 +194,88 @@ console.log('Solo passed: filtered draws, pinned favorites, custom, mixture, pau
   ctx.bridge.saveDraft=persist;check(false);
   const plain=read("NAIDuo.draw(['alice','bob','carol']).request");
   assert.equal(plain.duo.colorTheme,undefined);
-  assert.equal(plain.prompt,main+',\ncafe, table');
+  assert.equal(plain.prompt,main+',\ncafe, table, '+plain.duo.frame);
   read('NAIDuo.setActive(false)');
   assert.equal(read('state.mainPositive'),main);
   console.log('Color themes passed: 56 palettes, all group sizes, retry, no stacking, persistence and rollback');
+}
+
+// Every size owns a separate 20-draw cycle. A retry must not use a new card.
+{
+  const ctx=createContext(), read=expr=>evaluate(ctx,expr);
+  const tap=id=>ctx.document.querySelector('#'+id).click();
+  read("state.mainPositive='style'");
+  tap('duoSettings');
+  for(const size of [1,2,3]){
+    tap('duoSize'+size);
+    const rows=read('NAIDuo.allRows()');
+    const roles=['a','b','c'].slice(0,size);
+    const costumes=rows.flatMap(row=>roles.map(k=>row[k]));
+    assert(!costumes.some(s=>/\$|undefined/.test(s)));
+    for(const word of ['bikini','one-piece swimsuit','dongtan dress','backless dress','dolphin shorts','nightgown']){
+      assert(costumes.some(s=>s.includes(word)),size+' missing '+word);
+    }
+    for(const row of rows){
+      assert(!/\b(wide shot|panorama|full body|upper body|cowboy shot|from above|from below|from side)\b/.test(row.scene),row.id);
+      for(const role of roles){
+        if(/bikini|swimsuit/.test(row[role]))assert(/beach|shore|ocean|island|pool/.test(row.scene),row.id);
+      }
+    }
+    const names=JSON.stringify(['alice','beth','carol'].slice(0,size));
+    const generate=id=>read('NAIDuo.draw('+names+','+JSON.stringify(id)+').request');
+    let last='';
+    for(let batch=0;batch<3;batch++){
+      const frames=[];
+      for(let i=0;i<20;i++){
+        const r=generate(), f=r.duo.frame;
+        assert(f && f!==last);
+        last=f;frames.push(f);
+        assert((size===1?r.characters[0].positive:r.prompt).endsWith(', '+f));
+        if(i===7)assert.equal(generate(r.duo.id).duo.frame,f);
+      }
+      for(const [crop,n] of [['upper body',6],['cowboy shot',4],['full body',1]]){
+        assert.equal(frames.filter(f=>f===crop).length,n);
+      }
+      for(const view of ['from above','from below','from side']){
+        for(const crop of ['upper body','cowboy shot','portrait'])assert(frames.includes(view+', '+crop));
+      }
+    }
+  }
+  console.log('Wardrobe and framing passed: three sizes, 20-draw cycles, placement, retries');
+}
+
+{
+  const ctx=createContext(), read=expr=>evaluate(ctx,expr);
+  const el=id=>ctx.document.querySelector('#'+id);
+  const check=(id,value)=>{el(id).checked=value;el(id).onchange();};
+  read("state.mainPositive='style'");
+  el('duoSettings').click();
+  assert(el('duoFrame').checked && !el('duoColor').checked);
+  for(const size of [1,2,3]){
+    el('duoSize'+size).click();
+    const key=['','solo','duo','trio'][size];
+    const id=['','solo-coast-0-0','shore-0','trio-beach-0'][size];
+    read('Object.assign(state.autoSettings.'+key+',{onlyStars:true,stars:["'+id+'"],fixedRoles:true})');
+    const names=JSON.stringify(['alice','beth','carol'].slice(0,size));
+    const generate=()=>read('NAIDuo.draw('+names+').request');
+    const row=read('NAIDuo.eligibleRows()[0]');
+    for(const [frame,color] of [[true,true],[false,true],[true,false],[false,false]]){
+      check('duoFrame',frame);check('duoColor',color);
+      const req=generate();
+      assert.equal(!!req.duo.frame,frame);
+      assert.equal(!!req.duo.colorTheme,color);
+      const palette=read('NAIColorThemes.rows').find(x=>x.name===req.duo.colorTheme);
+      const tail=[row.scene,req.duo.frame,palette?.prompt].filter(Boolean).join(', ');
+      assert.equal(req.prompt,size===1?'style':'style,\n'+tail);
+      for(let i=0;i<size;i++){
+        assert(req.characters[i].positive.endsWith(row['abc'[i]]+(size===1?', '+tail:'')));
+      }
+    }
+  }
+  const reopened=createContext(ctx.savedDraft,[],ctx.savedPreferences);
+  assert.equal(evaluate(reopened,'state.autoSettings.themeFraming'),false);
+  ctx.bridge.saveDraft=()=>false;
+  check('duoFrame',true);
+  assert.equal(el('duoFrame').checked,false);
+  console.log('Independent frame and color switches passed: all combinations, persistence, rollback');
 }

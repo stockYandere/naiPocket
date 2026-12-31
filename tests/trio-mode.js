@@ -51,7 +51,7 @@ for(let i=0;i<650;i++){
   assert.notEqual(k,last);last=k;
   seen.add(r.duo.id);
   assert.equal(r.negativePrompt,'text');
-  assert.equal(r.prompt,'3girls, original composition,\n'+rows.find(row=>row.id===r.duo.id).scene);
+  assert.equal(r.prompt,'3girls, original composition,\n'+rows.find(row=>row.id===r.duo.id).scene+', '+r.duo.frame);
 }
 assert.equal(seen.size,650);
 const saved=createContext(app.savedDraft,[],app.savedPreferences);

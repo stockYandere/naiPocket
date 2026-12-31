@@ -187,7 +187,7 @@ async function checkDuo(page) {
   await click('#gen');
   const request = await page.evaluate(() => duoRequests[0]);
   const manual='2girls, artist:example, my custom scene';
-  assert.strictEqual(request.prompt,manual+',\nyuri, kitchen, sunlight, whipped cream, close-up');
+  assert.strictEqual(request.prompt,manual+',\nyuri, kitchen, sunlight, whipped cream, '+request.duo.frame);
   await page.evaluate(()=>openPanel(1));
   assert.strictEqual(await page.locator('#mainPrompt').inputValue(),request.prompt);
   assert.strictEqual(request.characters.length,2);
@@ -280,13 +280,17 @@ async function checkDuo(page) {
   assert.strictEqual(await page.locator('#duoRandom').getAttribute('aria-pressed'),'true');
   await click('#duoSize1');
   assert.strictEqual(await page.locator('#duoGroups button').count(),20);
+  assert(await page.locator('#duoFrame').isChecked());
+  await page.locator('#duoFrame').uncheck();
   await page.locator('#duoColor').check();
+  assert(!await page.locator('#duoFrame').isChecked());
   await click('#colorBrowse');
   assert.strictEqual(await page.locator('#colorRows article').count(),56);
   assert(await page.evaluate(()=>document.querySelector('#duoColors').scrollWidth<=document.querySelector('#duoColors').clientWidth+1));
   await click('#duoBack');
   assert(await page.locator('#duoColor').isChecked());
   await page.locator('#duoColor').uncheck();
+  await page.locator('#duoFrame').check();
   assert.strictEqual(await page.locator('#duoToggle').textContent(),'1인 랜덤');
   await click('#soloIndividual');
   assert(await page.locator('#groupOptions').isHidden());
