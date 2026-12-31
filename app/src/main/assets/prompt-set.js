@@ -1081,7 +1081,7 @@
       // Slots are one-based. Never create extra characters for unused markers.
       var placed = false;
       var characters = slots.map(function (text, slot) {
-        var position = base.characters[slot] || {};
+        var position = plan ? {} : (base.characters[slot] || {});
         var point = plan && row.character_positions && row.character_positions[slot + 1];
         if (slot < limit && point && Number.isFinite(point.x) && Number.isFinite(point.y) &&
             point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
@@ -1096,7 +1096,7 @@
         mvPlan:plan, mvFrame:plan ? row.frame_id : '', mvCue:plan ? null : row.cue,
         mainPositive: base.prompt, mainNegative: base.negativePrompt, characters: characters,
         model: state.model, effort: state.effort, sampler: base.sampler, seed: base.seed,
-        positionMode: placed ? 'custom' : base.positionMode, width: base.width, height: base.height, steps: base.steps,
+        positionMode: plan ? (placed ? 'custom' : 'ai') : base.positionMode, width: base.width, height: base.height, steps: base.steps,
         scale: base.scale, detectedSummary: 'MV Storyboard'
       }, index));
     }
