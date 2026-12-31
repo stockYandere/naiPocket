@@ -54,6 +54,7 @@ const scripts = [
   ,{ name: 'trio-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/trio-catalog.js'), 'utf8') }
   ,{ name: 'solo-catalog.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/solo-catalog.js'), 'utf8') }
   ,{ name: 'duo-mix.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/duo-mix.js'), 'utf8') }
+  ,{ name: 'color-themes.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/color-themes.js'), 'utf8') }
   ,{ name: 'duo-mode.js', source: fs.readFileSync(path.join(root, 'app/src/main/assets/duo-mode.js'), 'utf8') }
 ];
 

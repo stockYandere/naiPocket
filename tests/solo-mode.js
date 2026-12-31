@@ -136,3 +136,66 @@ assert(get('duoHistory').textContent.includes('이 인물 고정'));
 click('duoHistory');run('closeHistoryPrompt()');
 assert.equal(get('duoToggle').textContent,'1인 고정');
 console.log('Solo passed: filtered draws, pinned favorites, custom, mixture, pause, fixed-only, individual, history, restart and rollback');
+
+// A single checkbox covers all theme sizes, including saved and custom scenes.
+{
+  const ctx=createContext();
+  const read=expr=>evaluate(ctx,expr), el=id=>ctx.document.querySelector('#'+id);
+  const tap=id=>el(id).click();
+  const check=value=>{el('duoColor').checked=value;el('duoColor').onchange();};
+  const main='1girl, solo, style';
+  read("state.mainPositive='1girl, solo, style'");
+  tap('duoSettings');tap('duoSize1');
+  assert.equal(el('duoColor').checked,false);
+  tap('colorBrowse');
+  assert.equal(el('colorRows').children.length,63);
+  tap('duoBack');
+  const catalog=read('NAIColorThemes.rows');
+  const themes=new Map(catalog.map(c=>[c.name,c]));
+  assert.equal(themes.size,56);
+  assert.equal(new Set(catalog.map(c=>c.prompt)).size,56);
+  assert.equal(catalog.filter(c=>c.prompt.includes('spot color')).length,8);
+  check(true);
+  const reopened=createContext(ctx.savedDraft,[],ctx.savedPreferences);
+  assert.equal(evaluate(reopened,'state.autoSettings.colorThemes'),true);
+  let lastFamily='';
+  for (const size of [1,2,3]) {
+    tap('duoSize'+size);
+    assert.equal(el('duoColor').checked,true);
+    assert.equal(read('state.mainPositive'),main);
+    const names=['alice','bob','carol'].slice(0,size);
+    const row={id:'user-check',title:'예시',scene:'cafe, table',a:'red shirt',b:'blue shirt',c:'white shirt'};
+    read('Object.assign(state.autoSettings.'+['','solo','duo','trio'][size]+',{changes:['+JSON.stringify(row)+'],fixedRoles:true,onlyStars:true,stars:["user-check"]})');
+    const generate=retry=>read('NAIDuo.draw('+JSON.stringify(names)+','+JSON.stringify(retry)+').request');
+    const seenColors=new Set();
+    for(let n=0;n<56;n++){
+      const req=generate(), color=themes.get(req.duo.colorTheme);
+      assert(color);
+      assert.notEqual(color.label,lastFamily);
+      lastFamily=color.label;
+      seenColors.add(color.name);
+      const tail='cafe, table'+(size===1?', '+req.duo.frame:'')+', '+color.prompt;
+      assert.equal(req.prompt,size===1?main:main+',\n'+tail);
+      assert.equal(req.characters.length,size);
+      assert.equal(req.characters[0].positive.endsWith(', '+tail),size===1);
+      assert.equal([req.prompt,...req.characters.map(c=>c.positive)].filter(p=>p.includes(color.prompt)).length,1);
+      if(!n){
+        const retry=generate(req.duo.id);
+        assert.equal(retry.duo.colorTheme,color.name);
+        assert.equal(retry.prompt,req.prompt);
+        assert.equal(retry.characters[0].positive,req.characters[0].positive);
+      }
+    }
+    assert.equal(seenColors.size,56);
+  }
+  const persist=ctx.bridge.saveDraft;
+  ctx.bridge.saveDraft=()=>false;check(false);
+  assert.equal(el('duoColor').checked,true);
+  ctx.bridge.saveDraft=persist;check(false);
+  const plain=read("NAIDuo.draw(['alice','bob','carol']).request");
+  assert.equal(plain.duo.colorTheme,undefined);
+  assert.equal(plain.prompt,main+',\ncafe, table');
+  read('NAIDuo.setActive(false)');
+  assert.equal(read('state.mainPositive'),main);
+  console.log('Color themes passed: 56 palettes, all group sizes, retry, no stacking, persistence and rollback');
+}

@@ -285,6 +285,10 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       </div>
       <p id="soloInfo" class="hidden"></p>
       <div id="groupOptions">
+      <div class="color-theme-row">
+        <label><input type="checkbox" id="duoColor"><span>색감 테마<small id="colorTarget"></small></span></label>
+        <button type="button" id="colorBrowse">색감 보기</button>
+      </div>
       <div class="duo-modes" role="group" aria-label="자동생성 방식">
         <button id="duoRandom">랜덤만</button>
         <button id="duoMixed">랜덤+고정</button>
@@ -301,6 +305,10 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 10px;borde
       <p id="duoHint" role="status"></p>
       <p id="groupHelp">공통 장면은 메인에 한 번 추가하고 다음 생성 때 교체해요. 모드를 끄면 자동 태그만 지워요. 의상과 행동은 각 캐릭터 칸에 따로 넣어요.</p>
       </div>
+    </div>
+    <div id="duoColors" class="hidden">
+      <p>1·2·3인 공통 설정이에요. 체크하면 매 장 한 가지를 뽑아요. 색상표는 참고용이며 실제 색은 프롬프트에 따라 달라져요.</p>
+      <div id="colorRows"></div>
     </div>
     <div id="duoPeople" class="hidden">
       <p>기본 도감 밖의 이름 중 여성 캐릭터만 선택해 주세요. 켜둔 그룹과 작품 필터 안에서만 추첨해요. 이름과 함께 girl 태그를 등록하면 자동으로 포함됩니다.</p>
@@ -817,6 +825,7 @@ window.addEventListener('DOMContentLoaded',()=>{setHistoryVisible(state.historyV
 <script src="solo-catalog.js"></script>
 <script src="trio-catalog.js"></script>
 <script src="duo-mix.js"></script>
+<script src="color-themes.js"></script>
 <script src="duo-mode.js"></script>
 </body>
 </html>

@@ -330,6 +330,8 @@
     const row = (retryId && rows.find(r=>r.id===retryId)) || drawRow(rows);
     const frame=size===1 ? NAISoloCatalog.frame(NAIAutoUI.activePool('compositions'),retryId===row.id) : '';
     const scene=frame ? row.scene+', '+frame : row.scene;
+    const color = state.autoSettings.colorThemes === true ? NAIColorThemes.draw(retryId===row.id) : null;
+    const themedScene = color ? scene+', '+color.prompt : scene;
     const roles = [row.a,row.b,row.c].slice(0,size);
     if (!(fixed && settings().fixedRoles)) {
       for(let i=roles.length-1;i>0;i--){
@@ -337,18 +339,19 @@
         [roles[i],roles[j]]=[roles[j],roles[i]];
       }
     }
-    const tail = size === 1 ? sceneTags(scene, state.mainPositive) : [];
+    const tail = size === 1 ? sceneTags(themedScene, state.mainPositive) : [];
     const slots = names.map((name, i) => ({
       fixedPrompt:[size===3?'girl, adult woman':'girl', name, outfitPrompt(roles[i],scene), ...tail].join(', '),
       randomPrompt:'', negative:'', x:size===1 ? 0.5 : size===3 ? [0.2,0.5,0.8][i] : (i ? 0.7 : 0.3), y:0.5
     }));
-    if (size !== 1) installScene(scene);
+    if (size !== 1) installScene(themedScene);
     installSlots(slots);
     settings().lastSlots = slots;
     NAIDraft.mark();
     const request = NAIAutoUI.buildRequest();
     request.duo = {id:row.id, title:row.title, names:names.slice()};
     if(frame)request.duo.frame=frame;
+    if(color)request.duo.colorTheme=color.name;
     return {request};
   }
   // An explicit lock snapshots just the names. Filters apply again after unlocking.
@@ -383,7 +386,7 @@
     control.classList.toggle('hidden', !visible);
     if (!visible) {control.onclick = null; return;}
     const same = count===size && active() && locked() && locked().every((n,i) => n === duo.names[i]);
-    control.textContent = (same ? '고정 해제' : count===1?'이 인물 고정':'이 조합 고정') + ' · ' + duo.title;
+    control.textContent = (same ? '고정 해제' : count===1?'이 인물 고정':'이 조합 고정') + ' · ' + duo.title + (duo.colorTheme ? ' · '+duo.colorTheme : '');
     control.onclick = () => {
       if (count!==size && !switchSize(count)) return;
       if (lock(same ? null : duo.names)) history(request);
@@ -486,7 +489,7 @@
   sync();
 
   const modal = q('duoModal');
-  const panes = ['Home','List','Edit','People','Picker','Mix'];
+  const panes = ['Home','List','Edit','People','Picker','Mix','Colors'];
   let current = 'Home', filter = '', editing = null, previous = 'Home';
   function show(pane, title) {
     current = pane;
@@ -531,8 +534,50 @@
   }
   q('duoRandom').onclick = () => useRandom(false);
   q('mixRandom').onclick = () => useRandom(mix.live());
+  // One preference for all three theme modes. Individual random uses its own generator.
+  const colorToggle = q('duoColor');
+  colorToggle.onchange = () => {
+    const auto = state.autoSettings, before = auto.colorThemes;
+    auto.colorThemes = colorToggle.checked;
+    NAIDraft.mark();
+    if (!NAIDraft.flush()) {
+      auto.colorThemes = before;
+      colorToggle.checked = before === true;
+      NAIDraft.mark();
+      toast('색감 설정을 저장하지 못해 이전 설정을 유지해요.');
+    }
+  };
+  q('colorBrowse').textContent = NAIColorThemes.rows.length+'종 보기';
+  q('colorBrowse').onclick = () => {
+    const list = q('colorRows');
+    if (!list.children.length) {
+      let heading;
+      for (const row of NAIColorThemes.rows) {
+        if (heading!==row.label) {
+          heading = row.label;
+          const title = document.createElement('h3');
+          title.textContent = heading;
+          list.appendChild(title);
+        }
+        const card = document.createElement('article'), strip = document.createElement('i');
+        const [a,b,c] = row.swatches;
+        strip.style.background = 'linear-gradient(90deg, #'+a+' 33%, #'+b+' 33% 67%, #'+c+' 67%)';
+        card.appendChild(strip);
+        const name = document.createElement('strong'), tags = document.createElement('p');
+        name.textContent = row.name;
+        tags.textContent = row.prompt;
+        card.appendChild(name);
+        card.appendChild(tags);
+        list.appendChild(card);
+      }
+    }
+    show('Colors','색감 테마 모음');
+    q('duoColors').scrollTop = 0;
+  };
   function home() {
     show('Home', '인물 · 상황 설정');
+    colorToggle.checked = state.autoSettings.colorThemes === true;
+    q('colorTarget').textContent = '매 장 랜덤 · '+(size===1?'C1':'메인')+' 끝';
     q('duoSize1').setAttribute('aria-pressed',String(size===1));
     q('soloOptions').classList.toggle('hidden',size!==1);
     q('soloInfo').classList.toggle('hidden',size!==1);

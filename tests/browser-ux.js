@@ -280,6 +280,13 @@ async function checkDuo(page) {
   assert.strictEqual(await page.locator('#duoRandom').getAttribute('aria-pressed'),'true');
   await click('#duoSize1');
   assert.strictEqual(await page.locator('#duoGroups button').count(),20);
+  await page.locator('#duoColor').check();
+  await click('#colorBrowse');
+  assert.strictEqual(await page.locator('#colorRows article').count(),56);
+  assert(await page.evaluate(()=>document.querySelector('#duoColors').scrollWidth<=document.querySelector('#duoColors').clientWidth+1));
+  await click('#duoBack');
+  assert(await page.locator('#duoColor').isChecked());
+  await page.locator('#duoColor').uncheck();
   assert.strictEqual(await page.locator('#duoToggle').textContent(),'1인 랜덤');
   await click('#soloIndividual');
   assert(await page.locator('#groupOptions').isHidden());
